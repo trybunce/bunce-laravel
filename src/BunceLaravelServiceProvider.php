@@ -20,6 +20,10 @@ class BunceLaravelServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if (config('mail.mailers.bunce') === null) {
+            config()->set('mail.mailers.bunce', ['transport' => 'bunce']);
+        }
+
         Mail::extend('bunce', fn (): BunceTransport => new BunceTransport($this->app->make(BunceConnector::class)));
 
         if ($this->app->runningInConsole()) {

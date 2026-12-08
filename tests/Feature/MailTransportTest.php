@@ -37,3 +37,7 @@ it('builds a BunceTransport for the bunce mailer', function (): void {
     expect($transport)->toBeInstanceOf(BunceTransport::class)
         ->and((string) $transport)->toBe('bunce');
 });
+
+it('defines the bunce mailer when the application has not', function (): void {
+    expect(config('mail.mailers.bunce'))->toBe(['transport' => 'bunce']);
+});
