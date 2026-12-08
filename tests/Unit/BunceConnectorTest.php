@@ -147,13 +147,16 @@ it('rejects secret keys with control characters', function (string $key): void {
     $connector = new BunceConnector;
     $connector->withMockClient($mockClient);
 
+    $exception = null;
+
     try {
         $connector->send(new PingRequest);
-
-        $this->fail('Expected a BunceConfigurationException.');
-    } catch (BunceConfigurationException $exception) {
-        expect($exception->getMessage())->not->toContain('sk_test');
+    } catch (BunceConfigurationException $caught) {
+        $exception = $caught;
     }
+
+    expect($exception)->toBeInstanceOf(BunceConfigurationException::class)
+        ->and($exception?->getMessage())->not->toContain('sk_test');
 
     $mockClient->assertNothingSent();
 })->with([
