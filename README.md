@@ -73,6 +73,40 @@ This creates `config/bunce.php`:
 
 The package reads the secret key when a request is sent, so Artisan commands run without it. Sending a request with no key throws a `MissingSecretKeyException`. A key with control characters, or a base URL that is not https, throws a `BunceConfigurationException`.
 
+## Usage
+
+The `Bunce` facade resolves the `BunceConnector` singleton:
+
+```php
+use Bunce\Laravel\Facades\Bunce;
+```
+
+You can also inject the connector:
+
+```php
+use Bunce\Laravel\BunceConnector;
+
+class SyncCustomers
+{
+    public function __construct(private readonly BunceConnector $bunce) {}
+}
+```
+
+The connector methods return typed objects. A method that returns one record returns its resource class. A list with cursor pagination returns a `CursorPage` of resources, which you can count and loop over. A plain list returns a `list` of resources. A method that only confirms an action returns `bool`. A bulk method returns a `BulkResult` with the saved rows and the errors.
+
+To read the full response, send a request class yourself. The response is a `BunceApiResponse`:
+
+```php
+$response = Bunce::send($request);
+
+$response->success();    // bool
+$response->message();    // ?string
+$response->dataObject(); // array<string, mixed>
+$response->dataList();   // list<array<string, mixed>>
+```
+
+Every ID that goes into a URL path is checked first. An empty ID, `.`, `..` or an ID with a `/` throws an `InvalidPathSegmentException` before a request is sent.
+
 ## Contributing
 
 Contributions are welcome. Read the [contributing guide](CONTRIBUTING.md) first.
