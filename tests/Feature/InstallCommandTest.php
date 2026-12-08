@@ -256,14 +256,14 @@ it('sends a test email after the mailer is set', function (): void {
     $mockClient->assertSent(fn (Request $request, Response $response): bool => $response->getPendingRequest()->headers()->get('X-Authorization') === 'sk_test_abc');
 });
 
-it('sends the test email to the from address when it runs without interaction', function (): void {
+it('sends the test email to the from address with --test when it runs without interaction', function (): void {
     config()->set('mail.from', ['address' => 'hello@example.test', 'name' => 'Example']);
 
     $mockClient = MockClient::global([
         SendEmail::class => MockResponse::make(['success' => true, 'data' => null], 200),
     ]);
 
-    artisan('bunce:install', ['--key' => 'sk_test_abc', '--mailer' => true, '--no-interaction' => true])
+    artisan('bunce:install', ['--key' => 'sk_test_abc', '--mailer' => true, '--test' => true, '--no-interaction' => true])
         ->expectsOutputToContain('Test email sent to hello@example.test')
         ->assertExitCode(0);
 
@@ -272,6 +272,34 @@ it('sends the test email to the from address when it runs without interaction', 
 
         return is_array($body) && $body['email'] === 'hello@example.test';
     });
+});
+
+it('sends no test email by default when it runs without interaction', function (): void {
+    config()->set('mail.from', ['address' => 'hello@example.test', 'name' => 'Example']);
+
+    $mockClient = MockClient::global([]);
+
+    artisan('bunce:install', ['--key' => 'sk_test_abc', '--mailer' => true, '--no-interaction' => true])
+        ->expectsOutputToContain('Bunce is installed.')
+        ->assertExitCode(0);
+
+    $mockClient->assertNothingSent();
+});
+
+it('sends the test email with --test and does not ask', function (): void {
+    config()->set('mail.from', ['address' => 'hello@example.test', 'name' => 'Example']);
+
+    $mockClient = MockClient::global([
+        SendEmail::class => MockResponse::make(['success' => true, 'data' => null], 200),
+    ]);
+
+    artisan('bunce:install', ['--key' => 'sk_test_abc', '--mailer' => true, '--test' => true])
+        ->doesntExpectOutputToContain('Do you want to send a test email now?')
+        ->expectsQuestion('Where should the test email be sent?', 'ada@example.test')
+        ->expectsOutputToContain('Test email sent to ada@example.test')
+        ->assertExitCode(0);
+
+    $mockClient->assertSentCount(1);
 });
 
 it('sends no test email when it is declined', function (): void {
@@ -312,7 +340,7 @@ it('fails and says what was saved when the test email fails', function (): void 
         SendEmail::class => MockResponse::make(['success' => false, 'message' => 'The sender domain is not verified.'], 422),
     ]);
 
-    artisan('bunce:install', ['--key' => 'sk_test_abc', '--mailer' => true, '--no-interaction' => true])
+    artisan('bunce:install', ['--key' => 'sk_test_abc', '--mailer' => true, '--test' => true, '--no-interaction' => true])
         ->expectsOutputToContain('Failed to send the test email: The sender domain is not verified.')
         ->expectsOutputToContain('Your secret key and mailer are saved. Fix the problem, then run php artisan bunce:test.')
         ->doesntExpectOutputToContain('sk_test_abc')
