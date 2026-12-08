@@ -6,6 +6,7 @@ use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Messaging\CreateTemplateData;
 use Bunce\Laravel\Enums\TemplateChannel;
 use Bunce\Laravel\Requests\Messaging\CreateTemplate;
+use Bunce\Laravel\Resources\Messaging\Template;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Http\Request;
@@ -34,4 +35,32 @@ it('posts the template to the transactional templates endpoint', function (): vo
             && $pendingRequest->getUri()->getQuery() === ''
             && (string) $response->getPsrRequest()->getBody() === '{"subject":"Mobile Verification Code","message":"Your verification code is {{code}}","channel":"sms"}';
     });
+});
+
+it('maps the response to a Template', function (): void {
+    MockClient::global([
+        CreateTemplate::class => MockResponse::make([
+            'success' => true,
+            'data' => [
+                'id' => '01jkbxtnaf8z5e1k39444m3m6a',
+                'subject' => 'Mobile Verification Code',
+                'message' => 'Your verification code is {{code}}',
+                'channel' => 'sms',
+                'created_at' => '2025-02-05T20:46:34.000000Z',
+                'updated_at' => '2025-02-05T20:46:34.000000Z',
+            ],
+            'message' => 'Template created successfully.',
+        ], 200),
+    ]);
+
+    $template = (new BunceConnector)
+        ->send(new CreateTemplate(new CreateTemplateData('Mobile Verification Code', 'Your verification code is {{code}}', 'sms')))
+        ->dtoOrFail();
+
+    assert($template instanceof Template);
+
+    expect($template->id)->toBe('01jkbxtnaf8z5e1k39444m3m6a')
+        ->and($template->subject)->toBe('Mobile Verification Code')
+        ->and($template->channel)->toBe(TemplateChannel::SMS)
+        ->and($template->createdAt)->toBe('2025-02-05T20:46:34.000000Z');
 });
