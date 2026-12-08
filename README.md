@@ -154,6 +154,10 @@ The Bunce endpoint takes one recipient and no attachments, so the transport does
 
 A failed send also throws a `TransportException`: the message is the one of the Bunce exception, and the Bunce exception is not chained, so a dump of the exception never shows the secret key. It also throws when the API does not confirm the send.
 
+## Artisan commands
+
+The package registers three commands when the application runs in the console.
+
 ## Usage
 
 The `Bunce` facade resolves the `BunceConnector` singleton:
