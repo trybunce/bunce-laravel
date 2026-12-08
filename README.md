@@ -157,6 +157,24 @@ Create, read, update and delete customers, and manage their devices.
 
 <!-- module:customers -->
 
+#### createCustomer()
+
+Creates a customer and returns it as a `Customer`. The API requires the first name, last name and phone number, and a customer ID or an email.
+
+```php
+use Bunce\Laravel\DataTransferObjects\Customers\CreateCustomerData;
+use Bunce\Laravel\Facades\Bunce;
+
+$customer = Bunce::createCustomer(new CreateCustomerData(
+    firstName: 'Ada',
+    lastName: 'Lovelace',
+    phoneNo: '+2348012345678',
+    email: 'ada@example.com',
+));
+
+$customer->customerId;
+```
+
 ### Events
 
 Trigger events for your customers.
