@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\GetCustomersData;
+use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Customers\GetCustomers;
+use Bunce\Laravel\Resources\CursorPage;
 use Saloon\Enums\Method;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
@@ -91,4 +93,26 @@ it('maps an empty page', function (): void {
     expect($page->items)->toBe([])
         ->and($page->hasNextPage)->toBeFalse()
         ->and($page->perPage)->toBe(15);
+});
+
+it('lists customers through the facade', function (): void {
+    $mockClient = MockClient::global([GetCustomers::class => MockResponse::make([
+        'success' => true,
+        'message' => 'Customers fetched successfully.',
+        'data' => [
+            'data' => [['customer_id' => 'cust_1', 'first_name' => 'Ada']],
+            'meta' => ['has_next_page' => false, 'has_prev_page' => false, 'next_page_cursor' => null, 'prev_page_cursor' => null, 'per_page' => 15],
+        ],
+    ])]);
+
+    /** @var BunceConnector $bunce */
+    $bunce = Bunce::getFacadeRoot();
+
+    $page = $bunce->getCustomers(new GetCustomersData(perPage: 15, emails: ['ada@example.com', 'alan@example.com']));
+
+    expect($page)->toBeInstanceOf(CursorPage::class)
+        ->and($page)->toHaveCount(1)
+        ->and($page->items[0]->customerId)->toBe('cust_1');
+
+    $mockClient->assertSent(fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getQuery() === 'per_page=15&emails=ada%40example.com%2Calan%40example.com');
 });

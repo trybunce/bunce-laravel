@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Bunce\Laravel\Concerns;
 
 use Bunce\Laravel\DataTransferObjects\Customers\CreateCustomerData;
+use Bunce\Laravel\DataTransferObjects\Customers\GetCustomersData;
 use Bunce\Laravel\Requests\Customers\BulkCreateCustomers;
 use Bunce\Laravel\Requests\Customers\CreateCustomer;
+use Bunce\Laravel\Requests\Customers\GetCustomers;
+use Bunce\Laravel\Resources\CursorPage;
 use Bunce\Laravel\Resources\Customers\Customer;
 use Illuminate\Support\Collection;
 
@@ -34,6 +37,18 @@ trait ManagesCustomers
     public function bulkCreateCustomers(Collection $customers): array
     {
         $request = new BulkCreateCustomers($customers);
+
+        return $request->createDtoFromResponse($this->send($request));
+    }
+
+    /**
+     * Lists customers one page at a time. Pass the next cursor of a page to read the following page.
+     *
+     * @return CursorPage<Customer>
+     */
+    public function getCustomers(?GetCustomersData $query = null): CursorPage
+    {
+        $request = new GetCustomers($query);
 
         return $request->createDtoFromResponse($this->send($request));
     }
