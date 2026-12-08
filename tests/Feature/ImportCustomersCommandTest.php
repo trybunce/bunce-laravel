@@ -167,3 +167,31 @@ it('exits with success when no row failed', function (): void {
         ->expectsOutputToContain('Failed: 0')
         ->assertExitCode(0);
 });
+
+it('says why rows were skipped and still exits with success', function (): void {
+    ImportableUser::seed([
+        ['name' => 'Ada Lovelace', 'email' => 'ada@example.test', 'phone' => '1'],
+        ['name' => 'Cher', 'email' => 'cher@example.test', 'phone' => '2'],
+    ]);
+    MockClient::global([BulkCreateCustomers::class => MockResponse::make(['success' => true, 'data' => []])]);
+
+    artisan('bunce:import-customers', ['--model' => ImportableUser::class])
+        ->expectsOutputToContain('Imported: 1')
+        ->expectsOutputToContain('Skipped: 1')
+        ->expectsOutputToContain('Row 2: the name needs a first and a last name.')
+        ->assertExitCode(0);
+});
+
+it('prints at most 10 skip reasons and counts the rest', function (): void {
+    ImportableUser::seed(array_map(
+        fn (int $number): array => ['name' => 'User '.$number, 'email' => 'user'.$number.'@example.test', 'phone' => null],
+        range(1, 14),
+    ));
+    MockClient::global([]);
+
+    artisan('bunce:import-customers', ['--model' => ImportableUser::class])
+        ->expectsOutputToContain('Row 10: the phone number is empty.')
+        ->doesntExpectOutputToContain('Row 11: the phone number is empty.')
+        ->expectsOutputToContain('and 4 more skipped rows')
+        ->assertExitCode(0);
+});

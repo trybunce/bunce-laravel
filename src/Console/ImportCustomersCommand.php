@@ -20,6 +20,11 @@ class ImportCustomersCommand extends Command
         {--phone-column=phone : The column with the phone number}
         {--id-column= : The column that becomes the customer ID (optional)}';
 
+    /**
+     * How many error messages and skip reasons the command prints.
+     */
+    private const MAX_LISTED = 10;
+
     protected $description = 'Import the rows of an Eloquent model as Bunce customers';
 
     public function handle(BunceConnector $connector): int
@@ -67,6 +72,14 @@ class ImportCustomersCommand extends Command
 
         foreach ($result->errors as $error) {
             $this->components->error($error);
+        }
+
+        foreach (array_slice($result->skipReasons, 0, self::MAX_LISTED) as $reason) {
+            $this->components->warn($reason);
+        }
+
+        if ($result->skipped > self::MAX_LISTED) {
+            $this->components->warn('...and '.($result->skipped - self::MAX_LISTED).' more skipped rows.');
         }
 
         return $result->failed > 0 ? self::FAILURE : self::SUCCESS;
