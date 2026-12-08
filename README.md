@@ -538,6 +538,19 @@ if ($page->hasNextPage) {
 }
 ```
 
+#### getMessage()
+
+Returns one transactional `Message` by its ID. An unknown ID throws a `BunceNotFoundException`.
+
+```php
+use Bunce\Laravel\Facades\Bunce;
+
+$message = Bunce::getMessage('9c030d4e-b773-4492-8321-aa247abfdc0b');
+
+$message->channel;
+$message->totalDelivered;
+```
+
 ### Segments
 
 List segments and manage the customers in them.
