@@ -100,6 +100,22 @@ class BunceConnector extends Connector
     }
 
     /**
+     * Sends a request whose response carries no data and returns the success flag of the envelope.
+     *
+     * @throws BunceException when the response body is not a JSON object
+     */
+    protected function sendForSuccess(Request $request): bool
+    {
+        $response = BunceApiResponse::from($this->send($request));
+
+        if (! $response->isJsonObject()) {
+            throw new BunceException(sprintf('The Bunce API response is not a JSON object (HTTP %d).', $response->status()));
+        }
+
+        return $response->success();
+    }
+
+    /**
      * Redirects are not followed (they would send the secret key to another host), so a 3xx response is a failure
      * too. Without this, a wrong base URL would read as an empty success.
      */

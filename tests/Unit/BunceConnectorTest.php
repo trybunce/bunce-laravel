@@ -7,11 +7,13 @@ use Bunce\Laravel\Exceptions\BunceApiException;
 use Bunce\Laravel\Exceptions\BunceAuthenticationException;
 use Bunce\Laravel\Exceptions\BunceBadRequestException;
 use Bunce\Laravel\Exceptions\BunceConfigurationException;
+use Bunce\Laravel\Exceptions\BunceException;
 use Bunce\Laravel\Exceptions\BunceNotFoundException;
 use Bunce\Laravel\Exceptions\BunceRateLimitException;
 use Bunce\Laravel\Exceptions\BunceServerException;
 use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Tests\Support\PingRequest;
+use Bunce\Laravel\Tests\Support\SuccessCheckingConnector;
 use Saloon\Http\Connector;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
@@ -297,3 +299,25 @@ it('does not throw on success responses', function (): void {
 
     expect($connector->send(new PingRequest)->status())->toBe(200);
 });
+
+it('reads the success flag of a response with sendForSuccess()', function (string $body, bool $expected): void {
+    $connector = new SuccessCheckingConnector;
+    $connector->withMockClient(new MockClient([MockResponse::make($body)]));
+
+    expect($connector->check(new PingRequest))->toBe($expected);
+})->with([
+    'success' => ['{"success":true,"message":"Done"}', true],
+    'no success' => ['{"success":false,"message":"Not done"}', false],
+    'no success flag' => ['{"message":"Done"}', false],
+]);
+
+it('rejects a response that is not a JSON object in sendForSuccess()', function (string $body): void {
+    $connector = new SuccessCheckingConnector;
+    $connector->withMockClient(new MockClient([MockResponse::make($body, 200)]));
+
+    $connector->check(new PingRequest);
+})->with([
+    'html' => ['<html>Gateway</html>'],
+    'empty' => [''],
+    'a list' => ['[true]'],
+])->throws(BunceException::class, 'The Bunce API response is not a JSON object (HTTP 200).');
