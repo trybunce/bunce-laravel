@@ -116,3 +116,19 @@ it('lists customers through the facade', function (): void {
 
     $mockClient->assertSent(fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getQuery() === 'per_page=15&emails=ada%40example.com%2Calan%40example.com');
 });
+
+it('sends no query by default from getCustomers()', function (): void {
+    $mockClient = MockClient::global([GetCustomers::class => MockResponse::make([
+        'success' => true,
+        'message' => 'Customers fetched successfully.',
+        'data' => ['data' => [], 'meta' => []],
+    ])]);
+
+    /** @var BunceConnector $bunce */
+    $bunce = Bunce::getFacadeRoot();
+
+    $bunce->getCustomers();
+
+    $mockClient->assertSent(fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getPath() === '/v1/customers'
+        && $response->getPendingRequest()->getUri()->getQuery() === '');
+});
