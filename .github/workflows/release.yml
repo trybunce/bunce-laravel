@@ -53,3 +53,11 @@ jobs:
 
       - name: Install dependencies
         run: composer update --no-interaction --no-progress --prefer-dist
+
+      - name: Check version against BunceConnector::VERSION
+        run: |
+          declared="$(php -r 'require "vendor/autoload.php"; echo \Bunce\Laravel\BunceConnector::VERSION;')"
+          if [ "$declared" != "$VERSION" ]; then
+            echo "::error::BunceConnector::VERSION is $declared but the release input is $VERSION. Update src/BunceConnector.php first."
+            exit 1
+          fi
