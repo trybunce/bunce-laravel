@@ -18,7 +18,8 @@ class SentMessagePayloadTransformer
     /**
      * @return list<SendEmailData>
      *
-     * @throws TransportException when the message is not an email has cc or bcc recipients, has attachments or has no subject
+     * @throws TransportException when the message is not an email, or has no From address, no To address, cc or bcc recipients,
+     *                            attachments or no subject
      */
     public function transform(SentMessage $message, string $messageType): array
     {
@@ -29,6 +30,12 @@ class SentMessagePayloadTransformer
         }
 
         $email = MessageConverter::toEmail($original);
+
+        $from = $email->getFrom()[0] ?? null;
+
+        if ($from === null) {
+            throw new TransportException('The Bunce mailer needs a From address.');
+        }
 
         if ($email->getTo() === []) {
             throw new TransportException('The Bunce mailer needs a To address.');
@@ -52,7 +59,6 @@ class SentMessagePayloadTransformer
             throw new TransportException('The Bunce mailer needs a subject.');
         }
 
-        $from = $email->getFrom()[0];
         $html = $email->getHtmlBody();
         $text = $email->getTextBody();
 

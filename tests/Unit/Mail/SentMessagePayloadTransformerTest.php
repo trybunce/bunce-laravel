@@ -162,3 +162,13 @@ it('rejects an email without a To address', function (): void {
 
     (new SentMessagePayloadTransformer)->transform(MailMessages::sent($email), 'transactional');
 })->throws(TransportException::class, 'The Bunce mailer needs a To address.');
+
+it('rejects an email without a From address', function (): void {
+    $email = (new Email)
+        ->sender('hello@example.test')
+        ->to('ada@example.test')
+        ->subject('Welcome')
+        ->html('<p>Hi</p>');
+
+    (new SentMessagePayloadTransformer)->transform(MailMessages::sent($email), 'transactional');
+})->throws(TransportException::class, 'The Bunce mailer needs a From address.');
