@@ -6,6 +6,7 @@ use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastData;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastEmailData;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastRecipientsData;
+use Bunce\Laravel\DataTransferObjects\Customers\CustomerData;
 use Bunce\Laravel\Enums\RecipientType;
 use Bunce\Laravel\Enums\ScheduleType;
 use Bunce\Laravel\Requests\Broadcasts\SendBroadcastEmail;
@@ -76,4 +77,15 @@ it('sends an email broadcast to segment recipients', function (): void {
     )));
 
     expect($body)->toBe('{"subject":"News","message":"Hello","recipients":{"type":"segment","segments":["seg-1","seg-2"]},"schedule_type":"send-now"}');
+});
+
+it('sends an email broadcast to customer recipients', function (): void {
+    $body = emailBroadcastBody(new BroadcastEmailData(new BroadcastData(
+        subject: 'News',
+        message: 'Hello',
+        scheduleType: ScheduleType::SEND_NOW,
+        recipients: new BroadcastRecipientsData(RecipientType::CUSTOMER, [new CustomerData(customerId: 'c-1', email: 'ada@example.com')]),
+    )));
+
+    expect($body)->toBe('{"subject":"News","message":"Hello","recipients":{"type":"customer","customers":[{"customer_id":"c-1","email":"ada@example.com"}]},"schedule_type":"send-now"}');
 });
