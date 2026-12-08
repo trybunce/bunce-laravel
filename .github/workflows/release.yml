@@ -105,3 +105,10 @@ jobs:
         run: |
           node .github/scripts/generate-release-notes.js --self-check
           node .github/scripts/generate-release-notes.js "$VERSION" > "$RUNNER_TEMP/release-notes.md"
+
+      - name: Tag the release
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "v${VERSION}" -m "Release v${VERSION}" "$VERIFIED_SHA"
+          git push origin "refs/tags/v${VERSION}"
