@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\CustomerData;
 use Bunce\Laravel\DataTransferObjects\Messaging\SendEmailData;
+use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Messaging\SendEmail;
 use Saloon\Http\Faking\MockClient;
@@ -74,4 +75,25 @@ it('returns false when the response does not confirm the email', function (): vo
 
     expect((new BunceConnector)->sendEmail(new SendEmailData('hello@example.test', 'Example', 'ada@example.test', 'otp', 'Hi', text: 'Hello')))
         ->toBeFalse();
+});
+
+it('throws a validation exception when the email is rejected', function (): void {
+    MockClient::global([
+        SendEmail::class => MockResponse::make([
+            'success' => false,
+            'message' => 'The email field must be a valid email address.',
+            'errors' => ['email' => ['The email field must be a valid email address.']],
+        ], 422),
+    ]);
+
+    try {
+        (new BunceConnector)->sendEmail(new SendEmailData('hello@example.test', 'Example', 'not-an-email', 'otp', 'Hi', text: 'Hello'));
+    } catch (BunceValidationException $exception) {
+        expect($exception->getStatusCode())->toBe(422)
+            ->and($exception->getErrors())->toBe(['email' => ['The email field must be a valid email address.']]);
+
+        return;
+    }
+
+    throw new RuntimeException('Expected a BunceValidationException.');
 });
