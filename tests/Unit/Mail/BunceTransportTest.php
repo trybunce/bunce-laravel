@@ -42,3 +42,27 @@ it('posts the email to the Bunce send email endpoint', function (): void {
             && (string) $response->getPsrRequest()->getBody() === '{"sender_email":"hello@example.test","sender_name":"Example","email":"ada@example.test","message_type":"transactional","subject":"Welcome","html":"<p>Hi Ada<\/p>","variables":{}}';
     });
 });
+
+it('sends one request per To address in order', function (): void {
+    $mockClient = MockClient::global([
+        SendEmail::class => MockResponse::make(['success' => true, 'data' => null], 200),
+    ]);
+
+    $email = (new Email)
+        ->from('hello@example.test')
+        ->to('ada@example.test', 'grace@example.test')
+        ->subject('Welcome')
+        ->text('Hi');
+
+    (new BunceTransport(new BunceConnector))->send($email);
+
+    $mockClient->assertSentCount(2);
+
+    $recipients = array_map(function (Response $response): mixed {
+        $body = json_decode((string) $response->getPsrRequest()->getBody(), true);
+
+        return is_array($body) ? $body['email'] : null;
+    }, $mockClient->getRecordedResponses());
+
+    expect($recipients)->toBe(['ada@example.test', 'grace@example.test']);
+});
