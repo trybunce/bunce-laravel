@@ -19,11 +19,14 @@ class InstallCommand extends Command
 
     public function handle(): int
     {
+        $key = $this->secretKey();
+
+        if ($key === null) {
+            return self::FAILURE;
+        }
+
         $this->publishConfig();
-
-        $key = $this->option('key');
-
-        $this->writeSecretKey(is_string($key) ? trim($key) : $this->askForSecretKey());
+        $this->writeSecretKey($key);
 
         return self::SUCCESS;
     }
@@ -47,9 +50,24 @@ class InstallCommand extends Command
         $this->components->info('Published config/bunce.php.');
     }
 
-    private function askForSecretKey(): string
+    /**
+     * The --key option, else the answer of a hidden prompt. Null when there is no way to get a key.
+     */
+    private function secretKey(): ?string
     {
-        return password(label: 'Enter your Bunce secret key', required: true);
+        $key = $this->option('key');
+
+        if (is_string($key)) {
+            return trim($key);
+        }
+
+        if (! $this->input->isInteractive()) {
+            $this->components->error('Pass your secret key with --key when you run without interaction.');
+
+            return null;
+        }
+
+        return trim(password(label: 'Enter your Bunce secret key', required: true));
     }
 
     private function writeSecretKey(#[\SensitiveParameter] string $key): void

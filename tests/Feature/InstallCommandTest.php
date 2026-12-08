@@ -102,3 +102,15 @@ it('does not ask for the secret key when --key is given', function (): void {
         ->doesntExpectOutputToContain('Enter your Bunce secret key')
         ->assertExitCode(0);
 });
+
+it('fails without interaction when no --key is given', function (): void {
+    @unlink(config_path('bunce.php'));
+    file_put_contents(app()->environmentFilePath(), "APP_NAME=Example\n");
+
+    artisan('bunce:install', ['--no-interaction' => true])
+        ->expectsOutputToContain('Pass your secret key with --key when you run without interaction.')
+        ->assertExitCode(1);
+
+    expect(config_path('bunce.php'))->not->toBeFile()
+        ->and((string) file_get_contents(app()->environmentFilePath()))->toBe("APP_NAME=Example\n");
+});
