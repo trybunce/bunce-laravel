@@ -214,3 +214,20 @@ it('does not ask about the mailer when --mailer is given', function (): void {
         ->doesntExpectOutputToContain('Do you want to send your mail through Bunce (set MAIL_MAILER=bunce)?')
         ->assertExitCode(0);
 });
+
+it('skips the mailer step with --mailer when bunce already is the default mailer', function (): void {
+    config()->set('mail.default', 'bunce');
+
+    artisan('bunce:install', ['--key' => 'sk_test_abc', '--mailer' => true, '--no-interaction' => true])
+        ->expectsOutputToContain('MAIL_MAILER is already bunce.')
+        ->assertExitCode(0);
+});
+
+it('does not ask about the mailer when bunce already is the default mailer', function (): void {
+    config()->set('mail.default', 'bunce');
+
+    artisan('bunce:install', ['--key' => 'sk_test_abc'])
+        ->expectsOutputToContain('MAIL_MAILER is already bunce.')
+        ->doesntExpectOutputToContain('Do you want to send your mail through Bunce')
+        ->assertExitCode(0);
+});

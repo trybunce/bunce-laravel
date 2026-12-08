@@ -95,6 +95,12 @@ class InstallCommand extends Command
      */
     private function shouldSetMailer(): bool
     {
+        if (config('mail.default') === 'bunce') {
+            $this->components->info('MAIL_MAILER is already bunce.');
+
+            return false;
+        }
+
         if ($this->option('mailer') === true) {
             return true;
         }
