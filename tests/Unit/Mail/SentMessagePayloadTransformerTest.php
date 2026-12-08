@@ -152,3 +152,13 @@ it('rejects an email with an inline attachment', function (): void {
 
     (new SentMessagePayloadTransformer)->transform(MailMessages::sent($email), 'transactional');
 })->throws(TransportException::class, 'The Bunce mailer does not support attachments.');
+
+it('rejects an email without a To address', function (): void {
+    $email = (new Email)
+        ->from('hello@example.test')
+        ->bcc('grace@example.test')
+        ->subject('Welcome')
+        ->html('<p>Hi</p>');
+
+    (new SentMessagePayloadTransformer)->transform(MailMessages::sent($email), 'transactional');
+})->throws(TransportException::class, 'The Bunce mailer needs a To address.');

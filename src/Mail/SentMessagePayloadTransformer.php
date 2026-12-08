@@ -30,6 +30,10 @@ class SentMessagePayloadTransformer
 
         $email = MessageConverter::toEmail($original);
 
+        if ($email->getTo() === []) {
+            throw new TransportException('The Bunce mailer needs a To address.');
+        }
+
         if ($email->getCc() !== []) {
             throw new TransportException('The Bunce mailer does not support cc recipients.');
         }
