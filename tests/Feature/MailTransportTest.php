@@ -121,3 +121,27 @@ it('throws a TransportException when the API rejects the email', function (): vo
 
     Mail::to('ada@example.test')->send(new WelcomeMail);
 })->throws(TransportException::class, 'Sender domain is not verified');
+
+it('keeps the secret key out of an exception thrown by the mailer', function (): void {
+    $previous = ini_set('zend.exception_ignore_args', '0');
+
+    config()->set('mail.default', 'bunce');
+    config()->set('mail.from', ['address' => 'hello@example.test', 'name' => 'Example']);
+
+    MockClient::global([
+        SendEmail::class => MockResponse::make(['success' => false, 'message' => 'Sender domain is not verified'], 422),
+    ]);
+
+    $dump = '';
+
+    try {
+        Mail::to('ada@example.test')->send(new WelcomeMail);
+    } catch (TransportException $exception) {
+        $dump = (string) print_r($exception, true);
+    } finally {
+        ini_set('zend.exception_ignore_args', (string) $previous);
+    }
+
+    expect($dump)->toContain('Sender domain is not verified');
+    expect($dump)->not->toContain('sk_test_secret');
+});
