@@ -106,3 +106,15 @@ it('maps 500 to BunceServerException', function (): void {
         ->and($exception->getStatusCode())->toBe(500)
         ->and($exception->getMessage())->toBe('Something went wrong.');
 });
+
+it('maps a 502 html body to BunceServerException', function (): void {
+    $html = '<html><head><title>502 Bad Gateway</title></head><body><h1>502 Bad Gateway</h1></body></html>';
+
+    $exception = failedBunceRequest(MockResponse::make($html, 502, ['Content-Type' => 'text/html']));
+
+    expect($exception::class)->toBe(BunceServerException::class)
+        ->and($exception->getStatusCode())->toBe(502)
+        ->and($exception->getMessage())->toBe('The Bunce API request failed with status 502.')
+        ->and($exception->getResponseBody())->toBeNull()
+        ->and($exception->getRawBody())->toBe($html);
+});
