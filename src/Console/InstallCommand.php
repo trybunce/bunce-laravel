@@ -24,8 +24,9 @@ class InstallCommand extends Command
 
     private function publishConfig(): void
     {
-        if (is_file($this->laravel->configPath('bunce.php'))
-            && ! $this->confirmed('config/bunce.php already exists. Do you want to overwrite it?', false)) {
+        $exists = is_file($this->laravel->configPath('bunce.php'));
+
+        if ($exists && ! $this->confirmed('config/bunce.php already exists. Do you want to overwrite it?', false)) {
             $this->components->info('Kept your config/bunce.php.');
 
             return;
@@ -34,6 +35,7 @@ class InstallCommand extends Command
         $this->callSilently('vendor:publish', [
             '--provider' => BunceLaravelServiceProvider::class,
             '--tag' => 'bunce-config',
+            '--force' => $exists,
         ]);
 
         $this->components->info('Published config/bunce.php.');
