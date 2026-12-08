@@ -8,14 +8,17 @@ use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastEmailData;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastPushNotificationData;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastSmsData;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastWhatsappData;
+use Bunce\Laravel\DataTransferObjects\Broadcasts\GetBroadcastLogsData;
 use Bunce\Laravel\Exceptions\InvalidPathSegmentException;
 use Bunce\Laravel\Requests\Broadcasts\GetBroadcast;
+use Bunce\Laravel\Requests\Broadcasts\GetBroadcastLogs;
 use Bunce\Laravel\Requests\Broadcasts\GetBroadcasts;
 use Bunce\Laravel\Requests\Broadcasts\SendBroadcastEmail;
 use Bunce\Laravel\Requests\Broadcasts\SendBroadcastPushNotification;
 use Bunce\Laravel\Requests\Broadcasts\SendBroadcastSms;
 use Bunce\Laravel\Requests\Broadcasts\SendBroadcastWhatsapp;
 use Bunce\Laravel\Resources\Broadcasts\Broadcast;
+use Bunce\Laravel\Resources\Broadcasts\BroadcastLog;
 use Bunce\Laravel\Resources\CursorPage;
 use Bunce\Laravel\Responses\BunceApiResponse;
 use Saloon\Http\Request;
@@ -77,6 +80,18 @@ trait ManagesBroadcasts
     public function getBroadcast(string $broadcastId): Broadcast
     {
         $request = new GetBroadcast($broadcastId);
+
+        return $request->createDtoFromResponse($this->send($request));
+    }
+
+    /**
+     * Gets the delivery and engagement logs of broadcasts, newest first, one cursor page at a time.
+     *
+     * @return CursorPage<BroadcastLog>
+     */
+    public function getBroadcastLogs(?GetBroadcastLogsData $query = null): CursorPage
+    {
+        $request = new GetBroadcastLogs($query);
 
         return $request->createDtoFromResponse($this->send($request));
     }
