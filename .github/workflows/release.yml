@@ -61,3 +61,12 @@ jobs:
             echo "::error::BunceConnector::VERSION is $declared but the release input is $VERSION. Update src/BunceConnector.php first."
             exit 1
           fi
+
+      - name: Run tests
+        run: composer test
+
+      - name: Run static analysis
+        run: composer analyse
+
+      - name: Check code style
+        run: composer lint
