@@ -273,6 +273,28 @@ class SyncCustomers
 }
 ```
 
+Do not keep the connector in the constructor of a queued job. The job is serialized when it is queued, and a connector that has sent a request holds closures, which cannot be serialized. Resolve the connector in `handle()`, or use the facade:
+
+```php
+use Bunce\Laravel\BunceConnector;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+
+class SyncCustomer implements ShouldQueue
+{
+    use Dispatchable;
+    use Queueable;
+
+    public function __construct(private readonly int $userId) {}
+
+    public function handle(BunceConnector $bunce): void
+    {
+        // $bunce->createCustomer(...)
+    }
+}
+```
+
 The connector methods return typed objects. A method that returns one record returns its resource class. A list with cursor pagination returns a `CursorPage` of resources, which you can count and loop over. A plain list returns a `list` of resources. A method that only confirms an action returns `bool`. A bulk method returns a `BulkResult` with the saved rows and the errors.
 
 To read the full response, send a request class yourself. The response is a `BunceApiResponse`:
