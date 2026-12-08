@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Segments\UpdateSegmentData;
 use Bunce\Laravel\Enums\SegmentType;
+use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Segments\UpdateSegment;
 use Bunce\Laravel\Resources\Segments\Segment;
@@ -49,3 +50,18 @@ it('updates a segment through the facade root', function (): void {
             && (string) $response->getPsrRequest()->getBody() === '{"name":"New Segment Name","description":"Updated Segment Description"}';
     });
 });
+
+it('throws a validation exception when the API rejects the update', function (): void {
+    MockClient::global([
+        UpdateSegment::class => MockResponse::make([
+            'success' => false,
+            'message' => 'The given data was invalid.',
+            'errors' => ['name' => ['The name must be a string.']],
+        ], 422),
+    ]);
+
+    $bunce = Bunce::getFacadeRoot();
+    assert($bunce instanceof BunceConnector);
+
+    $bunce->updateSegment('seg_1', new UpdateSegmentData(name: 'VIPs'));
+})->throws(BunceValidationException::class, 'The given data was invalid.');
