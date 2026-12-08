@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
+use Bunce\Laravel\Enums\MessageChannel;
 use Bunce\Laravel\Requests\Messaging\GetMessage;
+use Bunce\Laravel\Resources\Messaging\Message;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Http\Request;
@@ -24,4 +26,41 @@ it('gets one message from the transactional endpoint', function (): void {
             && $uri->getQuery() === ''
             && (string) $response->getPsrRequest()->getBody() === '';
     });
+});
+
+it('maps the response to a Message', function (): void {
+    MockClient::global([
+        GetMessage::class => MockResponse::make([
+            'success' => true,
+            'data' => [
+                'id' => '9c030d4e-b773-4492-8321-aa247abfdc0b',
+                'channel' => 'email',
+                'subject' => 'Reset Password OTP',
+                'title' => '',
+                'message' => 'Your OTP is 2359',
+                'message_type' => null,
+                'created_at' => '2024-05-10 19:27:00',
+                'total_sent' => 3,
+                'total_delivered' => 2,
+                'total_failed' => 1,
+                'total_complained' => 0,
+                'total_bounced' => 0,
+            ],
+            'message' => 'Transactional message fetched successfully',
+        ], 200),
+    ]);
+
+    $request = new GetMessage('9c030d4e-b773-4492-8321-aa247abfdc0b');
+    $message = $request->createDtoFromResponse((new BunceConnector)->send($request));
+
+    expect($message)->toBeInstanceOf(Message::class)
+        ->and($message->id)->toBe('9c030d4e-b773-4492-8321-aa247abfdc0b')
+        ->and($message->channel)->toBe(MessageChannel::EMAIL)
+        ->and($message->subject)->toBe('Reset Password OTP')
+        ->and($message->message)->toBe('Your OTP is 2359')
+        ->and($message->messageType)->toBeNull()
+        ->and($message->createdAt)->toBe('2024-05-10 19:27:00')
+        ->and($message->totalSent)->toBe(3)
+        ->and($message->totalDelivered)->toBe(2)
+        ->and($message->totalFailed)->toBe(1);
 });
