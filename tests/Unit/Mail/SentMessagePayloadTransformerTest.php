@@ -141,3 +141,14 @@ it('rejects an email with an attachment', function (): void {
 
     (new SentMessagePayloadTransformer)->transform(MailMessages::sent($email), 'transactional');
 })->throws(TransportException::class, 'The Bunce mailer does not support attachments.');
+
+it('rejects an email with an inline attachment', function (): void {
+    $email = (new Email)
+        ->from('hello@example.test')
+        ->to('ada@example.test')
+        ->subject('Logo')
+        ->html('<img src="cid:logo">')
+        ->embed('png bytes', 'logo', 'image/png');
+
+    (new SentMessagePayloadTransformer)->transform(MailMessages::sent($email), 'transactional');
+})->throws(TransportException::class, 'The Bunce mailer does not support attachments.');
