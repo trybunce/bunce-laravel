@@ -10,6 +10,7 @@ use Bunce\Laravel\DataTransferObjects\Messaging\SendPushNotificationData;
 use Bunce\Laravel\DataTransferObjects\Messaging\SendSmsData;
 use Bunce\Laravel\DataTransferObjects\Messaging\SendWhatsappData;
 use Bunce\Laravel\Requests\Messaging\CreateTemplate;
+use Bunce\Laravel\Requests\Messaging\GetMessage;
 use Bunce\Laravel\Requests\Messaging\GetMessages;
 use Bunce\Laravel\Requests\Messaging\GetTemplate;
 use Bunce\Laravel\Requests\Messaging\GetTemplates;
@@ -97,6 +98,13 @@ trait ManagesMessaging
     public function getMessages(?int $perPage = null, ?string $cursor = null): CursorPage
     {
         $request = new GetMessages($perPage, $cursor);
+
+        return $request->createDtoFromResponse($this->send($request));
+    }
+
+    public function getMessage(string $messageId): Message
+    {
+        $request = new GetMessage($messageId);
 
         return $request->createDtoFromResponse($this->send($request));
     }

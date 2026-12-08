@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Enums\MessageChannel;
+use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Messaging\GetMessage;
 use Bunce\Laravel\Resources\Messaging\Message;
 use Saloon\Http\Faking\MockClient;
@@ -63,4 +64,42 @@ it('maps the response to a Message', function (): void {
         ->and($message->totalSent)->toBe(3)
         ->and($message->totalDelivered)->toBe(2)
         ->and($message->totalFailed)->toBe(1);
+});
+
+it('gets a message through the facade', function (): void {
+    $mockClient = MockClient::global([
+        GetMessage::class => MockResponse::make([
+            'success' => true,
+            'data' => [
+                'id' => '9c030d4e-b773-4492-8321-aa247abfdc0b',
+                'channel' => 'sms',
+                'subject' => '',
+                'title' => '',
+                'message' => 'Your OTP is 8893',
+                'message_type' => 'otp',
+                'created_at' => '2024-05-12 21:00:46',
+                'total_sent' => 1,
+                'total_delivered' => 1,
+                'total_failed' => 0,
+                'total_complained' => 0,
+                'total_bounced' => 0,
+            ],
+        ], 200),
+    ]);
+
+    // The facade has no @method lines until the facade task adds them, so Larastan only accepts the root here.
+    $connector = Bunce::getFacadeRoot();
+
+    assert($connector instanceof BunceConnector);
+
+    $message = $connector->getMessage('9c030d4e-b773-4492-8321-aa247abfdc0b');
+
+    expect($message->id)->toBe('9c030d4e-b773-4492-8321-aa247abfdc0b')
+        ->and($message->channel)->toBe(MessageChannel::SMS)
+        ->and($message->messageType)->toBe('otp')
+        ->and($message->totalDelivered)->toBe(1);
+
+    $mockClient->assertSent(
+        fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getPath() === '/v1/messaging/transactional/9c030d4e-b773-4492-8321-aa247abfdc0b',
+    );
 });
