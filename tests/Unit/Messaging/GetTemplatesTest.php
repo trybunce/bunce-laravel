@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
+use Bunce\Laravel\Enums\TemplateChannel;
 use Bunce\Laravel\Requests\Messaging\GetTemplates;
+use Bunce\Laravel\Resources\Messaging\Template;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Http\Request;
@@ -41,4 +43,70 @@ it('leaves a null page option out of the query', function (): void {
     );
 
     expect($queries)->toBe(['per_page=5', 'cursor=next']);
+});
+
+it('maps the response to a page of Template objects', function (): void {
+    MockClient::global([
+        GetTemplates::class => MockResponse::make([
+            'success' => true,
+            'data' => [
+                [
+                    'id' => '01jkbxtnaf8z5e1k39444m3m6a',
+                    'subject' => 'Mobile Verification Code',
+                    'message' => 'Your verification code is {{code}}',
+                    'channel' => 'sms',
+                    'created_at' => '2025-02-05T20:46:34.000000Z',
+                    'updated_at' => '2025-02-05T20:46:34.000000Z',
+                ],
+                [
+                    'id' => '01jkbxtnaf8z5e1k39444m3m6b',
+                    'subject' => 'Welcome',
+                    'message' => 'Hello {{name}}',
+                    'channel' => 'email',
+                    'created_at' => '2025-02-06T10:00:00.000000Z',
+                    'updated_at' => '2025-02-06T10:00:00.000000Z',
+                ],
+            ],
+            'meta' => [
+                'has_next_page' => true,
+                'has_prev_page' => false,
+                'next_page_cursor' => 'cursor-2',
+                'prev_page_cursor' => null,
+                'per_page' => 2,
+            ],
+            'message' => 'Templates fetched successfully',
+        ], 200),
+    ]);
+
+    $request = new GetTemplates(perPage: 2);
+    $page = $request->createDtoFromResponse((new BunceConnector)->send($request));
+
+    expect($page)->toHaveCount(2)
+        ->and($page->items[0])->toBeInstanceOf(Template::class)
+        ->and($page->items[0]->id)->toBe('01jkbxtnaf8z5e1k39444m3m6a')
+        ->and($page->items[0]->channel)->toBe(TemplateChannel::SMS)
+        ->and($page->items[1]->subject)->toBe('Welcome')
+        ->and($page->items[1]->channel)->toBe(TemplateChannel::EMAIL)
+        ->and($page->hasNextPage)->toBeTrue()
+        ->and($page->hasPrevPage)->toBeFalse()
+        ->and($page->nextCursor)->toBe('cursor-2')
+        ->and($page->prevCursor)->toBeNull()
+        ->and($page->perPage)->toBe(2);
+});
+
+it('maps an empty response to an empty page', function (): void {
+    MockClient::global([
+        GetTemplates::class => MockResponse::make([
+            'success' => true,
+            'data' => [],
+            'meta' => ['has_next_page' => false, 'has_prev_page' => false, 'next_page_cursor' => null, 'prev_page_cursor' => null, 'per_page' => 20],
+        ], 200),
+    ]);
+
+    $request = new GetTemplates;
+    $page = $request->createDtoFromResponse((new BunceConnector)->send($request));
+
+    expect($page)->toHaveCount(0)
+        ->and($page->hasNextPage)->toBeFalse()
+        ->and($page->perPage)->toBe(20);
 });

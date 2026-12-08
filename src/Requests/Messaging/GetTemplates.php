@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Requests\Messaging;
 
+use Bunce\Laravel\Resources\CursorPage;
+use Bunce\Laravel\Resources\Messaging\Template;
+use Bunce\Laravel\Responses\BunceApiResponse;
 use Saloon\Enums\Method;
 use Saloon\Http\Request;
+use Saloon\Http\Response;
 
 class GetTemplates extends Request
 {
@@ -19,6 +23,16 @@ class GetTemplates extends Request
     public function resolveEndpoint(): string
     {
         return '/messaging/transactional/templates';
+    }
+
+    /**
+     * @return CursorPage<Template>
+     */
+    public function createDtoFromResponse(Response $response): CursorPage
+    {
+        assert($response instanceof BunceApiResponse);
+
+        return CursorPage::fromResponse($response, Template::fromArray(...));
     }
 
     /**
