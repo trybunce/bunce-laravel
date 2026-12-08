@@ -61,6 +61,7 @@ class BunceConnector extends Connector
         return [
             'timeout' => $this->timeoutFromConfig('timeout', 30.0),
             'connect_timeout' => $this->timeoutFromConfig('connect_timeout', 10.0),
+            'allow_redirects' => false,
         ];
     }
 

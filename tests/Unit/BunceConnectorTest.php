@@ -203,3 +203,15 @@ it('rejects a timeout that is not a positive number', function (mixed $timeout):
     'array' => [[30]],
     'boolean' => [true],
 ]);
+
+it('disables redirects so the secret key never reaches another host', function (): void {
+    $connector = new BunceConnector;
+    $connector->withMockClient(new MockClient([
+        MockResponse::make(['message' => 'moved'], 302, ['Location' => 'https://evil.test/v1/ping']),
+    ]));
+
+    $response = $connector->send(new PingRequest);
+
+    expect($response->getPendingRequest()->config()->get('allow_redirects'))->toBeFalse()
+        ->and($response->status())->toBe(302);
+});
