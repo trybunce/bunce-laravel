@@ -434,6 +434,19 @@ if ($page->hasNextPage) {
 }
 ```
 
+#### getTemplate()
+
+Returns one `Template` by its ID. An unknown ID throws a `BunceNotFoundException`.
+
+```php
+use Bunce\Laravel\Facades\Bunce;
+
+$template = Bunce::getTemplate('01jkbxtnaf8z5e1k39444m3m6a');
+
+$template->subject;
+$template->message;
+```
+
 ### Segments
 
 List segments and manage the customers in them.
