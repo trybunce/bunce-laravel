@@ -45,6 +45,16 @@
             "Bunce\\Laravel\\Tests\\": "tests/"
         }
     },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Bunce\\Laravel\\BunceLaravelServiceProvider"
+            ],
+            "aliases": {
+                "Bunce": "Bunce\\Laravel\\Facades\\Bunce"
+            }
+        }
+    },
     "config": {
         "allow-plugins": {
             "pestphp/pest-plugin": true,
