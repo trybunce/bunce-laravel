@@ -222,7 +222,7 @@ php artisan bunce:test
 php artisan bunce:test --to=ada@example.com
 ```
 
-The command sends a test email through the `bunce` mailer. It fails with a message unless `MAIL_MAILER` is `bunce` (`mail.default`) and `MAIL_FROM_ADDRESS` (`mail.from.address`) is set.
+The command sends a test email through the `bunce` mailer, so Bunce does not have to be the default mailer (`MAIL_MAILER`). It fails with a message unless the `bunce` mailer is configured (`mail.mailers.bunce`, which the package adds when it is missing) and `MAIL_FROM_ADDRESS` (`mail.from.address`) is set.
 
 The recipient is the `--to` address. Without `--to`, an interactive run asks for it (the from address is the default), and a run without interaction uses the from address. The address must be a valid email address.
 

@@ -8,12 +8,32 @@ use Saloon\Http\Faking\MockResponse;
 use Saloon\Http\Request;
 use Saloon\Http\Response;
 
-it('fails when bunce is not the default mailer', function (): void {
+it('sends through the bunce mailer when it is not the default mailer', function (): void {
     config()->set('mail.default', 'log');
+    config()->set('mail.from', ['address' => 'hello@example.test', 'name' => 'Example']);
 
-    artisan('bunce:test')
-        ->expectsOutputToContain('Bunce is not your default mailer')
+    $mockClient = MockClient::global([
+        SendEmail::class => MockResponse::make(['success' => true, 'data' => null], 200),
+    ]);
+
+    artisan('bunce:test', ['--no-interaction' => true])
+        ->expectsOutputToContain('Test email sent to hello@example.test')
+        ->assertExitCode(0);
+
+    $mockClient->assertSentCount(1);
+});
+
+it('fails when the bunce mailer is not configured', function (): void {
+    config()->set('mail.mailers.bunce', null);
+    config()->set('mail.from', ['address' => 'hello@example.test', 'name' => 'Example']);
+
+    $mockClient = MockClient::global([]);
+
+    artisan('bunce:test', ['--no-interaction' => true])
+        ->expectsOutputToContain('The bunce mailer is not configured. Add it to the mailers in config/mail.php with the bunce transport.')
         ->assertExitCode(1);
+
+    $mockClient->assertNothingSent();
 });
 
 it('fails when no from address is configured', function (): void {

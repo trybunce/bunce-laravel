@@ -21,8 +21,9 @@ class TestCommand extends Command
 
     public function handle(): int
     {
-        if (config('mail.default') !== 'bunce') {
-            $this->components->error('Bunce is not your default mailer. Set MAIL_MAILER=bunce in your .env file (bunce:install does it for you).');
+        // The email goes through the bunce mailer by name, so Bunce does not have to be the default mailer.
+        if (! is_array(config('mail.mailers.bunce'))) {
+            $this->components->error('The bunce mailer is not configured. Add it to the mailers in config/mail.php with the bunce transport.');
 
             return self::FAILURE;
         }
