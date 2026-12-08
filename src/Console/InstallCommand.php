@@ -32,8 +32,19 @@ class InstallCommand extends Command
             return self::FAILURE;
         }
 
-        if ($this->shouldSetMailer() && ! $this->writeMailer()) {
-            return self::FAILURE;
+        if ($this->shouldSetMailer()) {
+            if (! $this->writeMailer()) {
+                return self::FAILURE;
+            }
+
+            // The .env file is not read again in this process, so the test email needs these values from here.
+            config()->set('mail.default', 'bunce');
+        }
+
+        config()->set('bunce.secret_key', $key);
+
+        if ($this->shouldSendTestEmail()) {
+            return $this->call('bunce:test');
         }
 
         return self::SUCCESS;
@@ -107,6 +118,15 @@ class InstallCommand extends Command
 
         return $this->input->isInteractive()
             && confirm(label: 'Do you want to send your mail through Bunce (set MAIL_MAILER=bunce)?', default: true);
+    }
+
+    private function shouldSendTestEmail(): bool
+    {
+        if ($this->option('no-test') === true || config('mail.default') !== 'bunce') {
+            return false;
+        }
+
+        return $this->confirmed('Do you want to send a test email now?', true);
     }
 
     private function writeMailer(): bool

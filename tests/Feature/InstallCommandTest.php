@@ -2,7 +2,12 @@
 
 declare(strict_types=1);
 
+use Bunce\Laravel\Requests\Messaging\SendEmail;
 use Bunce\Laravel\Tests\Support\AppFiles;
+use Saloon\Http\Faking\MockClient;
+use Saloon\Http\Faking\MockResponse;
+use Saloon\Http\Request;
+use Saloon\Http\Response;
 
 beforeEach(function (): void {
     AppFiles::track(config_path('bunce.php'));
@@ -172,7 +177,7 @@ it('fails with a clear message when the .env file cannot be written', function (
 it('sets MAIL_MAILER=bunce with --mailer', function (): void {
     file_put_contents(app()->environmentFilePath(), "MAIL_MAILER=log\n");
 
-    artisan('bunce:install', ['--key' => 'sk_test_abc', '--mailer' => true, '--no-interaction' => true])
+    artisan('bunce:install', ['--key' => 'sk_test_abc', '--mailer' => true, '--no-test' => true, '--no-interaction' => true])
         ->expectsOutputToContain('Saved MAIL_MAILER=bunce to .env.')
         ->assertExitCode(0);
 
@@ -193,6 +198,7 @@ it('sets MAIL_MAILER=bunce when the question is confirmed', function (): void {
 
     artisan('bunce:install', ['--key' => 'sk_test_abc'])
         ->expectsConfirmation('Do you want to send your mail through Bunce (set MAIL_MAILER=bunce)?', 'yes')
+        ->expectsConfirmation('Do you want to send a test email now?', 'no')
         ->expectsOutputToContain('Saved MAIL_MAILER=bunce to .env.')
         ->assertExitCode(0);
 
@@ -210,7 +216,7 @@ it('leaves MAIL_MAILER alone when the question is declined', function (): void {
 });
 
 it('does not ask about the mailer when --mailer is given', function (): void {
-    artisan('bunce:install', ['--key' => 'sk_test_abc', '--mailer' => true])
+    artisan('bunce:install', ['--key' => 'sk_test_abc', '--mailer' => true, '--no-test' => true])
         ->doesntExpectOutputToContain('Do you want to send your mail through Bunce (set MAIL_MAILER=bunce)?')
         ->assertExitCode(0);
 });
@@ -218,7 +224,7 @@ it('does not ask about the mailer when --mailer is given', function (): void {
 it('skips the mailer step with --mailer when bunce already is the default mailer', function (): void {
     config()->set('mail.default', 'bunce');
 
-    artisan('bunce:install', ['--key' => 'sk_test_abc', '--mailer' => true, '--no-interaction' => true])
+    artisan('bunce:install', ['--key' => 'sk_test_abc', '--mailer' => true, '--no-test' => true, '--no-interaction' => true])
         ->expectsOutputToContain('MAIL_MAILER is already bunce.')
         ->assertExitCode(0);
 });
@@ -226,8 +232,26 @@ it('skips the mailer step with --mailer when bunce already is the default mailer
 it('does not ask about the mailer when bunce already is the default mailer', function (): void {
     config()->set('mail.default', 'bunce');
 
-    artisan('bunce:install', ['--key' => 'sk_test_abc'])
+    artisan('bunce:install', ['--key' => 'sk_test_abc', '--no-test' => true])
         ->expectsOutputToContain('MAIL_MAILER is already bunce.')
         ->doesntExpectOutputToContain('Do you want to send your mail through Bunce')
         ->assertExitCode(0);
+});
+
+it('sends a test email after the mailer is set', function (): void {
+    config()->set('mail.from', ['address' => 'hello@example.test', 'name' => 'Example']);
+
+    $mockClient = MockClient::global([
+        SendEmail::class => MockResponse::make(['success' => true, 'data' => null], 200),
+    ]);
+
+    artisan('bunce:install', ['--key' => 'sk_test_abc', '--mailer' => true])
+        ->expectsConfirmation('Do you want to send a test email now?', 'yes')
+        ->expectsQuestion('Where should the test email be sent?', 'ada@example.test')
+        ->expectsOutputToContain('Test email sent to ada@example.test')
+        ->doesntExpectOutputToContain('sk_test_abc')
+        ->assertExitCode(0);
+
+    $mockClient->assertSentCount(1);
+    $mockClient->assertSent(fn (Request $request, Response $response): bool => $response->getPendingRequest()->headers()->get('X-Authorization') === 'sk_test_abc');
 });
