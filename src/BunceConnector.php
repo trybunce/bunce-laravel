@@ -10,12 +10,21 @@ use Bunce\Laravel\Concerns\ManagesCustomers;
 use Bunce\Laravel\Concerns\ManagesEvents;
 use Bunce\Laravel\Concerns\ManagesMessaging;
 use Bunce\Laravel\Concerns\ManagesSegments;
+use Bunce\Laravel\Exceptions\BunceApiException;
+use Bunce\Laravel\Exceptions\BunceAuthenticationException;
+use Bunce\Laravel\Exceptions\BunceBadRequestException;
 use Bunce\Laravel\Exceptions\BunceConfigurationException;
+use Bunce\Laravel\Exceptions\BunceNotFoundException;
+use Bunce\Laravel\Exceptions\BunceRateLimitException;
+use Bunce\Laravel\Exceptions\BunceServerException;
+use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Exceptions\MissingSecretKeyException;
 use Bunce\Laravel\Responses\BunceApiResponse;
 use Saloon\Http\Auth\HeaderAuthenticator;
 use Saloon\Http\Connector;
+use Saloon\Http\Response;
 use Saloon\Traits\Plugins\AlwaysThrowOnErrors;
+use Throwable;
 
 class BunceConnector extends Connector
 {
@@ -55,6 +64,31 @@ class BunceConnector extends Connector
         $this->assertSecureBaseUrl($baseUrl);
 
         return preg_match('#/v\d+$#', $baseUrl) === 1 ? $baseUrl : $baseUrl.'/v1';
+    }
+
+    /**
+     * Turns an error response into the matching typed exception.
+     *
+     * Saloon calls this for every failed response (AlwaysThrowOnErrors throws what it returns). The sender exception
+     * is never chained: it holds the PSR request, and the request holds the X-Authorization header.
+     */
+    public function getRequestException(
+        #[\SensitiveParameter] Response $response,
+        #[\SensitiveParameter] ?Throwable $senderException,
+    ): ?Throwable {
+        $status = $response->status();
+
+        $exception = match (true) {
+            $status === 400 => BunceBadRequestException::class,
+            $status === 401 => BunceAuthenticationException::class,
+            $status === 404 => BunceNotFoundException::class,
+            $status === 422 => BunceValidationException::class,
+            $status === 429 => BunceRateLimitException::class,
+            $status >= 500 && $status <= 599 => BunceServerException::class,
+            default => BunceApiException::class,
+        };
+
+        return $exception::fromResponse($response);
     }
 
     /**

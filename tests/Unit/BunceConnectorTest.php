@@ -3,13 +3,15 @@
 declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
+use Bunce\Laravel\Exceptions\BunceApiException;
+use Bunce\Laravel\Exceptions\BunceAuthenticationException;
+use Bunce\Laravel\Exceptions\BunceBadRequestException;
 use Bunce\Laravel\Exceptions\BunceConfigurationException;
+use Bunce\Laravel\Exceptions\BunceNotFoundException;
+use Bunce\Laravel\Exceptions\BunceRateLimitException;
+use Bunce\Laravel\Exceptions\BunceServerException;
+use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Tests\Support\PingRequest;
-use Saloon\Exceptions\Request\RequestException;
-use Saloon\Exceptions\Request\Statuses\InternalServerErrorException;
-use Saloon\Exceptions\Request\Statuses\NotFoundException;
-use Saloon\Exceptions\Request\Statuses\TooManyRequestsException;
-use Saloon\Exceptions\Request\Statuses\UnauthorizedException;
 use Saloon\Http\Connector;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
@@ -248,20 +250,32 @@ it('never stores the secret key on the connector', function (): void {
     expect(var_export($connector, true))->not->toContain('sk_test_secret');
 });
 
-it('throws on error responses', function (int $status, string $exception): void {
+it('throws typed exceptions on error responses', function (int $status, string $exception): void {
     $connector = new BunceConnector;
     $connector->withMockClient(new MockClient([
         MockResponse::make(['success' => false, 'message' => 'Failed.'], $status),
     ]));
 
-    expect(fn () => $connector->send(new PingRequest))->toThrow($exception);
+    $thrown = null;
+
+    try {
+        $connector->send(new PingRequest);
+    } catch (BunceApiException $caught) {
+        $thrown = $caught;
+    }
+
+    expect($thrown === null ? null : $thrown::class)->toBe($exception)
+        ->and($thrown?->getStatusCode())->toBe($status)
+        ->and($thrown?->getMessage())->toBe('Failed.');
 })->with([
-    'bad request' => [400, RequestException::class],
-    'unauthorized' => [401, UnauthorizedException::class],
-    'not found' => [404, NotFoundException::class],
-    'unprocessable' => [422, RequestException::class],
-    'too many requests' => [429, TooManyRequestsException::class],
-    'server error' => [500, InternalServerErrorException::class],
+    'bad request' => [400, BunceBadRequestException::class],
+    'unauthorized' => [401, BunceAuthenticationException::class],
+    'not found' => [404, BunceNotFoundException::class],
+    'unprocessable' => [422, BunceValidationException::class],
+    'too many requests' => [429, BunceRateLimitException::class],
+    'server error' => [500, BunceServerException::class],
+    'last server error' => [599, BunceServerException::class],
+    'other client error' => [418, BunceApiException::class],
 ]);
 
 it('does not throw on success responses', function (): void {
