@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Requests\Segments;
 
+use Bunce\Laravel\DataTransferObjects\Segments\CreateSegmentData;
 use Bunce\Laravel\Exceptions\BunceException;
 use Bunce\Laravel\Resources\Segments\Segment;
 use Bunce\Laravel\Responses\BunceApiResponse;
@@ -22,11 +23,8 @@ class CreateSegment extends Request implements HasBody
 
     protected Method $method = Method::POST;
 
-    /**
-     * @param  array<string, mixed>  $segment  the body, as built by CreateSegmentData::toArray()
-     */
     public function __construct(
-        private readonly array $segment,
+        private readonly CreateSegmentData $data,
     ) {}
 
     public function resolveEndpoint(): string
@@ -48,6 +46,6 @@ class CreateSegment extends Request implements HasBody
      */
     protected function defaultBody(): array
     {
-        return $this->segment;
+        return $this->data->toArray();
     }
 }

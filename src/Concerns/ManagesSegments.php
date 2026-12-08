@@ -28,7 +28,7 @@ trait ManagesSegments
      */
     public function createSegment(CreateSegmentData $data): Segment
     {
-        $request = new CreateSegment($data->toArray());
+        $request = new CreateSegment($data);
 
         return $request->createDtoFromResponse($this->send($request));
     }
@@ -60,7 +60,7 @@ trait ManagesSegments
      */
     public function updateSegment(string $segmentId, UpdateSegmentData $data): Segment
     {
-        $request = new UpdateSegment($segmentId, $data->toArray());
+        $request = new UpdateSegment($segmentId, $data);
 
         return $request->createDtoFromResponse($this->send($request));
     }
