@@ -8,12 +8,14 @@ use Bunce\Laravel\DataTransferObjects\Messaging\CreateTemplateData;
 use Bunce\Laravel\DataTransferObjects\Messaging\SendEmailData;
 use Bunce\Laravel\DataTransferObjects\Messaging\SendPushNotificationData;
 use Bunce\Laravel\DataTransferObjects\Messaging\SendSmsData;
+use Bunce\Laravel\DataTransferObjects\Messaging\SendWhatsappData;
 use Bunce\Laravel\Requests\Messaging\CreateTemplate;
 use Bunce\Laravel\Requests\Messaging\GetTemplate;
 use Bunce\Laravel\Requests\Messaging\GetTemplates;
 use Bunce\Laravel\Requests\Messaging\SendEmail;
 use Bunce\Laravel\Requests\Messaging\SendPushNotification;
 use Bunce\Laravel\Requests\Messaging\SendSms;
+use Bunce\Laravel\Requests\Messaging\SendWhatsapp;
 use Bunce\Laravel\Resources\CursorPage;
 use Bunce\Laravel\Resources\Messaging\Template;
 use Bunce\Laravel\Responses\BunceApiResponse;
@@ -73,6 +75,16 @@ trait ManagesMessaging
     public function sendPushNotification(SendPushNotificationData $data): bool
     {
         $response = $this->send(new SendPushNotification($data));
+
+        return $response instanceof BunceApiResponse && $response->success();
+    }
+
+    /**
+     * Sends a transactional WhatsApp message. Returns true when the API confirms it.
+     */
+    public function sendWhatsapp(SendWhatsappData $data): bool
+    {
+        $response = $this->send(new SendWhatsapp($data));
 
         return $response instanceof BunceApiResponse && $response->success();
     }
