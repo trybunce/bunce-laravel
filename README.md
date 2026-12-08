@@ -952,6 +952,10 @@ foreach ($page as $log) {
 }
 ```
 
+#### ScheduleType
+
+`Bunce\Laravel\Enums\ScheduleType` sets when a broadcast goes out: `SEND_NOW` (`send-now`) or `SEND_LATER` (`send-later`). `SEND_LATER` needs a `scheduleDate` on `BroadcastData`.
+
 ## Things to know
 
 ## Contributing
