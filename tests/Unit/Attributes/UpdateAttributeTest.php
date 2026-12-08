@@ -70,3 +70,15 @@ it('encodes the attribute id in the path', function (): void {
 
     $mockClient->assertSent(fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getPath() === '/v1/attributes/a%20b%40c');
 });
+
+it('maps the response to an Attribute', function (): void {
+    $connector = new BunceConnector;
+    $connector->withMockClient(updateAttributeMock());
+
+    $request = new UpdateAttribute('attr_1', new UpdateAttributeData('Birthday', AttributeDataType::TEXT));
+    $attribute = $request->createDtoFromResponse($connector->send($request));
+
+    expect($attribute->id)->toBe('attr_1')
+        ->and($attribute->name)->toBe('Birthday')
+        ->and($attribute->dataType)->toBe(AttributeDataType::TEXT);
+});
