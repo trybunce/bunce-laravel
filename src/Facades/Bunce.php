@@ -17,6 +17,11 @@ use Illuminate\Support\Facades\Facade;
  * @method static list<\Bunce\Laravel\Resources\Customers\Device> createCustomerDevices(string $customerId, \Illuminate\Support\Collection<array-key, \Bunce\Laravel\DataTransferObjects\Customers\DeviceData> $devices)
  * @method static list<\Bunce\Laravel\Resources\Customers\Device> getCustomerDevices(string $customerId)
  * @method static \Bunce\Laravel\Resources\Customers\Device updateCustomerDevice(string $customerId, \Bunce\Laravel\DataTransferObjects\Customers\UpdateDeviceData $data)
+ * @method static \Bunce\Laravel\Resources\Events\Event createEvent(\Bunce\Laravel\DataTransferObjects\Events\CreateEventData $data)
+ * @method static \Bunce\Laravel\Resources\CursorPage<\Bunce\Laravel\Resources\Events\Event> getEvents(?int $perPage = null, ?string $cursor = null)
+ * @method static \Bunce\Laravel\Resources\Events\Event getEvent(string $eventId)
+ * @method static bool triggerEvent(\Bunce\Laravel\DataTransferObjects\Events\TriggerEventData $data)
+ * @method static bool deleteEvent(string $eventId)
  *
  * @see BunceConnector
  */
