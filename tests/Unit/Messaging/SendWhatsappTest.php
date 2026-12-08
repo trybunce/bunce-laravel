@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\CustomerData;
 use Bunce\Laravel\DataTransferObjects\Messaging\SendWhatsappData;
+use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Messaging\SendWhatsapp;
 use Saloon\Http\Faking\MockClient;
@@ -71,4 +72,25 @@ it('returns false when the response does not confirm the whatsapp message', func
 
     expect((new BunceConnector)->sendWhatsapp(new SendWhatsappData(whatsappTemplateId: 'wa_tpl_1', phoneNo: '+2348012345678')))
         ->toBeFalse();
+});
+
+it('throws a validation exception when the whatsapp message is rejected', function (): void {
+    MockClient::global([
+        SendWhatsapp::class => MockResponse::make([
+            'success' => false,
+            'message' => 'The phone no field is required.',
+            'errors' => ['phone_no' => ['The phone no field is required.']],
+        ], 422),
+    ]);
+
+    try {
+        (new BunceConnector)->sendWhatsapp(new SendWhatsappData(whatsappTemplateId: 'wa_tpl_1', customerId: 'cus_1'));
+    } catch (BunceValidationException $exception) {
+        expect($exception->getStatusCode())->toBe(422)
+            ->and($exception->getErrors())->toBe(['phone_no' => ['The phone no field is required.']]);
+
+        return;
+    }
+
+    throw new RuntimeException('Expected a BunceValidationException.');
 });
