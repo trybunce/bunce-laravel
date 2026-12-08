@@ -7,6 +7,7 @@ use Bunce\Laravel\DataTransferObjects\Customers\CustomerData;
 use Bunce\Laravel\DataTransferObjects\Customers\DeviceData;
 use Bunce\Laravel\DataTransferObjects\Messaging\SendPushNotificationData;
 use Bunce\Laravel\Enums\DeviceType;
+use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Messaging\SendPushNotification;
 use Saloon\Http\Faking\MockClient;
@@ -62,4 +63,25 @@ it('returns false when the response does not confirm the push notification', fun
 
     expect((new BunceConnector)->sendPushNotification(new SendPushNotificationData(title: 'Hi', message: 'Hello', customerId: 'cus_1')))
         ->toBeFalse();
+});
+
+it('throws a validation exception when the push notification is rejected', function (): void {
+    MockClient::global([
+        SendPushNotification::class => MockResponse::make([
+            'success' => false,
+            'message' => 'The device token field is required.',
+            'errors' => ['device_token' => ['The device token field is required.']],
+        ], 422),
+    ]);
+
+    try {
+        (new BunceConnector)->sendPushNotification(new SendPushNotificationData(title: 'Hi', message: 'Hello', email: 'new@example.test'));
+    } catch (BunceValidationException $exception) {
+        expect($exception->getStatusCode())->toBe(422)
+            ->and($exception->getErrors())->toBe(['device_token' => ['The device token field is required.']]);
+
+        return;
+    }
+
+    throw new RuntimeException('Expected a BunceValidationException.');
 });
