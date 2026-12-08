@@ -34,16 +34,20 @@ class SentMessagePayloadTransformer
         $html = $email->getHtmlBody();
         $text = $email->getTextBody();
 
-        return [
-            new SendEmailData(
+        $payloads = [];
+
+        foreach ($email->getTo() as $recipient) {
+            $payloads[] = new SendEmailData(
                 senderEmail: $from->getAddress(),
                 senderName: $from->getName() !== '' ? $from->getName() : $from->getAddress(),
-                email: $email->getTo()[0]->getAddress(),
+                email: $recipient->getAddress(),
                 messageType: $messageType,
                 subject: (string) $email->getSubject(),
                 text: is_string($text) ? $text : null,
                 html: is_string($html) ? $html : null,
-            ),
-        ];
+            );
+        }
+
+        return $payloads;
     }
 }

@@ -80,3 +80,18 @@ it('uses the name of the sender as the sender name', function (): void {
     expect($payload->senderEmail)->toBe('hello@example.test')
         ->and($payload->senderName)->toBe('Example Team');
 });
+
+it('builds one payload per To address in order', function (): void {
+    $email = (new Email)
+        ->from('hello@example.test')
+        ->to('ada@example.test', new Address('grace@example.test', 'Grace'), 'linus@example.test')
+        ->subject('Welcome')
+        ->html('<p>Hi</p>');
+
+    $payloads = (new SentMessagePayloadTransformer)->transform(MailMessages::sent($email), 'transactional');
+
+    expect($payloads)->toHaveCount(3)
+        ->and(array_map(fn ($payload): string => $payload->email, $payloads))
+        ->toBe(['ada@example.test', 'grace@example.test', 'linus@example.test'])
+        ->and($payloads[1]->subject)->toBe('Welcome');
+});
