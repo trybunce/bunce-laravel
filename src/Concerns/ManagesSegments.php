@@ -12,6 +12,7 @@ use Bunce\Laravel\Requests\Segments\AddSegmentCustomers;
 use Bunce\Laravel\Requests\Segments\CreateSegment;
 use Bunce\Laravel\Requests\Segments\GetSegment;
 use Bunce\Laravel\Requests\Segments\GetSegments;
+use Bunce\Laravel\Requests\Segments\RemoveSegmentCustomers;
 use Bunce\Laravel\Requests\Segments\UpdateSegment;
 use Bunce\Laravel\Resources\Segments\Segment;
 use Bunce\Laravel\Responses\BunceApiResponse;
@@ -85,6 +86,18 @@ trait ManagesSegments
     public function addAllSegmentCustomers(string $segmentId): bool
     {
         $response = $this->send(new AddAllSegmentCustomers($segmentId));
+
+        return $response instanceof BunceApiResponse && $response->success();
+    }
+
+    /**
+     * Removes customers from a segment.
+     *
+     * @param  list<string>  $customers  customer IDs or emails
+     */
+    public function removeSegmentCustomers(string $segmentId, array $customers): bool
+    {
+        $response = $this->send(new RemoveSegmentCustomers($segmentId, $customers));
 
         return $response instanceof BunceApiResponse && $response->success();
     }
