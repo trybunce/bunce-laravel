@@ -89,3 +89,12 @@ it('sends an email broadcast to customer recipients', function (): void {
 
     expect($body)->toBe('{"subject":"News","message":"Hello","recipients":{"type":"customer","customers":[{"customer_id":"c-1","email":"ada@example.com"}]},"schedule_type":"send-now"}');
 });
+
+it('sends empty email variables as an empty object', function (): void {
+    $body = emailBroadcastBody(new BroadcastEmailData(
+        new BroadcastData('News', 'Hello', ScheduleType::SEND_NOW, allCustomers: true),
+        variables: [],
+    ));
+
+    expect($body)->toBe('{"subject":"News","message":"Hello","all_customers":true,"schedule_type":"send-now","variables":{}}');
+});
