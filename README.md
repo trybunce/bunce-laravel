@@ -23,3 +23,24 @@ The package is built in stages. These are its goals:
 Laravel 13 requires PHP 8.3.
 
 Laravel 10 and 11 are past their security support window. Composer blocks every release of them through security advisories, so installing on those versions needs `composer config audit.block-insecure false`. Upgrade to Laravel 12 or 13 when you can.
+
+## Installation
+
+The package is not on Packagist yet. Until it is published, install it from the GitHub repository:
+
+```bash
+composer config repositories.bunce-laravel vcs https://github.com/trybunce/bunce-laravel
+composer require trybunce/bunce-laravel:dev-main
+```
+
+Once it is published, install it with:
+
+```bash
+composer require trybunce/bunce-laravel
+```
+
+Add your secret key to `.env`:
+
+```dotenv
+BUNCE_SECRET_KEY=your-secret-key
+```
