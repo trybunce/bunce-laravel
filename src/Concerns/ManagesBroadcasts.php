@@ -8,10 +8,13 @@ use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastEmailData;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastPushNotificationData;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastSmsData;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastWhatsappData;
+use Bunce\Laravel\Requests\Broadcasts\GetBroadcasts;
 use Bunce\Laravel\Requests\Broadcasts\SendBroadcastEmail;
 use Bunce\Laravel\Requests\Broadcasts\SendBroadcastPushNotification;
 use Bunce\Laravel\Requests\Broadcasts\SendBroadcastSms;
 use Bunce\Laravel\Requests\Broadcasts\SendBroadcastWhatsapp;
+use Bunce\Laravel\Resources\Broadcasts\Broadcast;
+use Bunce\Laravel\Resources\CursorPage;
 use Bunce\Laravel\Responses\BunceApiResponse;
 use Saloon\Http\Request;
 
@@ -50,6 +53,18 @@ trait ManagesBroadcasts
     public function sendBroadcastWhatsapp(BroadcastWhatsappData $data): bool
     {
         return $this->sendBroadcastRequest(new SendBroadcastWhatsapp($data));
+    }
+
+    /**
+     * Lists broadcasts, one cursor page at a time.
+     *
+     * @return CursorPage<Broadcast>
+     */
+    public function getBroadcasts(?int $perPage = null, ?string $cursor = null): CursorPage
+    {
+        $request = new GetBroadcasts($perPage, $cursor);
+
+        return $request->createDtoFromResponse($this->send($request));
     }
 
     private function sendBroadcastRequest(Request $request): bool
