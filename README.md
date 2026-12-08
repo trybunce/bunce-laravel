@@ -280,6 +280,22 @@ foreach (Bunce::getCustomerDevices('cust_1') as $device) {
 }
 ```
 
+#### updateCustomerDevice()
+
+Changes the type or the token of one device of a customer and returns the `Device`. The current device token says which device to change.
+
+```php
+use Bunce\Laravel\DataTransferObjects\Customers\UpdateDeviceData;
+use Bunce\Laravel\Enums\DeviceType;
+use Bunce\Laravel\Facades\Bunce;
+
+$device = Bunce::updateCustomerDevice('cust_1', new UpdateDeviceData(
+    currentDeviceToken: 'old-token',
+    deviceType: DeviceType::ANDROID,
+    deviceToken: 'new-token',
+));
+```
+
 ### Events
 
 Trigger events for your customers.
