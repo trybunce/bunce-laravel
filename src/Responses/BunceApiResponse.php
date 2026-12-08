@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Responses;
 
+use Bunce\Laravel\Exceptions\BunceException;
 use JsonException;
 use Saloon\Http\Response;
 
@@ -47,6 +48,26 @@ class BunceApiResponse extends Response
         }
 
         return array_is_list($data) ? $data : $this->stringKeys($data);
+    }
+
+    /**
+     * The `data` of the envelope as an object.
+     *
+     * An empty JSON object and an empty JSON list both decode to an empty array, so empty data passes as an object.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws BunceException when the data is not an object
+     */
+    public function dataObject(): array
+    {
+        $data = $this->data();
+
+        if (! is_array($data) || ($data !== [] && array_is_list($data))) {
+            throw new BunceException(sprintf('The Bunce API response data is not an object (HTTP %d).', $this->status()));
+        }
+
+        return $this->stringKeys($data);
     }
 
     /**

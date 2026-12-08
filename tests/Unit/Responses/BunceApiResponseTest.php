@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
+use Bunce\Laravel\Exceptions\BunceException;
 use Bunce\Laravel\Responses\BunceApiResponse;
 use Bunce\Laravel\Tests\Support\PingRequest;
 use Saloon\Http\Faking\MockClient;
@@ -74,4 +75,28 @@ it('reads the data of the envelope', function (string $body, mixed $expected): v
     'a number' => ['{"success": true, "data": 5}', null],
     'empty body' => ['', null],
     'not json' => ['<html></html>', null],
+]);
+
+it('reads an object from the data', function (): void {
+    $response = bunceResponse(MockResponse::make(['success' => true, 'data' => ['id' => 'c1', 'email' => 'a@b.test']]));
+
+    expect($response->dataObject())->toBe(['id' => 'c1', 'email' => 'a@b.test']);
+});
+
+it('reads an empty object from the data', function (): void {
+    expect(bunceResponse(MockResponse::make('{"success": true, "data": {}}'))->dataObject())->toBe([]);
+});
+
+it('rejects data that is not an object', function (string $body): void {
+    $response = bunceResponse(MockResponse::make($body));
+
+    expect(fn (): array => $response->dataObject())
+        ->toThrow(BunceException::class, 'The Bunce API response data is not an object (HTTP 200).');
+})->with([
+    'list' => '{"success": true, "data": [{"id": 1}]}',
+    'true' => '{"success": true, "data": true}',
+    'null' => '{"success": true, "data": null}',
+    'missing' => '{"success": true}',
+    'string' => '{"success": true, "data": "ok"}',
+    'empty body' => '',
 ]);
