@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Exceptions\BunceApiException;
 use Bunce\Laravel\Exceptions\BunceAuthenticationException;
+use Bunce\Laravel\Exceptions\BunceNotFoundException;
 use Bunce\Laravel\Tests\Support\PingRequest;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
@@ -32,4 +33,15 @@ it('maps 401 to BunceAuthenticationException', function (): void {
     expect($exception::class)->toBe(BunceAuthenticationException::class)
         ->and($exception->getStatusCode())->toBe(401)
         ->and($exception->getMessage())->toBe('X-Authorization is required in headers');
+});
+
+it('maps 404 to BunceNotFoundException', function (): void {
+    $exception = failedBunceRequest(MockResponse::make(
+        ['success' => false, 'message' => 'The requested URL is invalid'],
+        404,
+    ));
+
+    expect($exception::class)->toBe(BunceNotFoundException::class)
+        ->and($exception->getStatusCode())->toBe(404)
+        ->and($exception->getMessage())->toBe('The requested URL is invalid');
 });
