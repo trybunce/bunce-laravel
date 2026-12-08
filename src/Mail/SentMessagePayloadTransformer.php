@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bunce\Laravel\Mail;
 
 use Bunce\Laravel\DataTransferObjects\Messaging\SendEmailData;
+use InvalidArgumentException;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mime\Message;
@@ -19,7 +20,7 @@ class SentMessagePayloadTransformer
      * @return list<SendEmailData>
      *
      * @throws TransportException when the message is not an email, or has no From address, no To address, cc or bcc recipients,
-     *                            attachments or no subject
+     *                            attachments, no subject or no body
      */
     public function transform(SentMessage $message, string $messageType): array
     {
@@ -65,15 +66,19 @@ class SentMessagePayloadTransformer
         $payloads = [];
 
         foreach ($email->getTo() as $recipient) {
-            $payloads[] = new SendEmailData(
-                senderEmail: $from->getAddress(),
-                senderName: $from->getName() !== '' ? $from->getName() : $from->getAddress(),
-                email: $recipient->getAddress(),
-                messageType: $messageType,
-                subject: $subject,
-                text: is_string($text) ? $text : null,
-                html: is_string($html) ? $html : null,
-            );
+            try {
+                $payloads[] = new SendEmailData(
+                    senderEmail: $from->getAddress(),
+                    senderName: $from->getName() !== '' ? $from->getName() : $from->getAddress(),
+                    email: $recipient->getAddress(),
+                    messageType: $messageType,
+                    subject: $subject,
+                    text: is_string($text) ? $text : null,
+                    html: is_string($html) ? $html : null,
+                );
+            } catch (InvalidArgumentException) {
+                throw new TransportException('The Bunce mailer needs an html or a text body.');
+            }
         }
 
         return $payloads;
