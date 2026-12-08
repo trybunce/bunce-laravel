@@ -38,3 +38,30 @@ it('sends the rows of a model to the bulk create endpoint', function (): void {
     $mockClient->assertSentCount(1);
     $mockClient->assertSent(fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"customers":[{"email":"ada@example.test","first_name":"Ada","last_name":"Lovelace","phone_no":"+2348100000001"},{"email":"alan@example.test","first_name":"Alan","last_name":"Turing","phone_no":"+2348100000002"}]}');
 });
+
+it('skips a row without a phone number and says why', function (): void {
+    ImportableUser::seed([
+        ['name' => 'Ada Lovelace', 'email' => 'ada@example.test', 'phone' => '+2348100000001'],
+        ['name' => 'Alan Turing', 'email' => 'alan@example.test', 'phone' => null],
+        ['name' => 'Grace Hopper', 'email' => 'grace@example.test', 'phone' => '  '],
+    ]);
+    $mockClient = MockClient::global([BulkCreateCustomers::class => MockResponse::make(bulkCreated())]);
+
+    $result = (new ImportCustomersAction(new BunceConnector))->execute(ImportableUser::class);
+
+    expect($result->imported)->toBe(1)
+        ->and($result->skipped)->toBe(2)
+        ->and($result->skipReasons)->toBe(['Row 2: the phone number is empty.', 'Row 3: the phone number is empty.']);
+    $mockClient->assertSent(fn (Request $request, Response $response): bool => str_contains((string) $response->getPsrRequest()->getBody(), 'ada@example.test') && ! str_contains((string) $response->getPsrRequest()->getBody(), 'alan@example.test'));
+});
+
+it('sends no request when every row is skipped', function (): void {
+    ImportableUser::seed([['name' => 'Alan Turing', 'email' => 'alan@example.test', 'phone' => null]]);
+    $mockClient = MockClient::global([]);
+
+    $result = (new ImportCustomersAction(new BunceConnector))->execute(ImportableUser::class);
+
+    expect($result->imported)->toBe(0)
+        ->and($result->skipped)->toBe(1);
+    $mockClient->assertNothingSent();
+});

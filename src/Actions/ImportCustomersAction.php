@@ -29,32 +29,62 @@ class ImportCustomersAction
         string $phoneColumn = 'phone',
     ): ImportCustomersResult {
         $imported = 0;
+        $skipped = 0;
+        $skipReasons = [];
 
-        $model::query()->chunkById($chunkSize, function (Collection $rows) use (&$imported, $emailColumn, $nameColumn, $phoneColumn): void {
+        $model::query()->chunkById($chunkSize, function (Collection $rows) use (&$imported, &$skipped, &$skipReasons, $emailColumn, $nameColumn, $phoneColumn): void {
             $customers = [];
 
             foreach ($rows as $row) {
-                $customers[] = $this->customerFrom($row, $emailColumn, $nameColumn, $phoneColumn);
+                $customer = $this->customerFrom($row, $emailColumn, $nameColumn, $phoneColumn);
+
+                if (is_string($customer)) {
+                    $skipped++;
+                    $skipReasons[] = $customer;
+
+                    continue;
+                }
+
+                $customers[] = $customer;
+            }
+
+            if ($customers === []) {
+                return;
             }
 
             $this->connector->bulkCreateCustomers(collect($customers));
             $imported += count($customers);
         });
 
-        return new ImportCustomersResult(imported: $imported);
+        return new ImportCustomersResult(imported: $imported, skipped: $skipped, skipReasons: $skipReasons);
     }
 
-    private function customerFrom(Model $row, string $emailColumn, string $nameColumn, string $phoneColumn): CreateCustomerData
+    /**
+     * The customer for a row, or the reason why the row is skipped.
+     */
+    private function customerFrom(Model $row, string $emailColumn, string $nameColumn, string $phoneColumn): CreateCustomerData|string
     {
         $name = $this->text($row->getAttribute($nameColumn));
         [$firstName, $lastName] = explode(' ', $name, 2) + ['', ''];
+        $phone = $this->text($row->getAttribute($phoneColumn));
+
+        if ($phone === '') {
+            return sprintf('Row %s: the phone number is empty.', $this->label($row));
+        }
 
         return new CreateCustomerData(
             firstName: $firstName,
             lastName: $lastName,
-            phoneNo: $this->text($row->getAttribute($phoneColumn)),
+            phoneNo: $phone,
             email: $this->text($row->getAttribute($emailColumn)),
         );
+    }
+
+    private function label(Model $row): string
+    {
+        $key = $row->getKey();
+
+        return is_scalar($key) ? (string) $key : '?';
     }
 
     private function text(mixed $value): string
