@@ -24,7 +24,10 @@ class BunceLaravelServiceProvider extends ServiceProvider
             config()->set('mail.mailers.bunce', ['transport' => 'bunce']);
         }
 
-        Mail::extend('bunce', fn (): BunceTransport => new BunceTransport($this->app->make(BunceConnector::class)));
+        Mail::extend('bunce', fn (array $config = []): BunceTransport => new BunceTransport(
+            $this->app->make(BunceConnector::class),
+            is_string($config['message_type'] ?? null) ? $config['message_type'] : 'transactional',
+        ));
 
         if ($this->app->runningInConsole()) {
             $this->publishes([

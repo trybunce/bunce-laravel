@@ -50,3 +50,20 @@ it('keeps a bunce mailer the application configured', function (): void {
 
     expect(config('mail.mailers.bunce'))->toBe(['transport' => 'bunce', 'message_type' => 'marketing']);
 });
+
+it('sends the message type of the mailer config', function (): void {
+    config()->set('mail.mailers.bunce', ['transport' => 'bunce', 'message_type' => 'marketing']);
+    config()->set('mail.from', ['address' => 'hello@example.test', 'name' => 'Example']);
+
+    $mockClient = MockClient::global([
+        SendEmail::class => MockResponse::make(['success' => true, 'data' => null], 200),
+    ]);
+
+    Mail::mailer('bunce')->raw('Hi Ada', function (Message $message): void {
+        $message->to('ada@example.test')->subject('Offer');
+    });
+
+    $mockClient->assertSent(
+        fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"sender_email":"hello@example.test","sender_name":"Example","email":"ada@example.test","message_type":"marketing","subject":"Offer","text":"Hi Ada","variables":{}}'
+    );
+});
