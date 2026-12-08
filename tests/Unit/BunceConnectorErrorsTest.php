@@ -6,6 +6,7 @@ use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Exceptions\BunceApiException;
 use Bunce\Laravel\Exceptions\BunceAuthenticationException;
 use Bunce\Laravel\Exceptions\BunceNotFoundException;
+use Bunce\Laravel\Exceptions\BunceRateLimitException;
 use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Tests\Support\PingRequest;
 use Saloon\Http\Faking\MockClient;
@@ -80,4 +81,16 @@ it('maps 422 to BunceValidationException', function (): void {
         ->and($exception->getStatusCode())->toBe(422)
         ->and($exception->getMessage())->toBe('The given data was invalid.')
         ->and($exception->getErrors())->toBe(['email' => ['The email must be a valid email address.']]);
+});
+
+it('maps 429 to BunceRateLimitException', function (): void {
+    $exception = failedBunceRequest(MockResponse::make(
+        ['success' => false, 'message' => 'Too many requests.'],
+        429,
+        ['Retry-After' => '30'],
+    ));
+
+    expect($exception)->toBeInstanceOf(BunceRateLimitException::class)
+        ->and($exception->getStatusCode())->toBe(429)
+        ->and($exception instanceof BunceRateLimitException ? $exception->getRetryAfter() : null)->toBe(30);
 });
