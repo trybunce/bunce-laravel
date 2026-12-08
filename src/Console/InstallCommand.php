@@ -9,6 +9,7 @@ use Bunce\Laravel\Support\EnvironmentFile;
 use Illuminate\Console\Command;
 
 use function Laravel\Prompts\confirm;
+use function Laravel\Prompts\password;
 
 class InstallCommand extends Command
 {
@@ -22,9 +23,7 @@ class InstallCommand extends Command
 
         $key = $this->option('key');
 
-        if (is_string($key)) {
-            $this->writeSecretKey(trim($key));
-        }
+        $this->writeSecretKey(is_string($key) ? trim($key) : $this->askForSecretKey());
 
         return self::SUCCESS;
     }
@@ -46,6 +45,11 @@ class InstallCommand extends Command
         ]);
 
         $this->components->info('Published config/bunce.php.');
+    }
+
+    private function askForSecretKey(): string
+    {
+        return password(label: 'Enter your Bunce secret key', required: true);
     }
 
     private function writeSecretKey(#[\SensitiveParameter] string $key): void

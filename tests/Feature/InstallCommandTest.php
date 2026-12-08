@@ -16,7 +16,7 @@ afterEach(function (): void {
 it('publishes the config file', function (): void {
     @unlink(config_path('bunce.php'));
 
-    artisan('bunce:install', ['--no-interaction' => true])
+    artisan('bunce:install', ['--key' => 'sk_test_abc', '--no-interaction' => true])
         ->expectsOutputToContain('Published config/bunce.php')
         ->assertExitCode(0);
 
@@ -27,7 +27,7 @@ it('publishes the config file', function (): void {
 it('leaves a config file that exists when the overwrite is declined', function (): void {
     file_put_contents(config_path('bunce.php'), "<?php\n\nreturn ['mine' => true];\n");
 
-    artisan('bunce:install')
+    artisan('bunce:install', ['--key' => 'sk_test_abc'])
         ->expectsConfirmation('config/bunce.php already exists. Do you want to overwrite it?', 'no')
         ->expectsOutputToContain('Kept your config/bunce.php.')
         ->assertExitCode(0);
@@ -38,7 +38,7 @@ it('leaves a config file that exists when the overwrite is declined', function (
 it('leaves a config file that exists when it runs without interaction', function (): void {
     file_put_contents(config_path('bunce.php'), "<?php\n\nreturn ['mine' => true];\n");
 
-    artisan('bunce:install', ['--no-interaction' => true])
+    artisan('bunce:install', ['--key' => 'sk_test_abc', '--no-interaction' => true])
         ->expectsOutputToContain('Kept your config/bunce.php.')
         ->assertExitCode(0);
 
@@ -48,7 +48,7 @@ it('leaves a config file that exists when it runs without interaction', function
 it('overwrites a config file that exists when the overwrite is confirmed', function (): void {
     file_put_contents(config_path('bunce.php'), "<?php\n\nreturn ['mine' => true];\n");
 
-    artisan('bunce:install')
+    artisan('bunce:install', ['--key' => 'sk_test_abc'])
         ->expectsConfirmation('config/bunce.php already exists. Do you want to overwrite it?', 'yes')
         ->expectsOutputToContain('Published config/bunce.php')
         ->assertExitCode(0);
@@ -83,4 +83,22 @@ it('replaces the secret key that the .env file already has', function (): void {
         ->assertExitCode(0);
 
     expect((string) file_get_contents(app()->environmentFilePath()))->toBe("APP_NAME=Example\nBUNCE_SECRET_KEY=sk_test_new\nAPP_ENV=local\n");
+});
+
+it('asks for the secret key with a hidden prompt', function (): void {
+    file_put_contents(app()->environmentFilePath(), "APP_NAME=Example\n");
+
+    artisan('bunce:install')
+        ->expectsQuestion('Enter your Bunce secret key', 'sk_test_prompted')
+        ->expectsOutputToContain('Saved BUNCE_SECRET_KEY to .env.')
+        ->doesntExpectOutputToContain('sk_test_prompted')
+        ->assertExitCode(0);
+
+    expect((string) file_get_contents(app()->environmentFilePath()))->toBe("APP_NAME=Example\nBUNCE_SECRET_KEY=sk_test_prompted\n");
+});
+
+it('does not ask for the secret key when --key is given', function (): void {
+    artisan('bunce:install', ['--key' => 'sk_test_abc'])
+        ->doesntExpectOutputToContain('Enter your Bunce secret key')
+        ->assertExitCode(0);
 });
