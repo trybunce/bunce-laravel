@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel;
 
+use Bunce\Laravel\Console\InstallCommand;
 use Bunce\Laravel\Console\TestCommand;
 use Bunce\Laravel\Mail\BunceTransport;
 use Illuminate\Support\Facades\Mail;
@@ -35,7 +36,7 @@ class BunceLaravelServiceProvider extends ServiceProvider
                 __DIR__.'/../config/bunce.php' => config_path('bunce.php'),
             ], 'bunce-config');
 
-            $this->commands([TestCommand::class]);
+            $this->commands([InstallCommand::class, TestCommand::class]);
         }
     }
 }
