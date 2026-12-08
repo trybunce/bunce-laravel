@@ -752,6 +752,27 @@ use Bunce\Laravel\Facades\Bunce;
 $deleted = Bunce::deleteAttribute('attribute-id');
 ```
 
+#### setCustomerAttributeValues()
+
+Sets attribute values for customers in one request and returns a `BulkResult`. Pass a `Collection` of `CustomerAttributeValueData`. Identify each customer in exactly one way: `customerId`, `customerEmail` or a `customer` (`CustomerData`). Any other combination throws an `InvalidArgumentException` when you build the row.
+
+A row the API rejects does not throw. It comes back in `$result->errors`, so check `hasErrors()`.
+
+```php
+use Bunce\Laravel\DataTransferObjects\Attributes\CustomerAttributeValueData;
+use Bunce\Laravel\Facades\Bunce;
+use Illuminate\Support\Collection;
+
+$result = Bunce::setCustomerAttributeValues(new Collection([
+    new CustomerAttributeValueData(id: 'attribute-id', value: 'Gold', customerEmail: 'ada@example.test'),
+    new CustomerAttributeValueData(id: 'birthday-attribute-id', value: '1990-05-17T00:00:00Z', customerId: 'cus_2'),
+]));
+
+$result->saved;        // list<array<string, mixed>>
+$result->errors;       // array<int|string, string>, keyed by the position of the row
+$result->hasErrors();  // bool
+```
+
 ### Broadcasts
 
 Create and manage broadcasts.
