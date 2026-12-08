@@ -186,3 +186,17 @@ it('throws a validation exception when the message list is rejected', function (
 
     throw new RuntimeException('Expected a BunceValidationException.');
 });
+
+it('sends no query by default from getMessages()', function (): void {
+    $mockClient = MockClient::global([
+        GetMessages::class => MockResponse::make(['success' => true, 'data' => []], 200),
+    ]);
+
+    (new BunceConnector)->getMessages();
+
+    $mockClient->assertSent(function (Request $request, Response $response): bool {
+        $uri = $response->getPendingRequest()->getUri();
+
+        return $uri->getPath() === '/v1/messaging/transactional' && $uri->getQuery() === '';
+    });
+});
