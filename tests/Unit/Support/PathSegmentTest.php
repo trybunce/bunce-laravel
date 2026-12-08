@@ -46,3 +46,15 @@ it('rejects dot path segments', function (string $value): void {
     'single dot' => ['.'],
     'double dot' => ['..'],
 ]);
+
+it('rejects path segments that contain a slash', function (string $value): void {
+    expect(fn (): string => PathSegment::encode($value, 'event id'))
+        ->toThrow(InvalidPathSegmentException::class, 'The event id must not contain a slash.');
+})->with([
+    'inner slash' => ['a/b'],
+    'leading slash' => ['/a'],
+    'trailing slash' => ['a/'],
+    'only a slash' => ['/'],
+    'traversal' => ['../admin'],
+    'slash with dots' => ['a/../b'],
+]);

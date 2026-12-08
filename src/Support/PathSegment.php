@@ -24,6 +24,11 @@ class PathSegment
             throw new InvalidPathSegmentException(sprintf('The %s must not be a dot segment.', $label));
         }
 
+        // The server decodes %2F before it matches routes, so an encoded slash can still reach another endpoint.
+        if (str_contains($value, '/')) {
+            throw new InvalidPathSegmentException(sprintf('The %s must not contain a slash.', $label));
+        }
+
         return rawurlencode($value);
     }
 }
