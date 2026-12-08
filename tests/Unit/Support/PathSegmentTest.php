@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Bunce\Laravel\Exceptions\BunceException;
+use Bunce\Laravel\Exceptions\InvalidPathSegmentException;
 use Bunce\Laravel\Support\PathSegment;
 
 it('encodes reserved characters', function (string $value, string $expected): void {
@@ -18,3 +20,21 @@ it('encodes reserved characters', function (string $value, string $expected): vo
     'dots inside a value' => ['a..b', 'a..b'],
     'three dots' => ['...', '...'],
 ]);
+
+it('rejects empty path segments', function (string $value): void {
+    expect(fn (): string => PathSegment::encode($value, 'customer id'))
+        ->toThrow(InvalidPathSegmentException::class, 'The customer id must not be empty.');
+})->with([
+    'empty' => [''],
+    'space' => [' '],
+    'tabs and newlines' => ["\t\n "],
+]);
+
+it('names the value in the message', function (): void {
+    expect(fn (): string => PathSegment::encode('', 'segment id'))
+        ->toThrow(InvalidPathSegmentException::class, 'The segment id must not be empty.');
+});
+
+it('is a bunce exception', function (): void {
+    expect(new InvalidPathSegmentException('x'))->toBeInstanceOf(BunceException::class);
+});

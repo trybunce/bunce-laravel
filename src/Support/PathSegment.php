@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Support;
 
+use Bunce\Laravel\Exceptions\InvalidPathSegmentException;
+
 class PathSegment
 {
     /**
@@ -13,6 +15,10 @@ class PathSegment
      */
     public static function encode(string $value, string $label): string
     {
+        if (trim($value) === '') {
+            throw new InvalidPathSegmentException(sprintf('The %s must not be empty.', $label));
+        }
+
         return rawurlencode($value);
     }
 }
