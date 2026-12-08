@@ -148,6 +148,8 @@ The message type of the email defaults to `transactional`. To change it, set `me
 
 The package defines the `bunce` mailer when your `config/mail.php` has none, and it keeps the one you define.
 
+The email has an HTML body, a text body, or both. The transport sends one request per `To` address, in the order of the addresses, and each recipient gets its own email. If a request fails, the transport throws and the addresses after it get nothing, but the emails to the addresses before it were already sent. Send to one address per message when you need to retry a single recipient.
+
 ## Usage
 
 The `Bunce` facade resolves the `BunceConnector` singleton:
