@@ -155,3 +155,24 @@ it('updates an attribute through the facade', function (): void {
         && $response->getPendingRequest()->getUri()->getPath() === '/v1/attributes/attr_1'
         && (string) $response->getPsrRequest()->getBody() === '{"name":"Birthday","data_type":"text"}');
 });
+
+it('throws a validation exception when updateAttribute() is rejected', function (): void {
+    MockClient::global([
+        UpdateAttribute::class => MockResponse::make([
+            'success' => false,
+            'message' => 'The data type field is invalid.',
+            'errors' => ['data_type' => ['The selected data type is invalid.']],
+        ], 422),
+    ]);
+
+    try {
+        attributesFacade()->updateAttribute('attr_1', new UpdateAttributeData(dataType: 'colour'));
+    } catch (BunceValidationException $exception) {
+        expect($exception->getStatusCode())->toBe(422)
+            ->and($exception->getMessage())->toBe('The data type field is invalid.');
+
+        return;
+    }
+
+    throw new RuntimeException('Expected a BunceValidationException.');
+});
