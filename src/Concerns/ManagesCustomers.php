@@ -14,6 +14,7 @@ use Bunce\Laravel\Requests\Customers\BulkUpdateCustomers;
 use Bunce\Laravel\Requests\Customers\CreateCustomer;
 use Bunce\Laravel\Requests\Customers\CreateCustomerDevices;
 use Bunce\Laravel\Requests\Customers\GetCustomer;
+use Bunce\Laravel\Requests\Customers\GetCustomerDevices;
 use Bunce\Laravel\Requests\Customers\GetCustomers;
 use Bunce\Laravel\Requests\Customers\UpdateCustomer;
 use Bunce\Laravel\Resources\CursorPage;
@@ -104,6 +105,18 @@ trait ManagesCustomers
     public function createCustomerDevices(string $customerId, Collection $devices): array
     {
         $request = new CreateCustomerDevices($customerId, $devices);
+
+        return $request->createDtoFromResponse($this->send($request));
+    }
+
+    /**
+     * Lists the devices (push tokens) of a customer.
+     *
+     * @return list<Device>
+     */
+    public function getCustomerDevices(string $customerId): array
+    {
+        $request = new GetCustomerDevices($customerId);
 
         return $request->createDtoFromResponse($this->send($request));
     }

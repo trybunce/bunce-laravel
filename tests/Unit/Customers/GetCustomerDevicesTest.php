@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
+use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Customers\GetCustomerDevices;
 use Saloon\Enums\Method;
 use Saloon\Http\Faking\MockClient;
@@ -63,4 +64,23 @@ it('maps a customer without devices to an empty list', function (): void {
     $request = new GetCustomerDevices('cust_1');
 
     expect($request->createDtoFromResponse($connector->send($request)))->toBe([]);
+});
+
+it('gets the devices of a customer through the facade', function (): void {
+    $mockClient = MockClient::global([GetCustomerDevices::class => MockResponse::make([
+        'success' => true,
+        'message' => 'Devices fetched successfully.',
+        'data' => [['device_id' => 'dev_1', 'device_type' => 'ios', 'token' => 'token-1', 'created_at' => '2023-12-17T08:45:52Z']],
+    ])]);
+
+    /** @var BunceConnector $bunce */
+    $bunce = Bunce::getFacadeRoot();
+
+    $devices = $bunce->getCustomerDevices('cust_1');
+
+    expect($devices)->toHaveCount(1)
+        ->and($devices[0]->deviceId)->toBe('dev_1')
+        ->and($devices[0]->token)->toBe('token-1');
+
+    $mockClient->assertSent(fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getPath() === '/v1/customers/cust_1/devices');
 });
