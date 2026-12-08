@@ -38,3 +38,36 @@ it('encodes the customer ID in the path', function (): void {
 
     $mockClient->assertSent(fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getPath() === '/v1/customers/a%20b%40c/devices');
 });
+
+it('maps the response to a list of Device', function (): void {
+    $mockClient = new MockClient([CreateCustomerDevices::class => MockResponse::make([
+        'success' => true,
+        'message' => 'Devices created successfully.',
+        'data' => [
+            ['device_id' => 'dev_1', 'device_type' => 'ios', 'token' => 'token-1', 'created_at' => '2023-12-17T08:45:52Z'],
+            ['device_id' => 'dev_2', 'device_type' => 'android', 'token' => 'token-2', 'created_at' => '2023-12-17T08:45:53Z'],
+        ],
+    ])]);
+    $connector = new BunceConnector;
+    $connector->withMockClient($mockClient);
+
+    $request = new CreateCustomerDevices('cust_1', new Collection([new DeviceData(DeviceType::IOS, 'token-1')]));
+    $devices = $request->createDtoFromResponse($connector->send($request));
+
+    expect($devices)->toHaveCount(2)
+        ->and($devices[0]->deviceId)->toBe('dev_1')
+        ->and($devices[0]->deviceType)->toBe('ios')
+        ->and($devices[0]->token)->toBe('token-1')
+        ->and($devices[0]->createdAt)->toBe('2023-12-17T08:45:52Z')
+        ->and($devices[1]->deviceId)->toBe('dev_2');
+});
+
+it('maps an empty response to an empty list', function (): void {
+    $mockClient = new MockClient([CreateCustomerDevices::class => MockResponse::make(['success' => true, 'message' => 'Devices created.', 'data' => []])]);
+    $connector = new BunceConnector;
+    $connector->withMockClient($mockClient);
+
+    $request = new CreateCustomerDevices('cust_1', new Collection([new DeviceData(DeviceType::IOS, 'token-1')]));
+
+    expect($request->createDtoFromResponse($connector->send($request)))->toBe([]);
+});
