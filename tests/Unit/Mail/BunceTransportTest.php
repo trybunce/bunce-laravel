@@ -134,3 +134,22 @@ it('throws when the API does not confirm the send', function (): void {
 
     (new BunceTransport(new BunceConnector))->send($email);
 })->throws(TransportException::class, 'The Bunce API did not confirm that the email was sent.');
+
+it('stops at the first failed recipient and keeps the earlier sends', function (): void {
+    $mockClient = MockClient::global([
+        MockResponse::make(['success' => true, 'data' => null], 200),
+        MockResponse::make(['success' => false, 'message' => 'Recipient is blocked'], 422),
+        MockResponse::make(['success' => true, 'data' => null], 200),
+    ]);
+
+    $email = (new Email)
+        ->from('hello@example.test')
+        ->to('ada@example.test', 'grace@example.test', 'linus@example.test')
+        ->subject('Welcome')
+        ->html('<p>Hi</p>');
+
+    expect(fn () => (new BunceTransport(new BunceConnector))->send($email))
+        ->toThrow(TransportException::class, 'Recipient is blocked');
+
+    $mockClient->assertSentCount(2);
+});
