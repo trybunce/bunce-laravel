@@ -5,6 +5,30 @@ A strictly typed Laravel client for the Bunce REST API, built on Saloon 4.
 > [!NOTE]
 > This package is under development and is not on Packagist yet.
 
+<!--ts-->
+* [Features](#features)
+* [Requirements](#requirements)
+* [Installation](#installation)
+* [Configuration](#configuration)
+* [Error handling](#error-handling)
+* [Sending mail](#sending-mail)
+* [Artisan commands](#artisan-commands)
+  * [bunce:install](#bunceinstall)
+  * [bunce:test](#buncetest)
+  * [bunce:import-customers](#bunceimport-customers)
+* [Usage](#usage)
+* [Modules](#modules)
+  * [Customers](#customers)
+  * [Events](#events)
+  * [Messaging](#messaging)
+  * [Segments](#segments)
+  * [Attributes](#attributes)
+  * [Broadcasts](#broadcasts)
+* [Things to know](#things-to-know)
+* [Contributing](#contributing)
+* [License](#license)
+<!--te-->
+
 ## Features
 
 The package is built in stages. These are its goals:
