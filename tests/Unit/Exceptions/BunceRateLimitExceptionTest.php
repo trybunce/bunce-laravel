@@ -51,3 +51,22 @@ it('reads a retry-after date in the past as zero seconds', function (): void {
 
     expect($exception->getRetryAfter())->toBe(0);
 });
+
+it('returns null for a missing or invalid retry-after', function (?string $retryAfter): void {
+    $headers = $retryAfter === null ? [] : ['Retry-After' => $retryAfter];
+
+    $exception = BunceRateLimitException::fromResponse(
+        PlainConnector::respond(['success' => false, 'message' => 'Too many requests.'], 429, $headers),
+    );
+
+    expect($exception->getRetryAfter())->toBeNull();
+})->with([
+    'missing' => [null],
+    'empty' => [''],
+    'negative' => ['-5'],
+    'fraction' => ['1.5'],
+    'words' => ['soon'],
+    'date without zone' => ['Wed, 21 Oct 2015 07:28:00'],
+    'impossible date' => ['Wed, 32 Oct 2015 07:28:00 GMT'],
+    'iso date' => ['2015-10-21T07:28:00Z'],
+]);
