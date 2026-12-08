@@ -758,6 +758,8 @@ Sets attribute values for customers in one request and returns a `BulkResult`. P
 
 A row the API rejects does not throw. It comes back in `$result->errors`, so check `hasErrors()`.
 
+The value of a `timestamp` attribute must be written as `YYYY-MM-DDTHH:MM:SSZ` in UTC, for example `1990-05-17T00:00:00Z`. Bunce skips a timestamp in any other format.
+
 ```php
 use Bunce\Laravel\DataTransferObjects\Attributes\CustomerAttributeValueData;
 use Bunce\Laravel\Facades\Bunce;
