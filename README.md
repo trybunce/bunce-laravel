@@ -964,6 +964,10 @@ foreach ($page as $log) {
 
 `Bunce\Laravel\Enums\BroadcastChannel` names the channel of a broadcast: `EMAIL` (`email`), `SMS` (`sms`), `WHATSAPP` (`whatsapp`) or `PUSH_NOTIFICATION` (`push_notification`). `Broadcast::$channel` is a `BroadcastChannel`, or a string when the API returns a channel this package does not know. You can filter the logs with it.
 
+#### BroadcastLogStatus
+
+`Bunce\Laravel\Enums\BroadcastLogStatus` is the type of a log event: `SENT`, `DELIVERED`, `OPENED`, `CLICKED`, `BOUNCED`, `FAILED`, `COMPLAINED` or `UNSUBSCRIBED` (the lowercase values of the API). `BroadcastLog::$status` is a `BroadcastLogStatus`, or a string for a status this package does not know. You can filter the logs with a list of them.
+
 ## Things to know
 
 ## Contributing
