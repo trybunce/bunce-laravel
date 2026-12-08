@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel;
 
+use Bunce\Laravel\Mail\BunceTransport;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\ServiceProvider;
 
 class BunceLaravelServiceProvider extends ServiceProvider
@@ -18,6 +20,8 @@ class BunceLaravelServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Mail::extend('bunce', fn (): BunceTransport => new BunceTransport($this->app->make(BunceConnector::class)));
+
         if ($this->app->runningInConsole()) {
             $this->publishes([
                 __DIR__.'/../config/bunce.php' => config_path('bunce.php'),

@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+use Bunce\Laravel\Mail\BunceTransport;
+use Bunce\Laravel\Requests\Messaging\SendEmail;
+use Illuminate\Mail\Message;
+use Illuminate\Support\Facades\Mail;
+use Saloon\Http\Faking\MockClient;
+use Saloon\Http\Faking\MockResponse;
+use Saloon\Http\Request;
+use Saloon\Http\Response;
+
+it('sends mail through the bunce mailer', function (): void {
+    config()->set('mail.mailers.bunce', ['transport' => 'bunce']);
+    config()->set('mail.from', ['address' => 'hello@example.test', 'name' => 'Example']);
+
+    $mockClient = MockClient::global([
+        SendEmail::class => MockResponse::make(['success' => true, 'data' => null, 'message' => 'Email message sent successfully'], 200),
+    ]);
+
+    Mail::mailer('bunce')->html('<p>Hi Ada</p>', function (Message $message): void {
+        $message->to('ada@example.test')->subject('Welcome');
+    });
+
+    $mockClient->assertSentCount(1);
+    $mockClient->assertSent(
+        fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"sender_email":"hello@example.test","sender_name":"Example","email":"ada@example.test","message_type":"transactional","subject":"Welcome","html":"<p>Hi Ada<\/p>","variables":{}}'
+    );
+});
+
+it('builds a BunceTransport for the bunce mailer', function (): void {
+    config()->set('mail.mailers.bunce', ['transport' => 'bunce']);
+
+    $transport = Mail::mailer('bunce')->getSymfonyTransport();
+
+    expect($transport)->toBeInstanceOf(BunceTransport::class)
+        ->and((string) $transport)->toBe('bunce');
+});
