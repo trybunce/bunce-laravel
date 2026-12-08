@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Events\CreateEventData;
 use Bunce\Laravel\DataTransferObjects\Events\EventParameterData;
 use Bunce\Laravel\Enums\EventParameterType;
@@ -13,12 +14,16 @@ use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 
 /**
- * Calls a connector method through the facade. The facade documents its methods with @method lines in a later task,
- * so the static analyser cannot resolve a direct Bunce::<method>() call yet.
+ * The connector the facade resolves. The facade documents its methods with @method lines in a later task, so the
+ * static analyser cannot resolve a direct Bunce::<method>() call yet.
  */
-function eventsViaFacade(string $method, mixed ...$arguments): mixed
+function eventsConnector(): BunceConnector
 {
-    return Bunce::__callStatic($method, $arguments);
+    $connector = Bunce::getFacadeRoot();
+
+    assert($connector instanceof BunceConnector);
+
+    return $connector;
 }
 
 it('creates an event through createEvent()', function (): void {
@@ -36,16 +41,14 @@ it('creates an event through createEvent()', function (): void {
         ], 201),
     ]);
 
-    $event = eventsViaFacade('createEvent', new CreateEventData(
+    $event = eventsConnector()->createEvent(new CreateEventData(
         'Signed up',
         'A user signed up',
         [new EventParameterData('plan', EventParameterType::TEXT, true)],
     ));
 
-    expect($event)->toBeInstanceOf(Event::class);
-    assert($event instanceof Event);
-
-    expect($event->id)->toBe('e-1')
+    expect($event)->toBeInstanceOf(Event::class)
+        ->and($event->id)->toBe('e-1')
         ->and($event->name)->toBe('Signed up')
         ->and($event->parameters[0]->type)->toBe(EventParameterType::TEXT);
 
@@ -62,7 +65,7 @@ it('throws a BunceValidationException when createEvent() fails validation', func
     ]);
 
     try {
-        eventsViaFacade('createEvent', new CreateEventData('', 'A user signed up', []));
+        eventsConnector()->createEvent(new CreateEventData('', 'A user signed up', []));
     } catch (BunceValidationException $exception) {
         expect($exception->getStatusCode())->toBe(422)
             ->and($exception->getErrors())->toBe(['name' => ['The name field is required.']]);
