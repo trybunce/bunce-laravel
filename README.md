@@ -251,6 +251,22 @@ $customers = Bunce::bulkUpdateCustomers(new Collection([
 ]));
 ```
 
+#### createCustomerDevices()
+
+Adds devices (push tokens) to a customer and returns a `list` of `Device`. Pass a collection of `DeviceData`; the device type is a `DeviceType` case or a string.
+
+```php
+use Bunce\Laravel\DataTransferObjects\Customers\DeviceData;
+use Bunce\Laravel\Enums\DeviceType;
+use Bunce\Laravel\Facades\Bunce;
+use Illuminate\Support\Collection;
+
+$devices = Bunce::createCustomerDevices('cust_1', new Collection([
+    new DeviceData(DeviceType::IOS, 'apns-token'),
+    new DeviceData(DeviceType::ANDROID, 'fcm-token'),
+]));
+```
+
 ### Events
 
 Trigger events for your customers.
