@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Enums\TemplateChannel;
+use Bunce\Laravel\Exceptions\BunceNotFoundException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Messaging\GetTemplate;
 use Bunce\Laravel\Resources\Messaging\Template;
@@ -86,4 +87,21 @@ it('gets a template through the facade', function (): void {
     $mockClient->assertSent(
         fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getPath() === '/v1/messaging/transactional/templates/01jkbxtnaf8z5e1k39444m3m6a',
     );
+});
+
+it('throws a not found exception when the template does not exist', function (): void {
+    MockClient::global([
+        GetTemplate::class => MockResponse::make(['success' => false, 'message' => 'Template not found'], 404),
+    ]);
+
+    try {
+        (new BunceConnector)->getTemplate('01jkbxtnaf8z5e1k39444m3m6a');
+    } catch (BunceNotFoundException $exception) {
+        expect($exception->getStatusCode())->toBe(404)
+            ->and($exception->getMessage())->toBe('Template not found');
+
+        return;
+    }
+
+    throw new RuntimeException('Expected a BunceNotFoundException.');
 });
