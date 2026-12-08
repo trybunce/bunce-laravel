@@ -11,6 +11,15 @@ use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Http\Response;
 
+function emailBroadcastBody(BroadcastEmailData $data): string
+{
+    $mockClient = new MockClient([MockResponse::make(['success' => true, 'message' => 'Broadcast sent', 'data' => null])]);
+    $connector = new BunceConnector;
+    $connector->withMockClient($mockClient);
+
+    return (string) $connector->send(new SendBroadcastEmail($data))->getPsrRequest()->getBody();
+}
+
 it('posts the email broadcast to /broadcast/send/email', function (): void {
     $mockClient = new MockClient([MockResponse::make(['success' => true, 'message' => 'Broadcast sent', 'data' => null])]);
     $connector = new BunceConnector;
@@ -32,4 +41,17 @@ it('posts the email broadcast to /broadcast/send/email', function (): void {
             && $sent->getUri()->getPath() === '/v1/broadcast/send/email'
             && (string) $sent->getBody() === '{"subject":"News","message":"Hello","all_customers":true,"schedule_type":"send-now","sender_email":"news@example.com","sender_name":"Bunce News","message_type":"notification"}';
     });
+});
+
+it('schedules an email broadcast for later', function (): void {
+    $body = emailBroadcastBody(new BroadcastEmailData(new BroadcastData(
+        subject: 'News',
+        message: 'Hello',
+        scheduleType: ScheduleType::SEND_LATER,
+        allCustomers: true,
+        scheduleDate: '2026-12-12T09:00:00Z',
+        timezone: 'Africa/Lagos',
+    )));
+
+    expect($body)->toBe('{"subject":"News","message":"Hello","all_customers":true,"schedule_type":"send-later","schedule_date":{"schedule_date":"2026-12-12T09:00:00Z","timezone":"Africa\\/Lagos"}}');
 });
