@@ -43,6 +43,13 @@ use Illuminate\Support\Facades\Facade;
  * @method static \Bunce\Laravel\Resources\Attributes\Attribute updateAttribute(string $attributeId, \Bunce\Laravel\DataTransferObjects\Attributes\UpdateAttributeData $data)
  * @method static bool deleteAttribute(string $attributeId)
  * @method static \Bunce\Laravel\Resources\BulkResult setCustomerAttributeValues(\Illuminate\Support\Collection<int, \Bunce\Laravel\DataTransferObjects\Attributes\CustomerAttributeValueData> $values)
+ * @method static bool sendBroadcastEmail(\Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastEmailData $data)
+ * @method static bool sendBroadcastSms(\Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastSmsData $data)
+ * @method static bool sendBroadcastPushNotification(\Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastPushNotificationData $data)
+ * @method static bool sendBroadcastWhatsapp(\Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastWhatsappData $data)
+ * @method static \Bunce\Laravel\Resources\CursorPage<\Bunce\Laravel\Resources\Broadcasts\Broadcast> getBroadcasts(?int $perPage = null, ?string $cursor = null)
+ * @method static \Bunce\Laravel\Resources\Broadcasts\Broadcast getBroadcast(string $broadcastId)
+ * @method static \Bunce\Laravel\Resources\CursorPage<\Bunce\Laravel\Resources\Broadcasts\BroadcastLog> getBroadcastLogs(?\Bunce\Laravel\DataTransferObjects\Broadcasts\GetBroadcastLogsData $query = null)
  *
  * @see BunceConnector
  */
