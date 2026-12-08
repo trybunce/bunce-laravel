@@ -28,6 +28,7 @@ A strictly typed Laravel client for the Bunce REST API, built on Saloon 4.
   * [Broadcasts](#broadcasts)
 * [Things to know](#things-to-know)
 * [Coming from bunce-php or @bunce/node](#coming-from-bunce-php-or-buncenode)
+* [Testing your code](#testing-your-code)
 * [Contributing](#contributing)
 * [License](#license)
 <!--te-->
@@ -1170,6 +1171,34 @@ Three things differ from the other SDKs:
 - The facade methods return typed resources (`Customer`, `Segment`, a `CursorPage` of `Template`, and so on), `bool` or a `BulkResult`. They do not return raw arrays or raw responses, and the input is a `*Data` object, not an array. Send a request class through `Bunce::send()` when you need the full `BunceApiResponse`.
 - The Node SDK reads and lists templates from `/transactions/templates`, which does not exist. The template routes are `/messaging/transactional/templates` and `/messaging/transactional/templates/{id}`, and this package and the PHP SDK use them.
 - The PHP SDK also parses webhook payloads. This package does not cover webhooks.
+
+## Testing your code
+
+The package sends every request through Saloon, so you fake the API with a Saloon `MockClient`. A global mock client applies to the connector behind the `Bunce` facade, so you do not need to swap anything in the container. Key it by the request classes of this package (`Bunce\Laravel\Requests\<Module>\<VerbNoun>`) and give each one a `MockResponse` with the JSON body Bunce sends. Call `Config::preventStrayRequests()` once in your test setup (in `tests/Pest.php`, for example) so a call without a mock fails instead of reaching the network.
+
+```php
+use Bunce\Laravel\Facades\Bunce;
+use Bunce\Laravel\Requests\Customers\GetCustomer;
+use Saloon\Config;
+use Saloon\Http\Faking\MockClient;
+use Saloon\Http\Faking\MockResponse;
+
+Config::preventStrayRequests();
+
+it('reads a customer', function (): void {
+    MockClient::global([
+        GetCustomer::class => MockResponse::make([
+            'success' => true,
+            'message' => 'Customer fetched successfully.',
+            'data' => ['customer_id' => 'cust_1', 'first_name' => 'Ada', 'email' => 'ada@example.com'],
+        ]),
+    ]);
+
+    expect(Bunce::getCustomer('cust_1')->email)->toBe('ada@example.com');
+});
+```
+
+Pass a status code as the second argument of `MockResponse::make()` to test an error, for example `422` to get a `BunceValidationException`. Call `MockClient::destroyGlobal()` before each test, so one test's mocks do not leak into the next.
 
 ## Contributing
 
