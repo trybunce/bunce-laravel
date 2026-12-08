@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\GetBroadcastLogsData;
 use Bunce\Laravel\Enums\BroadcastChannel;
+use Bunce\Laravel\Enums\BroadcastLogStatus;
 use Bunce\Laravel\Requests\Broadcasts\GetBroadcastLogs;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
@@ -42,5 +43,19 @@ it('sends no query by default', function (): void {
         $uri = $response->getPsrRequest()->getUri();
 
         return $uri->getPath() === '/v1/broadcast/logs' && $uri->getQuery() === '';
+    });
+});
+
+it('filters the logs by statuses', function (): void {
+    $mockClient = new MockClient([MockResponse::make(['success' => true, 'data' => []])]);
+    $connector = new BunceConnector;
+    $connector->withMockClient($mockClient);
+
+    $connector->send(new GetBroadcastLogs(new GetBroadcastLogsData(statuses: [BroadcastLogStatus::SENT, BroadcastLogStatus::OPENED])));
+
+    $mockClient->assertSent(function (GetBroadcastLogs $request, Response $response): bool {
+        parse_str($response->getPsrRequest()->getUri()->getQuery(), $query);
+
+        return $query === ['statuses' => ['sent', 'opened']];
     });
 });
