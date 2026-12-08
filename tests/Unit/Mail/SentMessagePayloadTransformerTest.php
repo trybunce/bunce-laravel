@@ -53,3 +53,17 @@ it('maps a plain text email to the text field and leaves html out', function ():
         ->and($payload->html)->toBeNull()
         ->and($payload->toArray())->not->toHaveKey('html');
 });
+
+it('keeps both parts of a multipart email', function (): void {
+    $email = (new Email)
+        ->from('hello@example.test')
+        ->to('ada@example.test')
+        ->subject('Welcome')
+        ->text('Hi Ada')
+        ->html('<p>Hi Ada</p>');
+
+    $payload = (new SentMessagePayloadTransformer)->transform(MailMessages::sent($email), 'transactional')[0];
+
+    expect($payload->text)->toBe('Hi Ada')
+        ->and($payload->html)->toBe('<p>Hi Ada</p>');
+});
