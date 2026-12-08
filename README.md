@@ -231,6 +231,8 @@ The `Bunce` facade resolves the `BunceConnector` singleton:
 use Bunce\Laravel\Facades\Bunce;
 ```
 
+The facade is fully typed: it lists every connector method with its parameters and return type, so your editor and Larastan check `Bunce::createCustomer(...)` calls.
+
 You can also inject the connector:
 
 ```php
