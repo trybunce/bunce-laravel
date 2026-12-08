@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+use Bunce\Laravel\BunceConnector;
+use Bunce\Laravel\Mail\BunceTransport;
+use Bunce\Laravel\Requests\Messaging\SendEmail;
+use Saloon\Http\Faking\MockClient;
+use Saloon\Http\Faking\MockResponse;
+use Saloon\Http\Request;
+use Saloon\Http\Response;
+use Symfony\Component\Mailer\Transport\AbstractTransport;
+use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\Email;
+
+it('is a Symfony transport named bunce', function (): void {
+    $transport = new BunceTransport(new BunceConnector);
+
+    expect($transport)->toBeInstanceOf(AbstractTransport::class)
+        ->and((string) $transport)->toBe('bunce');
+});
+
+it('posts the email to the Bunce send email endpoint', function (): void {
+    $mockClient = MockClient::global([
+        SendEmail::class => MockResponse::make(['success' => true, 'data' => null, 'message' => 'Email message sent successfully'], 200),
+    ]);
+
+    $email = (new Email)
+        ->from(new Address('hello@example.test', 'Example'))
+        ->to('ada@example.test')
+        ->subject('Welcome')
+        ->html('<p>Hi Ada</p>');
+
+    (new BunceTransport(new BunceConnector))->send($email);
+
+    $mockClient->assertSentCount(1);
+    $mockClient->assertSent(function (Request $request, Response $response): bool {
+        $uri = $response->getPendingRequest()->getUri();
+
+        return $request->getMethod()->value === 'POST'
+            && $uri->getPath() === '/v1/messaging/transactional/send/email'
+            && (string) $response->getPsrRequest()->getBody() === '{"sender_email":"hello@example.test","sender_name":"Example","email":"ada@example.test","message_type":"transactional","subject":"Welcome","html":"<p>Hi Ada<\/p>","variables":{}}';
+    });
+});
