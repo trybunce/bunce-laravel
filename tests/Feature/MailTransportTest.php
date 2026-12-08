@@ -12,6 +12,7 @@ use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Http\Request;
 use Saloon\Http\Response;
+use Symfony\Component\Mailer\Exception\TransportException;
 
 it('sends mail through the bunce mailer', function (): void {
     config()->set('mail.mailers.bunce', ['transport' => 'bunce']);
@@ -83,3 +84,29 @@ it('sends a mailable through the default bunce mailer', function (): void {
         fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"sender_email":"hello@example.test","sender_name":"Example","email":"ada@example.test","message_type":"transactional","subject":"Welcome aboard","html":"<p>Welcome, Ada<\/p>","variables":{}}'
     );
 });
+
+it('rejects cc, bcc and attachments before any request', function (Closure $configure): void {
+    config()->set('mail.default', 'bunce');
+    config()->set('mail.from', ['address' => 'hello@example.test', 'name' => 'Example']);
+
+    $mockClient = MockClient::global([
+        SendEmail::class => MockResponse::make(['success' => true, 'data' => null], 200),
+    ]);
+
+    try {
+        Mail::raw('Hi Ada', function (Message $message) use ($configure): void {
+            $message->to('ada@example.test')->subject('Welcome');
+            $configure($message);
+        });
+    } catch (TransportException) {
+        $mockClient->assertNothingSent();
+
+        return;
+    }
+
+    $this->fail('The mailer did not throw.');
+})->with([
+    'cc' => [fn (Message $message): Message => $message->cc('grace@example.test')],
+    'bcc' => [fn (Message $message): Message => $message->bcc('grace@example.test')],
+    'attachment' => [fn (Message $message): Message => $message->attachData('invoice', 'invoice.txt')],
+]);
