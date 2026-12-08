@@ -52,6 +52,34 @@ class BunceConnector extends Connector
     }
 
     /**
+     * Guzzle options, read from config for every request.
+     *
+     * @return array<string, mixed>
+     */
+    protected function defaultConfig(): array
+    {
+        return [
+            'timeout' => $this->timeoutFromConfig('timeout', 30.0),
+            'connect_timeout' => $this->timeoutFromConfig('connect_timeout', 10.0),
+        ];
+    }
+
+    private function timeoutFromConfig(string $key, float $default): float
+    {
+        $timeout = config('bunce.'.$key);
+
+        if ($timeout === null || $timeout === '') {
+            return $default;
+        }
+
+        if (! is_numeric($timeout) || (float) $timeout <= 0) {
+            throw new BunceConfigurationException(sprintf('The Bunce %s must be a number greater than zero.', $key));
+        }
+
+        return (float) $timeout;
+    }
+
+    /**
      * The key is read from config for every request, so building the connector needs no key.
      */
     protected function defaultAuth(): HeaderAuthenticator

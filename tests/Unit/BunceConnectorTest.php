@@ -159,3 +159,47 @@ it('rejects secret keys with control characters', function (string $key): void {
     'tab' => "sk_test_a\tb",
     'delete' => "sk_test_a\x7Fb",
 ]);
+
+it('applies the default timeouts', function (): void {
+    $connector = new BunceConnector;
+    $connector->withMockClient(new MockClient([MockResponse::make(['success' => true])]));
+
+    $config = $connector->send(new PingRequest)->getPendingRequest()->config();
+
+    expect($config->get('timeout'))->toBe(30.0)
+        ->and($config->get('connect_timeout'))->toBe(10.0);
+});
+
+it('applies the timeouts from config', function (mixed $timeout, mixed $connectTimeout): void {
+    config()->set('bunce.timeout', $timeout);
+    config()->set('bunce.connect_timeout', $connectTimeout);
+
+    $connector = new BunceConnector;
+    $connector->withMockClient(new MockClient([MockResponse::make(['success' => true])]));
+
+    $config = $connector->send(new PingRequest)->getPendingRequest()->config();
+
+    expect($config->get('timeout'))->toBe(5.0)
+        ->and($config->get('connect_timeout'))->toBe(1.5);
+})->with([
+    'numbers' => [5, 1.5],
+    'strings from the environment' => ['5', '1.5'],
+]);
+
+it('rejects a timeout that is not a positive number', function (mixed $timeout): void {
+    config()->set('bunce.timeout', $timeout);
+
+    $mockClient = new MockClient([MockResponse::make(['success' => true])]);
+    $connector = new BunceConnector;
+    $connector->withMockClient($mockClient);
+
+    expect(fn () => $connector->send(new PingRequest))->toThrow(BunceConfigurationException::class);
+
+    $mockClient->assertNothingSent();
+})->with([
+    'zero' => [0],
+    'negative' => [-1],
+    'text' => ['soon'],
+    'array' => [[30]],
+    'boolean' => [true],
+]);
