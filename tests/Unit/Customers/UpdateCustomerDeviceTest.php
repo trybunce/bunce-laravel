@@ -48,3 +48,21 @@ it('encodes the customer ID in the path', function (): void {
 
     $mockClient->assertSent(fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getPath() === '/v1/customers/a%20b%40c/devices');
 });
+
+it('maps the response to a Device', function (): void {
+    $mockClient = new MockClient([UpdateCustomerDevice::class => MockResponse::make([
+        'success' => true,
+        'message' => 'Device updated successfully.',
+        'data' => ['device_id' => 'dev_1', 'device_type' => 'ios', 'token' => 'new-token', 'created_at' => '2023-12-17T08:45:52Z'],
+    ])]);
+    $connector = new BunceConnector;
+    $connector->withMockClient($mockClient);
+
+    $request = new UpdateCustomerDevice('cust_1', new UpdateDeviceData(currentDeviceToken: 'old-token', deviceToken: 'new-token'));
+    $device = $request->createDtoFromResponse($connector->send($request));
+
+    expect($device->deviceId)->toBe('dev_1')
+        ->and($device->deviceType)->toBe('ios')
+        ->and($device->token)->toBe('new-token')
+        ->and($device->createdAt)->toBe('2023-12-17T08:45:52Z');
+});
