@@ -603,6 +603,20 @@ $segment->id;
 $segment->type; // SegmentType::AUTOMATIC or SegmentType::MANUAL
 ```
 
+#### getSegments()
+
+Lists segments. The list is page-based: pass `page` and `perPage` to choose a page, or nothing for the API defaults (page 1, 20 per page). It returns a plain `list<Segment>` with no cursor.
+
+```php
+use Bunce\Laravel\Facades\Bunce;
+
+$segments = Bunce::getSegments(page: 1, perPage: 20);
+
+foreach ($segments as $segment) {
+    echo $segment->name;
+}
+```
+
 ### Attributes
 
 Manage customer attributes.
