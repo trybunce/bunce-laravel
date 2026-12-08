@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Enums\MessageChannel;
 use Bunce\Laravel\Exceptions\BunceNotFoundException;
+use Bunce\Laravel\Exceptions\InvalidPathSegmentException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Messaging\GetMessage;
 use Bunce\Laravel\Resources\Messaging\Message;
@@ -120,4 +121,26 @@ it('throws a not found exception when the message does not exist', function (): 
     }
 
     throw new RuntimeException('Expected a BunceNotFoundException.');
+});
+
+it('rejects unsafe IDs in getMessage()', function (string $messageId): void {
+    $mockClient = MockClient::global([
+        GetMessage::class => MockResponse::make(['success' => true, 'data' => []], 200),
+    ]);
+
+    expect(fn () => (new BunceConnector)->getMessage($messageId))->toThrow(InvalidPathSegmentException::class);
+
+    $mockClient->assertNothingSent();
+})->with(['', 'a/b']);
+
+it('encodes a message ID that is safe but has special characters', function (): void {
+    $mockClient = MockClient::global([
+        GetMessage::class => MockResponse::make(['success' => true, 'data' => ['id' => 'a b@c']], 200),
+    ]);
+
+    (new BunceConnector)->getMessage('a b@c');
+
+    $mockClient->assertSent(
+        fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getPath() === '/v1/messaging/transactional/a%20b%40c',
+    );
 });
