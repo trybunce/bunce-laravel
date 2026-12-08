@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Events\CreateEventData;
 use Bunce\Laravel\DataTransferObjects\Events\EventParameterData;
+use Bunce\Laravel\DataTransferObjects\Events\TriggerEventData;
 use Bunce\Laravel\Enums\EventParameterType;
 use Bunce\Laravel\Exceptions\BunceNotFoundException;
 use Bunce\Laravel\Exceptions\BunceValidationException;
@@ -13,6 +14,7 @@ use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Events\CreateEvent;
 use Bunce\Laravel\Requests\Events\GetEvent;
 use Bunce\Laravel\Requests\Events\GetEvents;
+use Bunce\Laravel\Requests\Events\TriggerEvent;
 use Bunce\Laravel\Resources\CursorPage;
 use Bunce\Laravel\Resources\Events\Event;
 use Saloon\Http\Faking\MockClient;
@@ -194,3 +196,25 @@ it('rejects unsafe IDs in getEvent()', function (string $eventId): void {
 
     throw new RuntimeException('Expected an InvalidPathSegmentException.');
 })->with(['', ' ', '.', '..', 'a/b']);
+
+it('triggers an event through triggerEvent()', function (): void {
+    MockClient::global([
+        TriggerEvent::class => MockResponse::make(['success' => true, 'message' => 'Event triggered successfully', 'data' => true], 200),
+    ]);
+
+    $triggered = eventsConnector()->triggerEvent(new TriggerEventData('e-1', 'johndoe@example.com', parameters: ['amount' => 20]));
+
+    expect($triggered)->toBeTrue();
+
+    MockClient::getGlobal()?->assertSent(
+        fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"event_id":"e-1","payload":{"amount":20,"email":"johndoe@example.com"}}',
+    );
+});
+
+it('returns false from triggerEvent() when the API does not confirm the trigger', function (): void {
+    MockClient::global([
+        TriggerEvent::class => MockResponse::make(['success' => false, 'message' => 'Not triggered', 'data' => false], 200),
+    ]);
+
+    expect(eventsConnector()->triggerEvent(new TriggerEventData('e-1')))->toBeFalse();
+});
