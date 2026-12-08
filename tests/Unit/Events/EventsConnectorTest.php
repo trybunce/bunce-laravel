@@ -263,3 +263,15 @@ it('returns false from deleteEvent() when the API does not confirm the delete', 
 
     expect(eventsConnector()->deleteEvent('e-1'))->toBeFalse();
 });
+
+it('throws a BunceValidationException when deleteEvent() fails validation', function (): void {
+    MockClient::global([
+        DeleteEvent::class => MockResponse::make([
+            'success' => false,
+            'message' => 'Validation failed',
+            'errors' => ['event_id' => ['The selected event id is invalid.']],
+        ], 422),
+    ]);
+
+    eventsConnector()->deleteEvent('missing');
+})->throws(BunceValidationException::class, 'Validation failed');
