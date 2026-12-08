@@ -8,6 +8,7 @@ use Bunce\Laravel\DataTransferObjects\Events\EventParameterData;
 use Bunce\Laravel\Enums\EventParameterType;
 use Bunce\Laravel\Exceptions\BunceNotFoundException;
 use Bunce\Laravel\Exceptions\BunceValidationException;
+use Bunce\Laravel\Exceptions\InvalidPathSegmentException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Events\CreateEvent;
 use Bunce\Laravel\Requests\Events\GetEvent;
@@ -177,3 +178,19 @@ it('throws a BunceNotFoundException when getEvent() finds no event', function ()
 
     eventsConnector()->getEvent('missing');
 })->throws(BunceNotFoundException::class, 'Event not found');
+
+it('rejects unsafe IDs in getEvent()', function (string $eventId): void {
+    MockClient::global([
+        GetEvent::class => MockResponse::make(['success' => true, 'message' => 'ok', 'data' => []], 200),
+    ]);
+
+    try {
+        eventsConnector()->getEvent($eventId);
+    } catch (InvalidPathSegmentException) {
+        MockClient::getGlobal()?->assertNothingSent();
+
+        return;
+    }
+
+    throw new RuntimeException('Expected an InvalidPathSegmentException.');
+})->with(['', ' ', '.', '..', 'a/b']);
