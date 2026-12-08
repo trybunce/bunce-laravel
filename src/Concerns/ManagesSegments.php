@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Concerns;
 
+use Bunce\Laravel\DataTransferObjects\Customers\CustomerData;
 use Bunce\Laravel\DataTransferObjects\Segments\CreateSegmentData;
 use Bunce\Laravel\DataTransferObjects\Segments\UpdateSegmentData;
+use Bunce\Laravel\Requests\Segments\AddSegmentCustomers;
 use Bunce\Laravel\Requests\Segments\CreateSegment;
 use Bunce\Laravel\Requests\Segments\GetSegment;
 use Bunce\Laravel\Requests\Segments\GetSegments;
 use Bunce\Laravel\Requests\Segments\UpdateSegment;
 use Bunce\Laravel\Resources\Segments\Segment;
+use Bunce\Laravel\Responses\BunceApiResponse;
+use Illuminate\Support\Collection;
 
 /**
  * Connector methods for the segments module: list segments and manage their members.
@@ -57,5 +61,20 @@ trait ManagesSegments
         $request = new UpdateSegment($segmentId, $data->toArray());
 
         return $request->createDtoFromResponse($this->send($request));
+    }
+
+    /**
+     * Adds customers to a segment. A customer that does not exist yet is created, and one that exists is updated.
+     *
+     * @param  Collection<int, CustomerData>  $customers
+     */
+    public function addSegmentCustomers(string $segmentId, Collection $customers): bool
+    {
+        $response = $this->send(new AddSegmentCustomers(
+            $segmentId,
+            array_values($customers->map(fn (CustomerData $customer): array => $customer->toArray())->all()),
+        ));
+
+        return $response instanceof BunceApiResponse && $response->success();
     }
 }
