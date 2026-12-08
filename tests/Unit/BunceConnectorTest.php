@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
+use Bunce\Laravel\Exceptions\BunceConfigurationException;
 use Saloon\Http\Connector;
 
 it('is a saloon connector', function (): void {
@@ -46,4 +47,47 @@ it('appends /v1 when the base url has no version', function (string $configured,
     'version one' => ['https://api.bunce.so/v1', 'https://api.bunce.so/v1'],
     'version two' => ['https://api.bunce.so/v2', 'https://api.bunce.so/v2'],
     'version with slash' => ['https://api.bunce.so/v10/', 'https://api.bunce.so/v10'],
+]);
+
+it('rejects an insecure or malformed base url', function (string $configured): void {
+    config()->set('bunce.base_url', $configured);
+
+    $resolve = fn (): string => (new BunceConnector)->resolveBaseUrl();
+
+    expect($resolve)->toThrow(BunceConfigurationException::class);
+
+    try {
+        $resolve();
+    } catch (BunceConfigurationException $exception) {
+        expect($exception->getMessage())->not->toContain('sk_test_secret')
+            ->and($exception->getMessage())->not->toContain('hunter2')
+            ->and($exception->getMessage())->not->toContain($configured);
+    }
+})->with([
+    'plain http' => 'http://api.bunce.so/v1',
+    'plain http on a lookalike host' => 'http://localhost.evil.test/v1',
+    'uppercase http' => 'HTTP://api.bunce.so/v1',
+    'other scheme' => 'ftp://api.bunce.so/v1',
+    'no scheme' => 'api.bunce.so/v1',
+    'user info' => 'https://sk_test_secret:hunter2@api.bunce.so/v1',
+    'query' => 'https://api.bunce.so/v1?key=sk_test_secret',
+    'fragment' => 'https://api.bunce.so/v1#sk_test_secret',
+    'no host' => 'https:///v1',
+]);
+
+it('rejects a base url that is not a string', function (): void {
+    config()->set('bunce.base_url', ['https://api.bunce.so/v1']);
+
+    expect(fn (): string => (new BunceConnector)->resolveBaseUrl())->toThrow(BunceConfigurationException::class);
+});
+
+it('allows plain http for loopback hosts', function (string $configured, string $expected): void {
+    config()->set('bunce.base_url', $configured);
+
+    expect((new BunceConnector)->resolveBaseUrl())->toBe($expected);
+})->with([
+    'localhost' => ['http://localhost:8000', 'http://localhost:8000/v1'],
+    'ipv4 loopback' => ['http://127.0.0.1/v1', 'http://127.0.0.1/v1'],
+    'ipv6 loopback' => ['http://[::1]:9000/', 'http://[::1]:9000/v1'],
+    'https is always fine' => ['https://localhost/v1', 'https://localhost/v1'],
 ]);

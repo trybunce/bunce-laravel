@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel;
 
+use Bunce\Laravel\Exceptions\BunceConfigurationException;
 use Saloon\Http\Connector;
 
 class BunceConnector extends Connector
@@ -12,16 +13,57 @@ class BunceConnector extends Connector
 
     public const DEFAULT_BASE_URL = 'https://api.bunce.so/v1';
 
+    /**
+     * Plain http is only accepted for these hosts, so the secret key never travels unencrypted.
+     */
+    private const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
     public function resolveBaseUrl(): string
     {
         $baseUrl = config('bunce.base_url');
 
-        if (! is_string($baseUrl) || trim($baseUrl) === '') {
+        if ($baseUrl === null || (is_string($baseUrl) && trim($baseUrl) === '')) {
             return self::DEFAULT_BASE_URL;
+        }
+
+        if (! is_string($baseUrl)) {
+            throw new BunceConfigurationException('The Bunce base URL must be a string.');
         }
 
         $baseUrl = rtrim($baseUrl, '/');
 
+        $this->assertSecureBaseUrl($baseUrl);
+
         return preg_match('#/v\d+$#', $baseUrl) === 1 ? $baseUrl : $baseUrl.'/v1';
+    }
+
+    /**
+     * The messages never repeat the configured value, because it can hold credentials.
+     */
+    private function assertSecureBaseUrl(string $baseUrl): void
+    {
+        $parts = parse_url($baseUrl);
+
+        if ($parts === false || ! isset($parts['scheme'], $parts['host'])) {
+            throw new BunceConfigurationException('The Bunce base URL is not a valid URL.');
+        }
+
+        if (
+            isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment'])
+            || str_contains($baseUrl, '?') || str_contains($baseUrl, '#')
+        ) {
+            throw new BunceConfigurationException(
+                'The Bunce base URL must not contain user info, a query or a fragment.'
+            );
+        }
+
+        $scheme = strtolower($parts['scheme']);
+        $isLoopback = in_array(strtolower($parts['host']), self::LOOPBACK_HOSTS, true);
+
+        if ($scheme !== 'https' && ! ($scheme === 'http' && $isLoopback)) {
+            throw new BunceConfigurationException(
+                'The Bunce base URL must use https (plain http is only allowed for localhost).'
+            );
+        }
     }
 }
