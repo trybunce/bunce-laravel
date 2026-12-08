@@ -1106,6 +1106,8 @@ foreach ($page as $log) {
 
 ## Things to know
 
+- **One unique customer identifier per company.** A company identifies its customers by one field, either `email` or `customer_id`, and sets it on the Settings page in Bunce. Bunce allows only one unique identifier at a time, so use the same field for every customer.
+
 ## Contributing
 
 Contributions are welcome. Read the [contributing guide](CONTRIBUTING.md) first.
