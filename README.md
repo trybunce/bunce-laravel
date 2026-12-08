@@ -158,6 +158,35 @@ A failed send also throws a `TransportException`: the message is the one of the 
 
 The package registers three commands when the application runs in the console.
 
+### bunce:install
+
+```bash
+php artisan bunce:install
+```
+
+The command sets the package up:
+
+1. It publishes `config/bunce.php`. When the file exists, it asks before it overwrites it, and without interaction it keeps the file.
+2. It asks for your secret key with a hidden prompt, or reads it from `--key`. The key is required and must not contain control characters.
+3. It writes `BUNCE_SECRET_KEY` to the `.env` file of the application: it replaces the line when there is one, otherwise it appends the line, and it creates the file when it does not exist. A new file is only readable by its owner. The key is never printed.
+4. It asks whether to set `MAIL_MAILER=bunce`. Skip the question with `--mailer`.
+5. When Bunce is the mailer, it asks whether to send a test email and then runs `bunce:test`. Skip the question and the test with `--no-test`.
+
+| Option      | Description                                      |
+| ----------- | ------------------------------------------------ |
+| `--key=`    | The Bunce secret key. Skips the prompt.          |
+| `--mailer`  | Sets `MAIL_MAILER=bunce` without asking.         |
+| `--no-test` | Does not offer or send a test email.             |
+
+Without interaction (`--no-interaction`, for a deploy script or CI) the command asks nothing: it needs `--key` and fails with a message when it is missing, it only sets the mailer with `--mailer`, and it sends the test email to the from address when Bunce is the mailer. Add `--no-test` to send nothing:
+
+```bash
+php artisan bunce:install --key="$BUNCE_SECRET_KEY" --mailer --no-test --no-interaction
+```
+
+A value with a space, a `#`, a quote, a backslash or a `$` is written in double quotes. When the `.env` file cannot be written, the command says so and exits with a failure, so you can add the variable yourself. When the test email fails, the key and mailer are saved, and the command exits with a failure.
+
+
 ## Usage
 
 The `Bunce` facade resolves the `BunceConnector` singleton:
