@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+use Bunce\Laravel\BunceConnector;
+use Bunce\Laravel\DataTransferObjects\Customers\CreateCustomerData;
+use Bunce\Laravel\Requests\Customers\BulkCreateCustomers;
+use Illuminate\Support\Collection;
+use Saloon\Enums\Method;
+use Saloon\Http\Faking\MockClient;
+use Saloon\Http\Faking\MockResponse;
+use Saloon\Http\Request;
+use Saloon\Http\Response;
+
+it('sends the customers to POST /customers/bulk', function (): void {
+    $mockClient = new MockClient([BulkCreateCustomers::class => MockResponse::make(['success' => true, 'message' => 'Customers created.', 'data' => []])]);
+    $connector = new BunceConnector;
+    $connector->withMockClient($mockClient);
+
+    $connector->send(new BulkCreateCustomers(new Collection([
+        new CreateCustomerData(firstName: 'Ada', lastName: 'Lovelace', phoneNo: '1', customerId: 'cust_1'),
+        new CreateCustomerData(firstName: 'Alan', lastName: 'Turing', phoneNo: '2', email: 'alan@example.com'),
+    ])));
+
+    $mockClient->assertSent(fn (Request $request, Response $response): bool => $request->getMethod() === Method::POST
+        && $response->getPendingRequest()->getUri()->getPath() === '/v1/customers/bulk'
+        && $response->getPendingRequest()->getUri()->getQuery() === ''
+        && (string) $response->getPsrRequest()->getBody() === '{"customers":[{"customer_id":"cust_1","first_name":"Ada","last_name":"Lovelace","phone_no":"1"},{"email":"alan@example.com","first_name":"Alan","last_name":"Turing","phone_no":"2"}]}');
+});
+
+it('sends a keyed collection as a json list', function (): void {
+    $mockClient = new MockClient([BulkCreateCustomers::class => MockResponse::make(['success' => true, 'message' => 'Customers created.', 'data' => []])]);
+    $connector = new BunceConnector;
+    $connector->withMockClient($mockClient);
+
+    $connector->send(new BulkCreateCustomers(new Collection([
+        'first' => new CreateCustomerData(firstName: 'Ada', lastName: 'Lovelace', phoneNo: '1', customerId: 'cust_1'),
+    ])));
+
+    $mockClient->assertSent(fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"customers":[{"customer_id":"cust_1","first_name":"Ada","last_name":"Lovelace","phone_no":"1"}]}');
+});
