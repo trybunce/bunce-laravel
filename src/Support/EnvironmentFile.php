@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bunce\Laravel\Support;
 
 use InvalidArgumentException;
+use RuntimeException;
 
 /**
  * Writes variables into a dotenv file.
@@ -45,13 +46,13 @@ class EnvironmentFile
             $contents .= $line."\n";
         }
 
-        $isNew = ! is_file($this->path);
+        // The file holds a secret, so a new one is created without permissions for other users.
+        if (! is_file($this->path) && (@touch($this->path) === false || ! @chmod($this->path, 0600))) {
+            throw new RuntimeException('The environment file could not be written.');
+        }
 
-        file_put_contents($this->path, $contents, LOCK_EX);
-
-        // The file holds a secret, so a new one is not readable by other users.
-        if ($isNew) {
-            chmod($this->path, 0600);
+        if (@file_put_contents($this->path, $contents, LOCK_EX) === false) {
+            throw new RuntimeException('The environment file could not be written.');
         }
     }
 

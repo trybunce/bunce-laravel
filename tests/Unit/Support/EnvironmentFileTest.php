@@ -121,3 +121,18 @@ it('keeps the permissions of a file that exists', function (): void {
 
     expect(fileperms($path) & 0777)->toBe(0644);
 });
+
+it('throws a clear exception when the file cannot be written', function (): void {
+    $path = TemporaryDirectory::create().'/.env';
+    mkdir($path);
+
+    expect(fn () => (new EnvironmentFile($path))->set('BUNCE_SECRET_KEY', 'sk_live_abc'))
+        ->toThrow(RuntimeException::class, 'The environment file could not be written.');
+});
+
+it('throws a clear exception when the directory does not exist', function (): void {
+    $path = TemporaryDirectory::create().'/missing/.env';
+
+    expect(fn () => (new EnvironmentFile($path))->set('BUNCE_SECRET_KEY', 'sk_live_abc'))
+        ->toThrow(RuntimeException::class, 'The environment file could not be written.');
+});
