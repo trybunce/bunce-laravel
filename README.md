@@ -643,6 +643,20 @@ $segment = Bunce::updateSegment(
 );
 ```
 
+#### addSegmentCustomers()
+
+Adds customers to a segment from a collection of `CustomerData`. A customer that does not exist yet is created, and one that exists (same `customerId` or `email`) is updated. It returns `true` when the API accepts the request.
+
+```php
+use Bunce\Laravel\DataTransferObjects\Customers\CustomerData;
+use Bunce\Laravel\Facades\Bunce;
+
+Bunce::addSegmentCustomers('9da67caa-b803-4691-a2b6-bdcd58008aaf', collect([
+    new CustomerData(email: 'abdul@example.com', firstName: 'Abdul'),
+    new CustomerData(customerId: '8998223462384236'),
+]));
+```
+
 ### Attributes
 
 Manage customer attributes.
