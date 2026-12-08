@@ -731,6 +731,17 @@ if ($page->hasNextPage) {
 }
 ```
 
+#### updateAttribute()
+
+Updates the name or the data type of an attribute and returns it as an `Attribute`. Fields you leave out stay as they are.
+
+```php
+use Bunce\Laravel\DataTransferObjects\Attributes\UpdateAttributeData;
+use Bunce\Laravel\Facades\Bunce;
+
+$attribute = Bunce::updateAttribute('attribute-id', new UpdateAttributeData(name: 'Birthday'));
+```
+
 ### Broadcasts
 
 Create and manage broadcasts.
