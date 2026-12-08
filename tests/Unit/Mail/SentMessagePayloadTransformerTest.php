@@ -39,3 +39,17 @@ it('rejects a message that is not an email', function (): void {
 
     (new SentMessagePayloadTransformer)->transform($sent, 'transactional');
 })->throws(TransportException::class, 'The Bunce mailer can only send emails.');
+
+it('maps a plain text email to the text field and leaves html out', function (): void {
+    $email = (new Email)
+        ->from('hello@example.test')
+        ->to('ada@example.test')
+        ->subject('Welcome')
+        ->text('Hi Ada');
+
+    $payload = (new SentMessagePayloadTransformer)->transform(MailMessages::sent($email), 'transactional')[0];
+
+    expect($payload->text)->toBe('Hi Ada')
+        ->and($payload->html)->toBeNull()
+        ->and($payload->toArray())->not->toHaveKey('html');
+});

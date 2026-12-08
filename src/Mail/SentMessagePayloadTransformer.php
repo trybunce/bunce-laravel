@@ -32,6 +32,7 @@ class SentMessagePayloadTransformer
 
         $from = $email->getFrom()[0];
         $html = $email->getHtmlBody();
+        $text = $email->getTextBody();
 
         return [
             new SendEmailData(
@@ -40,6 +41,7 @@ class SentMessagePayloadTransformer
                 email: $email->getTo()[0]->getAddress(),
                 messageType: $messageType,
                 subject: (string) $email->getSubject(),
+                text: is_string($text) ? $text : null,
                 html: is_string($html) ? $html : null,
             ),
         ];
