@@ -56,3 +56,14 @@ it('maps 405 to BunceApiException', function (): void {
         ->and($exception->getStatusCode())->toBe(405)
         ->and($exception->getMessage())->toBe('The GET method is not supported for route customers. Supported methods: POST.');
 });
+
+it('maps 409 to BunceApiException', function (): void {
+    $exception = failedBunceRequest(MockResponse::make(
+        ['success' => false, 'message' => 'A customer with this email already exists.'],
+        409,
+    ));
+
+    expect($exception::class)->toBe(BunceApiException::class)
+        ->and($exception->getStatusCode())->toBe(409)
+        ->and($exception->getMessage())->toBe('A customer with this email already exists.');
+});
