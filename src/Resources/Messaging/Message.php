@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bunce\Laravel\Resources\Messaging;
 
 use Bunce\Laravel\Enums\MessageChannel;
+use Bunce\Laravel\Exceptions\BunceException;
 
 /**
  * A transactional message and its delivery counts.
@@ -27,17 +28,25 @@ class Message
     ) {}
 
     /**
-     * Values that are missing or have the wrong type read as null (the id reads as an empty string, a count as 0).
+     * Other values that are missing or have the wrong type read as null (a count reads as 0).
      * A channel that is not a MessageChannel case stays a string.
      *
      * @param  array{id?: mixed, channel?: mixed, subject?: mixed, title?: mixed, message?: mixed, message_type?: mixed, created_at?: mixed, total_sent?: mixed, total_delivered?: mixed, total_failed?: mixed, total_complained?: mixed, total_bounced?: mixed}  $data
+     *
+     * @throws BunceException when the data has no id
      */
     public static function fromArray(array $data): self
     {
+        $id = $data['id'] ?? null;
+
+        if (! is_string($id)) {
+            throw new BunceException('The Bunce API message has no id.');
+        }
+
         $channel = $data['channel'] ?? null;
 
         return new self(
-            is_string($data['id'] ?? null) ? $data['id'] : '',
+            $id,
             is_string($channel) ? (MessageChannel::tryFrom($channel) ?? $channel) : null,
             is_string($data['subject'] ?? null) ? $data['subject'] : null,
             is_string($data['title'] ?? null) ? $data['title'] : null,

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Bunce\Laravel\Enums\MessageChannel;
+use Bunce\Laravel\Exceptions\BunceException;
 use Bunce\Laravel\Resources\Messaging\Message;
 
 it('builds a message from the API shape', function (): void {
@@ -68,3 +69,7 @@ it('reads a null message type as null and a numeric string count as an integer',
         ->and($message->totalSent)->toBe(7)
         ->and($message->totalFailed)->toBe(0);
 });
+
+it('rejects a message without an id', function (mixed $id): void {
+    Message::fromArray(['id' => $id, 'channel' => 'email']);
+})->with(['a missing id' => [null], 'an id that is not a string' => [7]])->throws(BunceException::class, 'The Bunce API message has no id.');
