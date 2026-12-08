@@ -120,3 +120,15 @@ it('throws a validation exception when getAttributes() is rejected', function ()
 
     throw new RuntimeException('Expected a BunceValidationException.');
 });
+
+it('sends no query by default from getAttributes()', function (): void {
+    MockClient::global([
+        GetAttributes::class => MockResponse::make(['success' => true, 'data' => []]),
+    ]);
+
+    attributesFacade()->getAttributes();
+
+    MockClient::getGlobal()?->assertSent(fn (Request $request, Response $response): bool => $request instanceof GetAttributes
+        && $response->getPendingRequest()->getUri()->getPath() === '/v1/attributes'
+        && $response->getPendingRequest()->getUri()->getQuery() === '');
+});
