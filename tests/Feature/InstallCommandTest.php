@@ -114,3 +114,28 @@ it('fails without interaction when no --key is given', function (): void {
     expect(config_path('bunce.php'))->not->toBeFile()
         ->and((string) file_get_contents(app()->environmentFilePath()))->toBe("APP_NAME=Example\n");
 });
+
+it('rejects an unusable --key before it changes anything', function (string $key, string $message): void {
+    @unlink(config_path('bunce.php'));
+    file_put_contents(app()->environmentFilePath(), "APP_NAME=Example\n");
+
+    artisan('bunce:install', ['--key' => $key, '--no-interaction' => true])
+        ->expectsOutputToContain($message)
+        ->doesntExpectOutputToContain('sk_test')
+        ->assertExitCode(1);
+
+    expect(config_path('bunce.php'))->not->toBeFile()
+        ->and((string) file_get_contents(app()->environmentFilePath()))->toBe("APP_NAME=Example\n");
+})->with([
+    'empty' => ['', 'The secret key is required.'],
+    'blank' => ['   ', 'The secret key is required.'],
+    'line break' => ["sk_test_abc\nEVIL=1", 'The secret key must not contain control characters.'],
+    'tab' => ["sk_test\tabc", 'The secret key must not contain control characters.'],
+]);
+
+it('trims the --key option', function (): void {
+    artisan('bunce:install', ['--key' => '  sk_test_abc  ', '--no-interaction' => true])
+        ->assertExitCode(0);
+
+    expect((string) file_get_contents(app()->environmentFilePath()))->toContain("BUNCE_SECRET_KEY=sk_test_abc\n");
+});

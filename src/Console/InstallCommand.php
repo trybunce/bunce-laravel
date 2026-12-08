@@ -58,6 +58,14 @@ class InstallCommand extends Command
         $key = $this->option('key');
 
         if (is_string($key)) {
+            $error = $this->secretKeyError(trim($key));
+
+            if ($error !== null) {
+                $this->components->error($error);
+
+                return null;
+            }
+
             return trim($key);
         }
 
@@ -68,6 +76,20 @@ class InstallCommand extends Command
         }
 
         return trim(password(label: 'Enter your Bunce secret key', required: true));
+    }
+
+    private function secretKeyError(#[\SensitiveParameter] string $key): ?string
+    {
+        if ($key === '') {
+            return 'The secret key is required.';
+        }
+
+        // A line break in the key would let the rest of it become another line of the .env file.
+        if (preg_match('/[\x00-\x1F\x7F]/', $key) === 1) {
+            return 'The secret key must not contain control characters.';
+        }
+
+        return null;
     }
 
     private function writeSecretKey(#[\SensitiveParameter] string $key): void
