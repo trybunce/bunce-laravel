@@ -667,6 +667,16 @@ use Bunce\Laravel\Facades\Bunce;
 Bunce::addAllSegmentCustomers('9da67caa-b803-4691-a2b6-bdcd58008aaf');
 ```
 
+#### removeSegmentCustomers()
+
+Removes customers from a segment. Pass the customer IDs or emails as a list of strings. The request is a `DELETE` with a JSON body. It returns `true` when the API accepts the request.
+
+```php
+use Bunce\Laravel\Facades\Bunce;
+
+Bunce::removeSegmentCustomers('9da67caa-b803-4691-a2b6-bdcd58008aaf', ['979832rh2', 'ada@example.com']);
+```
+
 ### Attributes
 
 Manage customer attributes.
