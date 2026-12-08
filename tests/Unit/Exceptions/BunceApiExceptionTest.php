@@ -100,3 +100,18 @@ it('reads the message from a body without a success key', function (): void {
         ->and($exception->getStatusCode())->toBe(405)
         ->and($exception->getErrors())->toBe([]);
 });
+
+it('reads errors from the bulk create error envelope', function (): void {
+    $exception = BunceApiException::fromResponse(PlainConnector::respond([
+        'status' => false,
+        'message' => 'Some customers could not be created.',
+        'errors' => ['Row 1: The email must be a valid email address.', 'Row 3: The customer_id is required.'],
+    ], 422));
+
+    expect($exception->getMessage())->toBe('Some customers could not be created.')
+        ->and($exception->getErrors())->toBe([
+            'Row 1: The email must be a valid email address.',
+            'Row 3: The customer_id is required.',
+        ])
+        ->and($exception->getResponseBody())->toHaveKey('status', false);
+});
