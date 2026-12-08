@@ -1,5 +1,7 @@
 # Bunce Laravel SDK
 
+[![Pull Request Checks](https://github.com/trybunce/bunce-laravel/actions/workflows/pr.yml/badge.svg)](https://github.com/trybunce/bunce-laravel/actions/workflows/pr.yml)
+
 A strictly typed Laravel client for the Bunce REST API, built on Saloon 4.
 
 > [!NOTE]
