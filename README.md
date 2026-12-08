@@ -585,6 +585,24 @@ List segments and manage the customers in them.
 
 <!-- module:segments -->
 
+#### createSegment()
+
+Creates a segment and returns it as a `Segment`. Set `addAllCustomers` to put every customer in the new segment.
+
+```php
+use Bunce\Laravel\DataTransferObjects\Segments\CreateSegmentData;
+use Bunce\Laravel\Facades\Bunce;
+
+$segment = Bunce::createSegment(new CreateSegmentData(
+    name: 'VIP customers',
+    description: 'Customers with more than ten orders',
+    addAllCustomers: false,
+));
+
+$segment->id;
+$segment->type; // SegmentType::AUTOMATIC or SegmentType::MANUAL
+```
+
 ### Attributes
 
 Manage customer attributes.
