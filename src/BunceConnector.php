@@ -14,6 +14,12 @@ class BunceConnector extends Connector
 
     public function resolveBaseUrl(): string
     {
-        return self::DEFAULT_BASE_URL;
+        $baseUrl = config('bunce.base_url');
+
+        if (! is_string($baseUrl) || trim($baseUrl) === '') {
+            return self::DEFAULT_BASE_URL;
+        }
+
+        return $baseUrl;
     }
 }
