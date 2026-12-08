@@ -18,11 +18,14 @@ class BunceApiException extends BunceException
 {
     /**
      * @param  array<int|string, mixed>  $errors
+     * @param  array<string, mixed>|null  $responseBody
      */
     public function __construct(
         string $message,
         private readonly int $statusCode,
         private readonly array $errors = [],
+        private readonly ?array $responseBody = null,
+        private readonly string $rawBody = '',
     ) {
         parent::__construct($message, $statusCode);
     }
@@ -30,13 +33,18 @@ class BunceApiException extends BunceException
     public static function fromResponse(#[\SensitiveParameter] Response $response): static
     {
         $status = $response->status();
-        $message = $response->json('message');
-        $errors = $response->json('errors');
+        $rawBody = $response->body();
+        $decoded = json_decode($rawBody === '' ? '[]' : $rawBody, true, 512, JSON_THROW_ON_ERROR);
+        $body = is_array($decoded) && ($decoded === [] || ! array_is_list($decoded)) ? self::stringKeys($decoded) : null;
+        $message = $body['message'] ?? null;
+        $errors = $body['errors'] ?? null;
 
         return new static(
             is_string($message) && $message !== '' ? $message : sprintf('The Bunce API request failed with status %d.', $status),
             $status,
             is_array($errors) ? $errors : [],
+            $body,
+            $rawBody,
         );
     }
 
@@ -53,5 +61,35 @@ class BunceApiException extends BunceException
     public function getErrors(): array
     {
         return $this->errors;
+    }
+
+    /**
+     * The decoded error body when it is a JSON object, otherwise null.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function getResponseBody(): ?array
+    {
+        return $this->responseBody;
+    }
+
+    public function getRawBody(): string
+    {
+        return $this->rawBody;
+    }
+
+    /**
+     * @param  array<mixed>  $values
+     * @return array<string, mixed>
+     */
+    private static function stringKeys(array $values): array
+    {
+        $keyed = [];
+
+        foreach ($values as $key => $value) {
+            $keyed[(string) $key] = $value;
+        }
+
+        return $keyed;
     }
 }

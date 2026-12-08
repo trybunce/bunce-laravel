@@ -71,3 +71,22 @@ it('reads no errors when the body has none or they are not an array', function (
     'a string' => ['The email is invalid.'],
     'a number' => [3],
 ]);
+
+it('keeps the decoded and raw error body', function (): void {
+    $raw = '{"success":false,"message":"Failed.","errors":{"email":["Taken."]}}';
+
+    $exception = BunceApiException::fromResponse(PlainConnector::respond($raw, 422));
+
+    expect($exception->getResponseBody())->toBe([
+        'success' => false,
+        'message' => 'Failed.',
+        'errors' => ['email' => ['Taken.']],
+    ])->and($exception->getRawBody())->toBe($raw);
+});
+
+it('reads no decoded body when the json is a list', function (): void {
+    $exception = BunceApiException::fromResponse(PlainConnector::respond('["Failed."]', 400));
+
+    expect($exception->getResponseBody())->toBeNull()
+        ->and($exception->getRawBody())->toBe('["Failed."]');
+});
