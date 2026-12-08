@@ -62,6 +62,11 @@ class BunceConnector extends Connector
             throw new MissingSecretKeyException;
         }
 
+        // Guzzle rejects a header value with CR, LF or other control characters, and its exception holds the key.
+        if (preg_match('/[\x00-\x1F\x7F]/', $secretKey) === 1) {
+            throw new BunceConfigurationException('The Bunce secret key must not contain control characters.');
+        }
+
         return new HeaderAuthenticator($secretKey, 'X-Authorization');
     }
 

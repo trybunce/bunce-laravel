@@ -134,3 +134,28 @@ it('reads the secret key when the request is sent', function (): void {
     expect($connector->send(new PingRequest)->getPsrRequest()->getHeaderLine('X-Authorization'))
         ->toBe('sk_changed_later');
 });
+
+it('rejects secret keys with control characters', function (string $key): void {
+    config()->set('bunce.secret_key', $key);
+
+    $mockClient = new MockClient([MockResponse::make(['success' => true])]);
+    $connector = new BunceConnector;
+    $connector->withMockClient($mockClient);
+
+    try {
+        $connector->send(new PingRequest);
+
+        $this->fail('Expected a BunceConfigurationException.');
+    } catch (BunceConfigurationException $exception) {
+        expect($exception->getMessage())->not->toContain('sk_test');
+    }
+
+    $mockClient->assertNothingSent();
+})->with([
+    'line feed' => "sk_test_a\nb",
+    'carriage return and header' => "sk_test_a\r\nX-Injected: 1",
+    'trailing newline' => "sk_test_secret\n",
+    'null byte' => "sk_test_a\0b",
+    'tab' => "sk_test_a\tb",
+    'delete' => "sk_test_a\x7Fb",
+]);
