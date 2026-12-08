@@ -12,4 +12,13 @@ class BunceLaravelServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__.'/../config/bunce.php', 'bunce');
     }
+
+    public function boot(): void
+    {
+        if ($this->app->runningInConsole()) {
+            $this->publishes([
+                __DIR__.'/../config/bunce.php' => config_path('bunce.php'),
+            ], 'bunce-config');
+        }
+    }
 }
