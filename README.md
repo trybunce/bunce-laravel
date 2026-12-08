@@ -504,6 +504,21 @@ $sent = Bunce::sendPushNotification(new SendPushNotificationData(
 ));
 ```
 
+#### sendWhatsapp()
+
+Sends a transactional WhatsApp message from a WhatsApp template and returns `true` when the API confirms it. `phoneNo` is required when the customer has no saved phone number, and it must be in international format. For an authentication template, pass the OTP code as `message`. Empty `variables` are sent as `{}`.
+
+```php
+use Bunce\Laravel\DataTransferObjects\Messaging\SendWhatsappData;
+use Bunce\Laravel\Facades\Bunce;
+
+$sent = Bunce::sendWhatsapp(new SendWhatsappData(
+    whatsappTemplateId: 'wa_tpl_1',
+    phoneNo: '+2348012345678',
+    variables: ['name' => 'Ada'],
+));
+```
+
 ### Segments
 
 List segments and manage the customers in them.
