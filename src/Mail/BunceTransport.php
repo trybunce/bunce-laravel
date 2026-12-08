@@ -6,7 +6,6 @@ namespace Bunce\Laravel\Mail;
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Exceptions\BunceException;
-use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport\AbstractTransport;
 
@@ -36,11 +35,11 @@ class BunceTransport extends AbstractTransport
                 $sent = $this->connector->sendEmail($payload);
             } catch (BunceException $exception) {
                 // Not chained: the previous exceptions can hold the request, and the request holds the secret key.
-                throw new TransportException($exception->getMessage(), $exception->getCode());
+                throw new MailTransportException($exception->getMessage(), $exception->getCode());
             }
 
             if (! $sent) {
-                throw new TransportException('The Bunce API did not confirm that the email was sent.');
+                throw new MailTransportException('The Bunce API did not confirm that the email was sent.');
             }
         }
     }

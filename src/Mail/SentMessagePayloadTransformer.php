@@ -6,7 +6,6 @@ namespace Bunce\Laravel\Mail;
 
 use Bunce\Laravel\DataTransferObjects\Messaging\SendEmailData;
 use InvalidArgumentException;
-use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mime\Message;
 use Symfony\Component\Mime\MessageConverter;
@@ -19,15 +18,15 @@ class SentMessagePayloadTransformer
     /**
      * @return list<SendEmailData>
      *
-     * @throws TransportException when the message is not an email, or has no From address, no To address, cc or bcc recipients,
-     *                            attachments, no subject or no body
+     * @throws MailTransportException when the message is not an email, or has no From address, no To address, cc or bcc recipients,
+     *                                attachments, no subject or no body
      */
     public function transform(SentMessage $message, string $messageType): array
     {
         $original = $message->getOriginalMessage();
 
         if (! $original instanceof Message) {
-            throw new TransportException('The Bunce mailer can only send emails.');
+            throw new MailTransportException('The Bunce mailer can only send emails.');
         }
 
         $email = MessageConverter::toEmail($original);
@@ -35,29 +34,29 @@ class SentMessagePayloadTransformer
         $from = $email->getFrom()[0] ?? null;
 
         if ($from === null) {
-            throw new TransportException('The Bunce mailer needs a From address.');
+            throw new MailTransportException('The Bunce mailer needs a From address.');
         }
 
         if ($email->getTo() === []) {
-            throw new TransportException('The Bunce mailer needs a To address.');
+            throw new MailTransportException('The Bunce mailer needs a To address.');
         }
 
         if ($email->getCc() !== []) {
-            throw new TransportException('The Bunce mailer does not support cc recipients.');
+            throw new MailTransportException('The Bunce mailer does not support cc recipients.');
         }
 
         if ($email->getBcc() !== []) {
-            throw new TransportException('The Bunce mailer does not support bcc recipients.');
+            throw new MailTransportException('The Bunce mailer does not support bcc recipients.');
         }
 
         if ($email->getAttachments() !== []) {
-            throw new TransportException('The Bunce mailer does not support attachments.');
+            throw new MailTransportException('The Bunce mailer does not support attachments.');
         }
 
         $subject = $email->getSubject() ?? '';
 
         if (trim($subject) === '') {
-            throw new TransportException('The Bunce mailer needs a subject.');
+            throw new MailTransportException('The Bunce mailer needs a subject.');
         }
 
         $html = $this->body($email->getHtmlBody());
@@ -77,7 +76,7 @@ class SentMessagePayloadTransformer
                     html: $html,
                 );
             } catch (InvalidArgumentException) {
-                throw new TransportException('The Bunce mailer needs an html or a text body.');
+                throw new MailTransportException('The Bunce mailer needs an html or a text body.');
             }
         }
 

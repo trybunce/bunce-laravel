@@ -153,3 +153,26 @@ it('stops at the first failed recipient and keeps the earlier sends', function (
 
     $mockClient->assertSentCount(2);
 });
+
+it('keeps the secret key out of a dumped TransportException', function (): void {
+    $previous = ini_set('zend.exception_ignore_args', '0');
+
+    MockClient::global([
+        SendEmail::class => MockResponse::make(['success' => false, 'message' => 'Sender domain is not verified'], 422),
+    ]);
+
+    $email = (new Email)->from('hello@example.test')->to('ada@example.test')->subject('Welcome')->html('<p>Hi</p>');
+
+    $dump = '';
+
+    try {
+        (new BunceTransport(new BunceConnector))->send($email);
+    } catch (TransportException $exception) {
+        $dump = (string) print_r($exception, true);
+    } finally {
+        ini_set('zend.exception_ignore_args', (string) $previous);
+    }
+
+    expect($dump)->toContain('Sender domain is not verified');
+    expect($dump)->not->toContain('sk_test_secret');
+});
