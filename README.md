@@ -150,7 +150,7 @@ The package defines the `bunce` mailer when your `config/mail.php` has none, and
 
 The email has an HTML body, a text body, or both. The transport sends one request per `To` address, in the order of the addresses, and each recipient gets its own email. If a request fails, the transport throws and the addresses after it get nothing, but the emails to the addresses before it were already sent. Send to one address per message when you need to retry a single recipient.
 
-The Bunce endpoint takes one recipient and no attachments, so the transport does not support `cc`, `bcc` or attachments (including inline images). A message with any of them, a message without a `From`, `To` or subject, or a message without a body throws a `Symfony\Component\Mailer\Exception\TransportException` before it sends anything.
+The Bunce endpoint takes one recipient and no attachments, so the transport does not support `cc`, `bcc`, `Reply-To` addresses (`replyTo()` on a mailable) or attachments (including inline images). A message with any of them, a message without a `From`, `To` or subject, or a message without a body throws a `Symfony\Component\Mailer\Exception\TransportException` before it sends anything.
 
 A failed send also throws a `TransportException`: the message is the one of the Bunce exception, and the Bunce exception is not chained, so a dump of the exception never shows the secret key. It also throws when the API does not confirm the send.
 
