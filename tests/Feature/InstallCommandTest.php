@@ -255,3 +255,52 @@ it('sends a test email after the mailer is set', function (): void {
     $mockClient->assertSentCount(1);
     $mockClient->assertSent(fn (Request $request, Response $response): bool => $response->getPendingRequest()->headers()->get('X-Authorization') === 'sk_test_abc');
 });
+
+it('sends the test email to the from address when it runs without interaction', function (): void {
+    config()->set('mail.from', ['address' => 'hello@example.test', 'name' => 'Example']);
+
+    $mockClient = MockClient::global([
+        SendEmail::class => MockResponse::make(['success' => true, 'data' => null], 200),
+    ]);
+
+    artisan('bunce:install', ['--key' => 'sk_test_abc', '--mailer' => true, '--no-interaction' => true])
+        ->expectsOutputToContain('Test email sent to hello@example.test')
+        ->assertExitCode(0);
+
+    $mockClient->assertSent(function (Request $request, Response $response): bool {
+        $body = json_decode((string) $response->getPsrRequest()->getBody(), true);
+
+        return is_array($body) && $body['email'] === 'hello@example.test';
+    });
+});
+
+it('sends no test email when it is declined', function (): void {
+    $mockClient = MockClient::global([]);
+
+    artisan('bunce:install', ['--key' => 'sk_test_abc', '--mailer' => true])
+        ->expectsConfirmation('Do you want to send a test email now?', 'no')
+        ->assertExitCode(0);
+
+    $mockClient->assertNothingSent();
+});
+
+it('sends no test email with --no-test and does not ask', function (): void {
+    $mockClient = MockClient::global([]);
+
+    artisan('bunce:install', ['--key' => 'sk_test_abc', '--mailer' => true, '--no-test' => true])
+        ->doesntExpectOutputToContain('Do you want to send a test email now?')
+        ->assertExitCode(0);
+
+    $mockClient->assertNothingSent();
+});
+
+it('does not offer a test email when bunce is not the mailer', function (): void {
+    $mockClient = MockClient::global([]);
+
+    artisan('bunce:install', ['--key' => 'sk_test_abc'])
+        ->expectsConfirmation('Do you want to send your mail through Bunce (set MAIL_MAILER=bunce)?', 'no')
+        ->doesntExpectOutputToContain('Do you want to send a test email now?')
+        ->assertExitCode(0);
+
+    $mockClient->assertNothingSent();
+});
