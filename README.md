@@ -486,6 +486,24 @@ $sent = Bunce::sendSms(new SendSmsData(
 ));
 ```
 
+#### sendPushNotification()
+
+Sends a transactional push notification and returns `true` when the API confirms it. Identify the recipient with `email`, `customerId` or `customer`. `deviceToken` and `deviceType` are required when the customer does not exist yet or has no device. The provider is `PushProvider::FIREBASE` unless you pass another one.
+
+```php
+use Bunce\Laravel\DataTransferObjects\Messaging\SendPushNotificationData;
+use Bunce\Laravel\Enums\DeviceType;
+use Bunce\Laravel\Facades\Bunce;
+
+$sent = Bunce::sendPushNotification(new SendPushNotificationData(
+    title: 'Another Event',
+    message: 'Push notification from API',
+    customerId: 'cus_1',
+    deviceToken: 'device-token',
+    deviceType: DeviceType::ANDROID,
+));
+```
+
 ### Segments
 
 List segments and manage the customers in them.
