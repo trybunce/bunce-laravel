@@ -7,10 +7,12 @@ namespace Bunce\Laravel\Concerns;
 use Bunce\Laravel\DataTransferObjects\Attributes\CreateAttributeData;
 use Bunce\Laravel\DataTransferObjects\Attributes\UpdateAttributeData;
 use Bunce\Laravel\Requests\Attributes\CreateAttribute;
+use Bunce\Laravel\Requests\Attributes\DeleteAttribute;
 use Bunce\Laravel\Requests\Attributes\GetAttributes;
 use Bunce\Laravel\Requests\Attributes\UpdateAttribute;
 use Bunce\Laravel\Resources\Attributes\Attribute;
 use Bunce\Laravel\Resources\CursorPage;
+use Bunce\Laravel\Responses\BunceApiResponse;
 use Saloon\Http\Connector;
 
 /**
@@ -50,5 +52,15 @@ trait ManagesAttributes
         $request = new UpdateAttribute($attributeId, $data);
 
         return $request->createDtoFromResponse($this->send($request));
+    }
+
+    /**
+     * Deletes an attribute. Returns whether the API confirmed it.
+     */
+    public function deleteAttribute(string $attributeId): bool
+    {
+        $response = $this->send(new DeleteAttribute($attributeId));
+
+        return $response instanceof BunceApiResponse && $response->success();
     }
 }

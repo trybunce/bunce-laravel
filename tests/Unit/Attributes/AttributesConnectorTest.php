@@ -10,6 +10,7 @@ use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Exceptions\InvalidPathSegmentException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Attributes\CreateAttribute;
+use Bunce\Laravel\Requests\Attributes\DeleteAttribute;
 use Bunce\Laravel\Requests\Attributes\GetAttributes;
 use Bunce\Laravel\Requests\Attributes\UpdateAttribute;
 use Bunce\Laravel\Resources\Attributes\Attribute;
@@ -188,3 +189,22 @@ it('rejects unsafe IDs in updateAttribute()', function (string $attributeId): vo
 
     MockClient::getGlobal()?->assertNothingSent();
 })->with(['', 'a/b']);
+
+it('deletes an attribute through the facade', function (): void {
+    MockClient::global([
+        DeleteAttribute::class => MockResponse::make(['success' => true, 'message' => 'Attribute successfully deleted', 'data' => true]),
+    ]);
+
+    expect(attributesFacade()->deleteAttribute('attr_1'))->toBeTrue();
+
+    MockClient::getGlobal()?->assertSent(fn (Request $request, Response $response): bool => $request instanceof DeleteAttribute
+        && $response->getPendingRequest()->getUri()->getPath() === '/v1/attributes/attr_1');
+});
+
+it('returns false when the API does not confirm the delete', function (): void {
+    MockClient::global([
+        DeleteAttribute::class => MockResponse::make(['success' => false, 'message' => 'Nothing was deleted.', 'data' => null]),
+    ]);
+
+    expect(attributesFacade()->deleteAttribute('attr_1'))->toBeFalse();
+});
