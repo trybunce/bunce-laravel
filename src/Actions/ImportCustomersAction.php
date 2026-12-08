@@ -6,6 +6,7 @@ namespace Bunce\Laravel\Actions;
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\CreateCustomerData;
+use Bunce\Laravel\Exceptions\BunceException;
 use Bunce\Laravel\Exceptions\BunceValidationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -35,8 +36,9 @@ class ImportCustomersAction
         $skipReasons = [];
         $failed = 0;
         $errors = [];
+        $stoppedBy = null;
 
-        $model::query()->chunkById($chunkSize, function (Collection $rows) use (&$imported, &$skipped, &$skipReasons, &$failed, &$errors, $emailColumn, $nameColumn, $phoneColumn, $idColumn): void {
+        $model::query()->chunkById($chunkSize, function (Collection $rows) use (&$imported, &$skipped, &$skipReasons, &$failed, &$errors, &$stoppedBy, $emailColumn, $nameColumn, $phoneColumn, $idColumn): bool {
             $customers = [];
 
             foreach ($rows as $row) {
@@ -53,7 +55,7 @@ class ImportCustomersAction
             }
 
             if ($customers === []) {
-                return;
+                return true;
             }
 
             try {
@@ -64,13 +66,20 @@ class ImportCustomersAction
                 $failed += $exception->getErrors() === [] ? count($customers) : count($exception->getErrors());
                 array_push($errors, ...$messages);
 
-                return;
+                return true;
+            } catch (BunceException $exception) {
+                // Any other error (authentication, rate limit, server, network) would hit every later chunk too.
+                $stoppedBy = $exception->getMessage();
+
+                return false;
             }
 
             $imported += count($customers);
+
+            return true;
         });
 
-        return new ImportCustomersResult(imported: $imported, failed: $failed, skipped: $skipped, errors: $errors, skipReasons: $skipReasons);
+        return new ImportCustomersResult(imported: $imported, failed: $failed, skipped: $skipped, errors: $errors, skipReasons: $skipReasons, stoppedBy: $stoppedBy);
     }
 
     /**

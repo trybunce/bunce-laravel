@@ -214,3 +214,33 @@ it('names the field of a keyed validation error', function (): void {
     expect($result->failed)->toBe(1)
         ->and($result->errors)->toBe(['customers.0.email: ["The email is taken.","The email is invalid."]']);
 });
+
+it('stops at any other Bunce error and keeps the counts so far', function (): void {
+    ImportableUser::seed(array_map(
+        fn (int $number): array => ['name' => 'User '.$number, 'email' => 'user'.$number.'@example.test', 'phone' => (string) $number],
+        range(1, 6),
+    ));
+    $mockClient = MockClient::global([
+        MockResponse::make(bulkCreated()),
+        MockResponse::make(['success' => false, 'message' => 'Too many requests.'], 429),
+        MockResponse::make(bulkCreated()),
+    ]);
+
+    $result = (new ImportCustomersAction(new BunceConnector))->execute(ImportableUser::class, chunkSize: 2);
+
+    expect($result->imported)->toBe(2)
+        ->and($result->failed)->toBe(0)
+        ->and($result->stoppedBy)->toBe('Too many requests.')
+        ->and($result->hasFailures())->toBeTrue();
+    $mockClient->assertSentCount(2);
+});
+
+it('stops when the secret key is missing', function (): void {
+    config()->set('bunce.secret_key', null);
+    ImportableUser::seed([['name' => 'Ada Lovelace', 'email' => 'ada@example.test', 'phone' => '1']]);
+
+    $result = (new ImportCustomersAction(new BunceConnector))->execute(ImportableUser::class);
+
+    expect($result->imported)->toBe(0)
+        ->and($result->stoppedBy)->toContain('BUNCE_SECRET_KEY');
+});
