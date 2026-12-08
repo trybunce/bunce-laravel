@@ -141,7 +141,10 @@ class BunceConnector extends Connector
     }
 
     /**
-     * Guzzle options, read from config for every request.
+     * Guzzle options, read from config when the connector sends its first request.
+     *
+     * Saloon keeps them for the life of the connector, and the provider binds the connector as a singleton, so a
+     * later change to bunce.timeout or bunce.connect_timeout does not reach the bound connector.
      *
      * @return array<string, mixed>
      */

@@ -73,6 +73,8 @@ This creates `config/bunce.php`:
 
 The package reads the secret key when a request is sent, so Artisan commands run without it. Sending a request with no key throws a `MissingSecretKeyException`. A key with control characters, or a base URL that is not https, throws a `BunceConfigurationException`.
 
+The timeouts are read once, when the connector sends its first request. The `Bunce` facade and the container share one connector, so a later change to `bunce.timeout` or `bunce.connect_timeout` does not apply to it.
+
 ## Error handling
 
 Every error response throws a `BunceApiException`, or one of its subclasses for the common statuses:
