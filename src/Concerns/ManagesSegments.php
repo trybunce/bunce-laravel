@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Concerns;
 
+use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\CustomerData;
 use Bunce\Laravel\DataTransferObjects\Segments\CreateSegmentData;
 use Bunce\Laravel\DataTransferObjects\Segments\UpdateSegmentData;
@@ -15,11 +16,12 @@ use Bunce\Laravel\Requests\Segments\GetSegments;
 use Bunce\Laravel\Requests\Segments\RemoveSegmentCustomers;
 use Bunce\Laravel\Requests\Segments\UpdateSegment;
 use Bunce\Laravel\Resources\Segments\Segment;
-use Bunce\Laravel\Responses\BunceApiResponse;
 use Illuminate\Support\Collection;
 
 /**
  * Connector methods for the segments module: list segments and manage their members.
+ *
+ * @phpstan-require-extends BunceConnector
  */
 trait ManagesSegments
 {
@@ -72,12 +74,10 @@ trait ManagesSegments
      */
     public function addSegmentCustomers(string $segmentId, Collection $customers): bool
     {
-        $response = $this->send(new AddSegmentCustomers(
+        return $this->sendForSuccess(new AddSegmentCustomers(
             $segmentId,
             array_values($customers->map(fn (CustomerData $customer): array => $customer->toArray())->all()),
         ));
-
-        return $response instanceof BunceApiResponse && $response->success();
     }
 
     /**
@@ -85,9 +85,7 @@ trait ManagesSegments
      */
     public function addAllSegmentCustomers(string $segmentId): bool
     {
-        $response = $this->send(new AddAllSegmentCustomers($segmentId));
-
-        return $response instanceof BunceApiResponse && $response->success();
+        return $this->sendForSuccess(new AddAllSegmentCustomers($segmentId));
     }
 
     /**
@@ -97,8 +95,6 @@ trait ManagesSegments
      */
     public function removeSegmentCustomers(string $segmentId, array $customers): bool
     {
-        $response = $this->send(new RemoveSegmentCustomers($segmentId, $customers));
-
-        return $response instanceof BunceApiResponse && $response->success();
+        return $this->sendForSuccess(new RemoveSegmentCustomers($segmentId, $customers));
     }
 }

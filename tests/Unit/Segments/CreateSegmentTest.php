@@ -59,4 +59,4 @@ it('refuses a response that did not come from the Bunce connector', function ():
     (new CreateSegment(new CreateSegmentData(name: 'VIPs')))->createDtoFromResponse(
         PlainConnector::respond(['success' => true, 'data' => ['id' => 'seg_1', 'name' => 'VIPs']], 200),
     );
-})->throws(BunceException::class, 'The response was not sent by the Bunce connector.');
+})->throws(BunceException::class, 'The response was not sent through the BunceConnector.');

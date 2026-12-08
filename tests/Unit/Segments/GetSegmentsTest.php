@@ -101,4 +101,4 @@ it('maps an empty list', function (): void {
 
 it('refuses a response that did not come from the Bunce connector', function (): void {
     (new GetSegments)->createDtoFromResponse(PlainConnector::respond(['success' => true, 'data' => []], 200));
-})->throws(BunceException::class, 'The response was not sent by the Bunce connector.');
+})->throws(BunceException::class, 'The response was not sent through the BunceConnector.');

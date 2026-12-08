@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Requests\Segments;
 
-use Bunce\Laravel\Exceptions\BunceException;
 use Bunce\Laravel\Resources\Segments\Segment;
 use Bunce\Laravel\Responses\BunceApiResponse;
 use Bunce\Laravel\Support\PathSegment;
@@ -30,10 +29,6 @@ class GetSegment extends Request
 
     public function createDtoFromResponse(Response $response): Segment
     {
-        if (! $response instanceof BunceApiResponse) {
-            throw new BunceException('The response was not sent by the Bunce connector.');
-        }
-
-        return Segment::fromArray($response->dataObject());
+        return Segment::fromArray(BunceApiResponse::from($response)->dataObject());
     }
 }
