@@ -18,7 +18,7 @@ class SentMessagePayloadTransformer
     /**
      * @return list<SendEmailData>
      *
-     * @throws TransportException when the message is not an email has cc or bcc recipients or has no subject
+     * @throws TransportException when the message is not an email has cc or bcc recipients, has attachments or has no subject
      */
     public function transform(SentMessage $message, string $messageType): array
     {
@@ -36,6 +36,10 @@ class SentMessagePayloadTransformer
 
         if ($email->getBcc() !== []) {
             throw new TransportException('The Bunce mailer does not support bcc recipients.');
+        }
+
+        if ($email->getAttachments() !== []) {
+            throw new TransportException('The Bunce mailer does not support attachments.');
         }
 
         $subject = $email->getSubject() ?? '';

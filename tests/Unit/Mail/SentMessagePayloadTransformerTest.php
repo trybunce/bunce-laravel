@@ -130,3 +130,14 @@ it('rejects an email with bcc recipients', function (): void {
 
     (new SentMessagePayloadTransformer)->transform(MailMessages::sent($email), 'transactional');
 })->throws(TransportException::class, 'The Bunce mailer does not support bcc recipients.');
+
+it('rejects an email with an attachment', function (): void {
+    $email = (new Email)
+        ->from('hello@example.test')
+        ->to('ada@example.test')
+        ->subject('Invoice')
+        ->html('<p>Attached</p>')
+        ->attach('invoice body', 'invoice.txt', 'text/plain');
+
+    (new SentMessagePayloadTransformer)->transform(MailMessages::sent($email), 'transactional');
+})->throws(TransportException::class, 'The Bunce mailer does not support attachments.');
