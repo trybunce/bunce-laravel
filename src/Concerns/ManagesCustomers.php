@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Concerns;
 
+use Bunce\Laravel\DataTransferObjects\Customers\BulkUpdateCustomerData;
 use Bunce\Laravel\DataTransferObjects\Customers\CreateCustomerData;
 use Bunce\Laravel\DataTransferObjects\Customers\GetCustomersData;
 use Bunce\Laravel\DataTransferObjects\Customers\UpdateCustomerData;
 use Bunce\Laravel\Requests\Customers\BulkCreateCustomers;
+use Bunce\Laravel\Requests\Customers\BulkUpdateCustomers;
 use Bunce\Laravel\Requests\Customers\CreateCustomer;
 use Bunce\Laravel\Requests\Customers\GetCustomer;
 use Bunce\Laravel\Requests\Customers\GetCustomers;
@@ -75,5 +77,18 @@ trait ManagesCustomers
         $response = $this->send(new UpdateCustomer($customerId, $data));
 
         return $response instanceof BunceApiResponse && $response->success();
+    }
+
+    /**
+     * Updates several customers in one request. Each item names its customer by customer ID.
+     *
+     * @param  Collection<array-key, BulkUpdateCustomerData>  $customers
+     * @return list<Customer>
+     */
+    public function bulkUpdateCustomers(Collection $customers): array
+    {
+        $request = new BulkUpdateCustomers($customers);
+
+        return $request->createDtoFromResponse($this->send($request));
     }
 }

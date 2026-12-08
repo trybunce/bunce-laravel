@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\BulkUpdateCustomerData;
+use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Customers\BulkUpdateCustomers;
 use Illuminate\Support\Collection;
 use Saloon\Enums\Method;
@@ -57,4 +58,26 @@ it('maps an empty response to an empty list', function (): void {
     $request = new BulkUpdateCustomers(new Collection([new BulkUpdateCustomerData(customerId: 'cust_1')]));
 
     expect($request->createDtoFromResponse($connector->send($request)))->toBe([]);
+});
+
+it('updates customers in bulk through the facade', function (): void {
+    $mockClient = MockClient::global([BulkUpdateCustomers::class => MockResponse::make([
+        'success' => true,
+        'message' => 'Customers updated successfully.',
+        'data' => [['customer_id' => 'cust_1', 'first_name' => 'Ada'], ['customer_id' => 'cust_2', 'first_name' => 'Alan']],
+    ])]);
+
+    /** @var BunceConnector $bunce */
+    $bunce = Bunce::getFacadeRoot();
+
+    $customers = $bunce->bulkUpdateCustomers(new Collection([
+        new BulkUpdateCustomerData(customerId: 'cust_1', firstName: 'Ada'),
+        new BulkUpdateCustomerData(customerId: 'cust_2', firstName: 'Alan'),
+    ]));
+
+    expect($customers)->toHaveCount(2)
+        ->and($customers[0]->customerId)->toBe('cust_1')
+        ->and($customers[1]->firstName)->toBe('Alan');
+
+    $mockClient->assertSentCount(1);
 });
