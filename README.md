@@ -571,6 +571,14 @@ The channel of a transactional `Message`. A message carries a `MessageChannel` c
 | `PUSH_NOTIFICATION` | `push-notification` |
 | `WHATSAPP`          | `whatsapp`          |
 
+#### PushProvider
+
+The provider that sends a push notification, for `SendPushNotificationData`. It defaults to `FIREBASE`.
+
+| Case       | Value      |
+| ---------- | ---------- |
+| `FIREBASE` | `firebase` |
+
 ### Segments
 
 List segments and manage the customers in them.
