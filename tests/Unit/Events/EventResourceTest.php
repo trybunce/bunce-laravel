@@ -80,4 +80,4 @@ it('refuses a response that did not come through the Bunce connector', function 
     $response = PlainConnector::respond(['success' => true, 'data' => ['id' => 'e-1']], 200);
 
     (new CreateEvent(new CreateEventData('Signed up', 'A user signed up', [])))->createDtoFromResponse($response);
-})->throws(BunceException::class, 'The response was not sent through the Bunce connector.');
+})->throws(BunceException::class, 'The response was not sent through the BunceConnector.');

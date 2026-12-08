@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Concerns;
 
+use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Events\CreateEventData;
 use Bunce\Laravel\DataTransferObjects\Events\TriggerEventData;
 use Bunce\Laravel\Requests\Events\CreateEvent;
@@ -13,10 +14,11 @@ use Bunce\Laravel\Requests\Events\GetEvents;
 use Bunce\Laravel\Requests\Events\TriggerEvent;
 use Bunce\Laravel\Resources\CursorPage;
 use Bunce\Laravel\Resources\Events\Event;
-use Bunce\Laravel\Responses\BunceApiResponse;
 
 /**
  * Connector methods for the events module: trigger events for customers.
+ *
+ * @phpstan-require-extends BunceConnector
  */
 trait ManagesEvents
 {
@@ -46,15 +48,11 @@ trait ManagesEvents
 
     public function triggerEvent(TriggerEventData $data): bool
     {
-        $response = $this->send(new TriggerEvent($data));
-
-        return $response instanceof BunceApiResponse && $response->success();
+        return $this->sendForSuccess(new TriggerEvent($data));
     }
 
     public function deleteEvent(string $eventId): bool
     {
-        $response = $this->send(new DeleteEvent($eventId));
-
-        return $response instanceof BunceApiResponse && $response->success();
+        return $this->sendForSuccess(new DeleteEvent($eventId));
     }
 }

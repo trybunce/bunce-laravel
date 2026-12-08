@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bunce\Laravel\Requests\Events;
 
 use Bunce\Laravel\DataTransferObjects\Events\CreateEventData;
-use Bunce\Laravel\Exceptions\BunceException;
 use Bunce\Laravel\Resources\Events\Event;
 use Bunce\Laravel\Responses\BunceApiResponse;
 use Saloon\Contracts\Body\HasBody;
@@ -31,11 +30,7 @@ class CreateEvent extends Request implements HasBody
 
     public function createDtoFromResponse(Response $response): Event
     {
-        if (! $response instanceof BunceApiResponse) {
-            throw new BunceException('The response was not sent through the Bunce connector.');
-        }
-
-        return Event::fromArray($response->dataObject());
+        return Event::fromArray(BunceApiResponse::from($response)->dataObject());
     }
 
     /**

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Requests\Events;
 
-use Bunce\Laravel\Exceptions\BunceException;
 use Bunce\Laravel\Resources\CursorPage;
 use Bunce\Laravel\Resources\Events\Event;
 use Bunce\Laravel\Responses\BunceApiResponse;
@@ -31,11 +30,7 @@ class GetEvents extends Request
      */
     public function createDtoFromResponse(Response $response): CursorPage
     {
-        if (! $response instanceof BunceApiResponse) {
-            throw new BunceException('The response was not sent through the Bunce connector.');
-        }
-
-        return CursorPage::fromResponse($response, Event::fromArray(...));
+        return CursorPage::fromResponse(BunceApiResponse::from($response), Event::fromArray(...));
     }
 
     /**
