@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Attributes\CreateAttributeData;
+use Bunce\Laravel\DataTransferObjects\Attributes\UpdateAttributeData;
 use Bunce\Laravel\Enums\AttributeDataType;
 use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Attributes\CreateAttribute;
 use Bunce\Laravel\Requests\Attributes\GetAttributes;
+use Bunce\Laravel\Requests\Attributes\UpdateAttribute;
 use Bunce\Laravel\Resources\Attributes\Attribute;
 use Bunce\Laravel\Resources\CursorPage;
 use Saloon\Http\Faking\MockClient;
@@ -131,4 +133,25 @@ it('sends no query by default from getAttributes()', function (): void {
     MockClient::getGlobal()?->assertSent(fn (Request $request, Response $response): bool => $request instanceof GetAttributes
         && $response->getPendingRequest()->getUri()->getPath() === '/v1/attributes'
         && $response->getPendingRequest()->getUri()->getQuery() === '');
+});
+
+it('updates an attribute through the facade', function (): void {
+    MockClient::global([
+        UpdateAttribute::class => MockResponse::make([
+            'success' => true,
+            'message' => 'Attribute updated successfully',
+            'data' => ['id' => 'attr_1', 'name' => 'Birthday', 'data_type' => 'text'],
+        ]),
+    ]);
+
+    $attribute = attributesFacade()->updateAttribute('attr_1', new UpdateAttributeData(name: 'Birthday', dataType: AttributeDataType::TEXT));
+
+    expect($attribute)->toBeInstanceOf(Attribute::class)
+        ->and($attribute->id)->toBe('attr_1')
+        ->and($attribute->name)->toBe('Birthday')
+        ->and($attribute->dataType)->toBe(AttributeDataType::TEXT);
+
+    MockClient::getGlobal()?->assertSent(fn (Request $request, Response $response): bool => $request instanceof UpdateAttribute
+        && $response->getPendingRequest()->getUri()->getPath() === '/v1/attributes/attr_1'
+        && (string) $response->getPsrRequest()->getBody() === '{"name":"Birthday","data_type":"text"}');
 });

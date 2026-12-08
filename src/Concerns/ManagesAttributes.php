@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Bunce\Laravel\Concerns;
 
 use Bunce\Laravel\DataTransferObjects\Attributes\CreateAttributeData;
+use Bunce\Laravel\DataTransferObjects\Attributes\UpdateAttributeData;
 use Bunce\Laravel\Requests\Attributes\CreateAttribute;
 use Bunce\Laravel\Requests\Attributes\GetAttributes;
+use Bunce\Laravel\Requests\Attributes\UpdateAttribute;
 use Bunce\Laravel\Resources\Attributes\Attribute;
 use Bunce\Laravel\Resources\CursorPage;
 use Saloon\Http\Connector;
@@ -36,6 +38,16 @@ trait ManagesAttributes
     public function getAttributes(?int $perPage = null, ?string $cursor = null): CursorPage
     {
         $request = new GetAttributes($perPage, $cursor);
+
+        return $request->createDtoFromResponse($this->send($request));
+    }
+
+    /**
+     * Updates the name or the data type of an attribute.
+     */
+    public function updateAttribute(string $attributeId, UpdateAttributeData $data): Attribute
+    {
+        $request = new UpdateAttribute($attributeId, $data);
 
         return $request->createDtoFromResponse($this->send($request));
     }
