@@ -38,5 +38,14 @@
         "psr-4": {
             "Bunce\\Laravel\\Tests\\": "tests/"
         }
-    }
+    },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true,
+            "php-http/discovery": false
+        },
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
 }
