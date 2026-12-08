@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Exceptions;
 
+use JsonException;
 use Saloon\Http\Response;
 
 /**
@@ -34,8 +35,7 @@ class BunceApiException extends BunceException
     {
         $status = $response->status();
         $rawBody = $response->body();
-        $decoded = json_decode($rawBody === '' ? '[]' : $rawBody, true, 512, JSON_THROW_ON_ERROR);
-        $body = is_array($decoded) && ($decoded === [] || ! array_is_list($decoded)) ? self::stringKeys($decoded) : null;
+        $body = self::decodeObject($rawBody);
         $message = $body['message'] ?? null;
         $errors = $body['errors'] ?? null;
 
@@ -76,6 +76,22 @@ class BunceApiException extends BunceException
     public function getRawBody(): string
     {
         return $this->rawBody;
+    }
+
+    /**
+     * Gateways and proxies answer with HTML or plain text, so a body that is not a JSON object reads as null.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function decodeObject(string $rawBody): ?array
+    {
+        try {
+            $decoded = json_decode($rawBody, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return null;
+        }
+
+        return is_array($decoded) && ($decoded === [] || ! array_is_list($decoded)) ? self::stringKeys($decoded) : null;
     }
 
     /**

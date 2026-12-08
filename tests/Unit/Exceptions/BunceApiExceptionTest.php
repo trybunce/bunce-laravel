@@ -115,3 +115,27 @@ it('reads errors from the bulk create error envelope', function (): void {
         ])
         ->and($exception->getResponseBody())->toHaveKey('status', false);
 });
+
+it('handles error bodies that are not json', function (string $body): void {
+    $exception = BunceApiException::fromResponse(PlainConnector::respond($body, 502));
+
+    expect($exception->getMessage())->toBe('The Bunce API request failed with status 502.')
+        ->and($exception->getMessage())->not->toContain('Bad Gateway')
+        ->and($exception->getErrors())->toBe([])
+        ->and($exception->getResponseBody())->toBeNull()
+        ->and($exception->getRawBody())->toBe($body);
+})->with([
+    'html' => ['<html><body><h1>502 Bad Gateway</h1></body></html>'],
+    'plain text' => ['Bad Gateway'],
+    'a json string' => ['"Bad Gateway"'],
+    'a json number' => ['502'],
+    'truncated json' => ['{"success": false, "message": "Bad Gateway'],
+]);
+
+it('reads no decoded body from an empty error body', function (): void {
+    $exception = BunceApiException::fromResponse(PlainConnector::respond('', 503));
+
+    expect($exception->getMessage())->toBe('The Bunce API request failed with status 503.')
+        ->and($exception->getResponseBody())->toBeNull()
+        ->and($exception->getRawBody())->toBe('');
+});
