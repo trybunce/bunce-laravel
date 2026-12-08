@@ -7,6 +7,7 @@ use Bunce\Laravel\DataTransferObjects\Attributes\CreateAttributeData;
 use Bunce\Laravel\DataTransferObjects\Attributes\UpdateAttributeData;
 use Bunce\Laravel\Enums\AttributeDataType;
 use Bunce\Laravel\Exceptions\BunceValidationException;
+use Bunce\Laravel\Exceptions\InvalidPathSegmentException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Attributes\CreateAttribute;
 use Bunce\Laravel\Requests\Attributes\GetAttributes;
@@ -176,3 +177,14 @@ it('throws a validation exception when updateAttribute() is rejected', function 
 
     throw new RuntimeException('Expected a BunceValidationException.');
 });
+
+it('rejects unsafe IDs in updateAttribute()', function (string $attributeId): void {
+    MockClient::global([
+        UpdateAttribute::class => MockResponse::make(['success' => true, 'data' => []]),
+    ]);
+
+    expect(fn () => attributesFacade()->updateAttribute($attributeId, new UpdateAttributeData(name: 'Birthday')))
+        ->toThrow(InvalidPathSegmentException::class);
+
+    MockClient::getGlobal()?->assertNothingSent();
+})->with(['', 'a/b']);
