@@ -7,6 +7,8 @@ namespace Bunce\Laravel\Console;
 use Bunce\Laravel\BunceLaravelServiceProvider;
 use Illuminate\Console\Command;
 
+use function Laravel\Prompts\confirm;
+
 class InstallCommand extends Command
 {
     protected $signature = 'bunce:install {--key= : The Bunce secret key} {--mailer : Set MAIL_MAILER=bunce} {--no-test : Do not send a test email}';
@@ -15,13 +17,33 @@ class InstallCommand extends Command
 
     public function handle(): int
     {
+        $this->publishConfig();
+
+        return self::SUCCESS;
+    }
+
+    private function publishConfig(): void
+    {
+        if (is_file($this->laravel->configPath('bunce.php'))
+            && ! $this->confirmed('config/bunce.php already exists. Do you want to overwrite it?', false)) {
+            $this->components->info('Kept your config/bunce.php.');
+
+            return;
+        }
+
         $this->callSilently('vendor:publish', [
             '--provider' => BunceLaravelServiceProvider::class,
             '--tag' => 'bunce-config',
         ]);
 
         $this->components->info('Published config/bunce.php.');
+    }
 
-        return self::SUCCESS;
+    /**
+     * Asks for a yes or no. Without interaction the answer is the default, and nothing is asked.
+     */
+    private function confirmed(string $label, bool $default): bool
+    {
+        return $this->input->isInteractive() ? confirm(label: $label, default: $default) : $default;
     }
 }
