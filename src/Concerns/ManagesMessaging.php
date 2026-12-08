@@ -6,11 +6,13 @@ namespace Bunce\Laravel\Concerns;
 
 use Bunce\Laravel\DataTransferObjects\Messaging\CreateTemplateData;
 use Bunce\Laravel\DataTransferObjects\Messaging\SendEmailData;
+use Bunce\Laravel\DataTransferObjects\Messaging\SendPushNotificationData;
 use Bunce\Laravel\DataTransferObjects\Messaging\SendSmsData;
 use Bunce\Laravel\Requests\Messaging\CreateTemplate;
 use Bunce\Laravel\Requests\Messaging\GetTemplate;
 use Bunce\Laravel\Requests\Messaging\GetTemplates;
 use Bunce\Laravel\Requests\Messaging\SendEmail;
+use Bunce\Laravel\Requests\Messaging\SendPushNotification;
 use Bunce\Laravel\Requests\Messaging\SendSms;
 use Bunce\Laravel\Resources\CursorPage;
 use Bunce\Laravel\Resources\Messaging\Template;
@@ -61,6 +63,16 @@ trait ManagesMessaging
     public function sendSms(SendSmsData $data): bool
     {
         $response = $this->send(new SendSms($data));
+
+        return $response instanceof BunceApiResponse && $response->success();
+    }
+
+    /**
+     * Sends a transactional push notification. Returns true when the API confirms it.
+     */
+    public function sendPushNotification(SendPushNotificationData $data): bool
+    {
+        $response = $this->send(new SendPushNotification($data));
 
         return $response instanceof BunceApiResponse && $response->success();
     }
