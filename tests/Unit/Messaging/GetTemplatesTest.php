@@ -167,3 +167,17 @@ it('throws a validation exception when the template list is rejected', function 
 
     throw new RuntimeException('Expected a BunceValidationException.');
 });
+
+it('sends no query by default from getTemplates()', function (): void {
+    $mockClient = MockClient::global([
+        GetTemplates::class => MockResponse::make(['success' => true, 'data' => []], 200),
+    ]);
+
+    (new BunceConnector)->getTemplates();
+
+    $mockClient->assertSent(function (Request $request, Response $response): bool {
+        $uri = $response->getPendingRequest()->getUri();
+
+        return $uri->getPath() === '/v1/messaging/transactional/templates' && $uri->getQuery() === '';
+    });
+});
