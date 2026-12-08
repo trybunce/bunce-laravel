@@ -327,3 +327,21 @@ it('confirms the installation and never prints the secret key', function (): voi
         ->doesntExpectOutputToContain('sk_test_abc')
         ->assertExitCode(0);
 });
+
+it('warns and sends no test email when the configuration is cached', function (): void {
+    $cached = AppFiles::track(app()->getCachedConfigPath());
+    file_put_contents($cached, "<?php\n\nreturn [];\n");
+    app()->forgetInstance('config_loaded_from_cache');
+    config()->set('mail.from', ['address' => 'hello@example.test', 'name' => 'Example']);
+
+    $mockClient = MockClient::global([]);
+
+    artisan('bunce:install', ['--key' => 'sk_test_abc', '--mailer' => true, '--no-interaction' => true])
+        ->expectsOutputToContain('Your configuration is cached, so the new values have no effect yet. Run php artisan config:clear (or config:cache again) to load them. No test email was sent.')
+        ->doesntExpectOutputToContain('Bunce is installed.')
+        ->doesntExpectOutputToContain('sk_test_abc')
+        ->assertExitCode(0);
+
+    $mockClient->assertNothingSent();
+    expect((string) file_get_contents(app()->environmentFilePath()))->toContain('BUNCE_SECRET_KEY=sk_test_abc');
+});

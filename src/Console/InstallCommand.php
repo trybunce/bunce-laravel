@@ -32,6 +32,8 @@ class InstallCommand extends Command
             return self::FAILURE;
         }
 
+        $cached = $this->laravel->configurationIsCached();
+
         if ($this->shouldSetMailer()) {
             if (! $this->writeMailer()) {
                 return self::FAILURE;
@@ -39,6 +41,13 @@ class InstallCommand extends Command
 
             // The .env file is not read again in this process, so the test email needs these values from here.
             config()->set('mail.default', 'bunce');
+        }
+
+        if ($cached) {
+            // The cached config does not read .env, so a test email would not show whether the new values work.
+            $this->components->warn('Your configuration is cached, so the new values have no effect yet. Run php artisan config:clear (or config:cache again) to load them. No test email was sent.');
+
+            return self::SUCCESS;
         }
 
         config()->set('bunce.secret_key', $key);
