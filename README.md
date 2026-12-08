@@ -1112,6 +1112,7 @@ foreach ($page as $log) {
 - **Phone numbers use the international format.** Write `phone_no` the way the examples do, for example `+2348012345678`. The API documents this for `sendSms()` and `sendWhatsapp()`; use it for every phone number you send.
 - **Sends use your plan quota or wallet balance.** Triggering an event and sending a message use the quota of your plan or your wallet balance. When either is too low, the send fails. Top up the wallet or upgrade the plan in the Bunce dashboard.
 - **A bulk call can succeed in part.** When some customers of `bulkCreateCustomers()` fail, Bunce saves the others and answers with 422, so the call throws a `BunceValidationException`. Read `getErrors()` for the failures. `setCustomerAttributeValues()` does not throw for a rejected row: it returns a `BulkResult`, so check `hasErrors()` and read `$result->errors`.
+- **Saloon 4 is required.** The package needs `saloonphp/saloon` `^4.0`. Saloon 3 is blocked by the security advisories CVE-2026-33942, CVE-2026-33182 and CVE-2026-33183, so Composer does not install it.
 
 ## Contributing
 
