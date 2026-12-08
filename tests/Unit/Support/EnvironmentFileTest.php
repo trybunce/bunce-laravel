@@ -136,3 +136,18 @@ it('throws a clear exception when the directory does not exist', function (): vo
     expect(fn () => (new EnvironmentFile($path))->set('BUNCE_SECRET_KEY', 'sk_live_abc'))
         ->toThrow(RuntimeException::class, 'The environment file could not be written.');
 });
+
+it('refuses to overwrite a file it cannot read', function (): void {
+    $path = TemporaryDirectory::create().'/.env';
+    file_put_contents($path, "APP_NAME=Example\nSECRET=keep-me\n");
+    chmod($path, 0200);
+
+    try {
+        expect(fn () => (new EnvironmentFile($path))->set('BUNCE_SECRET_KEY', 'sk_live_abc'))
+            ->toThrow(RuntimeException::class, 'The environment file could not be read.');
+    } finally {
+        chmod($path, 0600);
+    }
+
+    expect(file_get_contents($path))->toBe("APP_NAME=Example\nSECRET=keep-me\n");
+})->skip(fn (): bool => function_exists('posix_geteuid') && posix_geteuid() === 0, 'root can read any file');

@@ -31,7 +31,7 @@ class EnvironmentFile
             throw new InvalidArgumentException('The environment variable value must not contain control characters.');
         }
 
-        $contents = is_file($this->path) ? (string) file_get_contents($this->path) : '';
+        $contents = $this->read();
         $line = $key.'='.$this->format($value);
 
         $pattern = '/^'.preg_quote($key, '/').'=[^\r\n]*/m';
@@ -54,6 +54,25 @@ class EnvironmentFile
         if (@file_put_contents($this->path, $contents, LOCK_EX) === false) {
             throw new RuntimeException('The environment file could not be written.');
         }
+    }
+
+    /**
+     * The content of the file, or '' when there is no file. A file that exists but cannot be read throws, because
+     * writing after a failed read would replace the whole file with one line.
+     */
+    private function read(): string
+    {
+        if (! is_file($this->path)) {
+            return '';
+        }
+
+        $contents = is_readable($this->path) ? @file_get_contents($this->path) : false;
+
+        if ($contents === false) {
+            throw new RuntimeException('The environment file could not be read.');
+        }
+
+        return $contents;
     }
 
     /**

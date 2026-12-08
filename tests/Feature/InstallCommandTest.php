@@ -345,3 +345,21 @@ it('warns and sends no test email when the configuration is cached', function ()
     $mockClient->assertNothingSent();
     expect((string) file_get_contents(app()->environmentFilePath()))->toContain('BUNCE_SECRET_KEY=sk_test_abc');
 });
+
+it('fails without overwriting a .env file it cannot read', function (): void {
+    $path = app()->environmentFilePath();
+    file_put_contents($path, "APP_NAME=Example\nSECRET=keep-me\n");
+    chmod($path, 0200);
+
+    try {
+        artisan('bunce:install', ['--key' => 'sk_test_abc', '--no-interaction' => true])
+            ->expectsOutputToContain('The environment file could not be read.')
+            ->doesntExpectOutputToContain('sk_test_abc')
+            ->doesntExpectOutputToContain('Stack trace')
+            ->assertExitCode(1);
+    } finally {
+        chmod($path, 0600);
+    }
+
+    expect((string) file_get_contents($path))->toBe("APP_NAME=Example\nSECRET=keep-me\n");
+})->skip(fn (): bool => function_exists('posix_geteuid') && posix_geteuid() === 0, 'root can read any file');
