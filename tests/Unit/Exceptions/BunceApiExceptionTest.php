@@ -49,3 +49,25 @@ it('keeps plain values only, never the saloon response', function (): void {
 
     expect($values)->not->toBeEmpty();
 });
+
+it('reads validation errors from the error body', function (): void {
+    $exception = BunceApiException::fromResponse(PlainConnector::respond([
+        'success' => false,
+        'message' => 'The given data was invalid.',
+        'errors' => ['email' => ['The email field is required.']],
+    ], 422));
+
+    expect($exception->getErrors())->toBe(['email' => ['The email field is required.']]);
+});
+
+it('reads no errors when the body has none or they are not an array', function (mixed $errors): void {
+    $exception = BunceApiException::fromResponse(
+        PlainConnector::respond(['success' => false, 'message' => 'Failed.', 'errors' => $errors], 422),
+    );
+
+    expect($exception->getErrors())->toBe([]);
+})->with([
+    'null' => [null],
+    'a string' => ['The email is invalid.'],
+    'a number' => [3],
+]);

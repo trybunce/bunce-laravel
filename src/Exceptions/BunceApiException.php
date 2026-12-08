@@ -16,9 +16,13 @@ use Saloon\Http\Response;
  */
 class BunceApiException extends BunceException
 {
+    /**
+     * @param  array<int|string, mixed>  $errors
+     */
     public function __construct(
         string $message,
         private readonly int $statusCode,
+        private readonly array $errors = [],
     ) {
         parent::__construct($message, $statusCode);
     }
@@ -27,15 +31,27 @@ class BunceApiException extends BunceException
     {
         $status = $response->status();
         $message = $response->json('message');
+        $errors = $response->json('errors');
 
         return new static(
             is_string($message) && $message !== '' ? $message : sprintf('The Bunce API request failed with status %d.', $status),
             $status,
+            is_array($errors) ? $errors : [],
         );
     }
 
     public function getStatusCode(): int
     {
         return $this->statusCode;
+    }
+
+    /**
+     * The `errors` of the error body: field errors keyed by field name, or a list of messages.
+     *
+     * @return array<int|string, mixed>
+     */
+    public function getErrors(): array
+    {
+        return $this->errors;
     }
 }
