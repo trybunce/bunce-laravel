@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Bunce\Laravel\BunceLaravelServiceProvider;
 use Bunce\Laravel\Mail\BunceTransport;
 use Bunce\Laravel\Requests\Messaging\SendEmail;
 use Illuminate\Mail\Message;
@@ -40,4 +41,12 @@ it('builds a BunceTransport for the bunce mailer', function (): void {
 
 it('defines the bunce mailer when the application has not', function (): void {
     expect(config('mail.mailers.bunce'))->toBe(['transport' => 'bunce']);
+});
+
+it('keeps a bunce mailer the application configured', function (): void {
+    config()->set('mail.mailers.bunce', ['transport' => 'bunce', 'message_type' => 'marketing']);
+
+    (new BunceLaravelServiceProvider(app()))->boot();
+
+    expect(config('mail.mailers.bunce'))->toBe(['transport' => 'bunce', 'message_type' => 'marketing']);
 });
