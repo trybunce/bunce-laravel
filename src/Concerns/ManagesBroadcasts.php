@@ -8,6 +8,8 @@ use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastEmailData;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastPushNotificationData;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastSmsData;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastWhatsappData;
+use Bunce\Laravel\Exceptions\InvalidPathSegmentException;
+use Bunce\Laravel\Requests\Broadcasts\GetBroadcast;
 use Bunce\Laravel\Requests\Broadcasts\GetBroadcasts;
 use Bunce\Laravel\Requests\Broadcasts\SendBroadcastEmail;
 use Bunce\Laravel\Requests\Broadcasts\SendBroadcastPushNotification;
@@ -63,6 +65,18 @@ trait ManagesBroadcasts
     public function getBroadcasts(?int $perPage = null, ?string $cursor = null): CursorPage
     {
         $request = new GetBroadcasts($perPage, $cursor);
+
+        return $request->createDtoFromResponse($this->send($request));
+    }
+
+    /**
+     * Gets one broadcast, with its links.
+     *
+     * @throws InvalidPathSegmentException when the broadcast ID is empty or unsafe in a URL path
+     */
+    public function getBroadcast(string $broadcastId): Broadcast
+    {
+        $request = new GetBroadcast($broadcastId);
 
         return $request->createDtoFromResponse($this->send($request));
     }
