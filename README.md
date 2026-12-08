@@ -115,6 +115,26 @@ All of them extend `BunceException`, which also covers configuration errors and 
 
 The exceptions never keep the request, because it holds the secret key in the `X-Authorization` header. A `BunceTransportException` keeps the class name and message of the network error in a plain `RuntimeException` (`getPrevious()`), and the package exceptions drop the call arguments from their stack trace.
 
+## Sending mail
+
+The package registers a `bunce` mail transport. Each message goes to the Bunce transactional email endpoint through the connector, so it uses your `BUNCE_SECRET_KEY` and `BUNCE_BASE_URL`. Set the mailer in `.env`:
+
+```dotenv
+MAIL_MAILER=bunce
+MAIL_FROM_ADDRESS=hello@example.com
+MAIL_FROM_NAME=Example
+```
+
+Then send mail the usual way:
+
+```php
+use Illuminate\Support\Facades\Mail;
+
+Mail::to('ada@example.com')->send(new WelcomeMail);
+```
+
+The sender domain must be verified in Bunce, or the API rejects the email and the transport throws.
+
 ## Usage
 
 The `Bunce` facade resolves the `BunceConnector` singleton:
