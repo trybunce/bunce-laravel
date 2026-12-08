@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Enums\TemplateChannel;
+use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Messaging\GetTemplates;
 use Bunce\Laravel\Resources\Messaging\Template;
@@ -144,4 +145,25 @@ it('lists templates through the facade', function (): void {
     $mockClient->assertSent(
         fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getQuery() === 'per_page=1&cursor=current',
     );
+});
+
+it('throws a validation exception when the template list is rejected', function (): void {
+    MockClient::global([
+        GetTemplates::class => MockResponse::make([
+            'success' => false,
+            'message' => 'The per page must be at least 1.',
+            'errors' => ['per_page' => ['The per page must be at least 1.']],
+        ], 422),
+    ]);
+
+    try {
+        (new BunceConnector)->getTemplates(perPage: 0);
+    } catch (BunceValidationException $exception) {
+        expect($exception->getStatusCode())->toBe(422)
+            ->and($exception->getErrors())->toBe(['per_page' => ['The per page must be at least 1.']]);
+
+        return;
+    }
+
+    throw new RuntimeException('Expected a BunceValidationException.');
 });
