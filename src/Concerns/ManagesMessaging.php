@@ -6,6 +6,8 @@ namespace Bunce\Laravel\Concerns;
 
 use Bunce\Laravel\DataTransferObjects\Messaging\CreateTemplateData;
 use Bunce\Laravel\Requests\Messaging\CreateTemplate;
+use Bunce\Laravel\Requests\Messaging\GetTemplates;
+use Bunce\Laravel\Resources\CursorPage;
 use Bunce\Laravel\Resources\Messaging\Template;
 
 /**
@@ -16,6 +18,16 @@ trait ManagesMessaging
     public function createTemplate(CreateTemplateData $data): Template
     {
         $request = new CreateTemplate($data);
+
+        return $request->createDtoFromResponse($this->send($request));
+    }
+
+    /**
+     * @return CursorPage<Template>
+     */
+    public function getTemplates(?int $perPage = null, ?string $cursor = null): CursorPage
+    {
+        $request = new GetTemplates($perPage, $cursor);
 
         return $request->createDtoFromResponse($this->send($request));
     }

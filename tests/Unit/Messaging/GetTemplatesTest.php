@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Enums\TemplateChannel;
+use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Messaging\GetTemplates;
 use Bunce\Laravel\Resources\Messaging\Template;
 use Saloon\Http\Faking\MockClient;
@@ -109,4 +110,38 @@ it('maps an empty response to an empty page', function (): void {
     expect($page)->toHaveCount(0)
         ->and($page->hasNextPage)->toBeFalse()
         ->and($page->perPage)->toBe(20);
+});
+
+it('lists templates through the facade', function (): void {
+    $mockClient = MockClient::global([
+        GetTemplates::class => MockResponse::make([
+            'success' => true,
+            'data' => [[
+                'id' => '01jkbxtnaf8z5e1k39444m3m6a',
+                'subject' => 'Welcome',
+                'message' => 'Hello {{name}}',
+                'channel' => 'email',
+                'created_at' => '2025-02-06T10:00:00.000000Z',
+                'updated_at' => '2025-02-06T10:00:00.000000Z',
+            ]],
+            'meta' => ['has_next_page' => true, 'has_prev_page' => true, 'next_page_cursor' => 'next', 'prev_page_cursor' => 'prev', 'per_page' => 1],
+        ], 200),
+    ]);
+
+    // The facade has no @method lines until the facade task adds them, so Larastan only accepts the root here.
+    $connector = Bunce::getFacadeRoot();
+
+    assert($connector instanceof BunceConnector);
+
+    $page = $connector->getTemplates(perPage: 1, cursor: 'current');
+
+    expect($page)->toHaveCount(1)
+        ->and($page->items[0]->id)->toBe('01jkbxtnaf8z5e1k39444m3m6a')
+        ->and($page->items[0]->channel)->toBe(TemplateChannel::EMAIL)
+        ->and($page->nextCursor)->toBe('next')
+        ->and($page->prevCursor)->toBe('prev');
+
+    $mockClient->assertSent(
+        fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getQuery() === 'per_page=1&cursor=current',
+    );
 });
