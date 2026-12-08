@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastData;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastEmailData;
+use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastRecipientsData;
+use Bunce\Laravel\Enums\RecipientType;
 use Bunce\Laravel\Enums\ScheduleType;
 use Bunce\Laravel\Requests\Broadcasts\SendBroadcastEmail;
 use Saloon\Http\Faking\MockClient;
@@ -63,4 +65,15 @@ it('sends an email broadcast to all customers without recipients', function (): 
 
     expect($body)->toBe('{"subject":"News","message":"Hello","all_customers":true,"schedule_type":"send-now"}')
         ->and($body)->not->toContain('recipients');
+});
+
+it('sends an email broadcast to segment recipients', function (): void {
+    $body = emailBroadcastBody(new BroadcastEmailData(new BroadcastData(
+        subject: 'News',
+        message: 'Hello',
+        scheduleType: ScheduleType::SEND_NOW,
+        recipients: new BroadcastRecipientsData(RecipientType::SEGMENT, segments: ['seg-1', 'seg-2']),
+    )));
+
+    expect($body)->toBe('{"subject":"News","message":"Hello","recipients":{"type":"segment","segments":["seg-1","seg-2"]},"schedule_type":"send-now"}');
 });
