@@ -4,3 +4,22 @@ A strictly typed Laravel client for the Bunce REST API, built on Saloon 4.
 
 > [!NOTE]
 > This package is under development and is not on Packagist yet.
+
+## Features
+
+The package is built in stages. These are its goals:
+
+- A Saloon 4 connector with one request class per Bunce endpoint
+- Typed input objects and typed response resources, checked by Larastan at level max
+- A `Bunce` facade
+- A `bunce` mail transport
+- Artisan commands for installing the package and importing customers
+
+## Requirements
+
+- PHP 8.2 or higher
+- Laravel 10, 11, 12 or 13
+
+Laravel 13 requires PHP 8.3.
+
+Laravel 10 and 11 are past their security support window. Composer blocks every release of them through security advisories, so installing on those versions needs `composer config audit.block-insecure false`. Upgrade to Laravel 12 or 13 when you can.
