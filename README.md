@@ -869,7 +869,7 @@ $attribute = Bunce::createAttribute(new CreateAttributeData(
     dataType: AttributeDataType::TIMESTAMP,
 ));
 
-$attribute->id;       // ?string
+$attribute->id;       // string
 $attribute->name;     // ?string
 $attribute->dataType; // AttributeDataType|string|null
 ```
