@@ -33,7 +33,7 @@ it('sends a test email to the from address', function (): void {
         SendEmail::class => MockResponse::make(['success' => true, 'data' => null, 'message' => 'Email message sent successfully'], 200),
     ]);
 
-    artisan('bunce:test')
+    artisan('bunce:test', ['--no-interaction' => true])
         ->expectsOutputToContain('Test email sent to hello@example.test')
         ->assertExitCode(0);
 
@@ -68,4 +68,37 @@ it('sends the test email to the --to address', function (): void {
 
         return is_array($body) && $body['sender_email'] === 'hello@example.test' && $body['email'] === 'ada@example.test';
     });
+});
+
+it('asks for the recipient when it runs interactively', function (): void {
+    config()->set('mail.default', 'bunce');
+    config()->set('mail.from', ['address' => 'hello@example.test', 'name' => 'Example']);
+
+    $mockClient = MockClient::global([
+        SendEmail::class => MockResponse::make(['success' => true, 'data' => null], 200),
+    ]);
+
+    artisan('bunce:test')
+        ->expectsQuestion('Where should the test email be sent?', 'grace@example.test')
+        ->expectsOutputToContain('Test email sent to grace@example.test')
+        ->assertExitCode(0);
+
+    $mockClient->assertSent(function (Request $request, Response $response): bool {
+        $body = json_decode((string) $response->getPsrRequest()->getBody(), true);
+
+        return is_array($body) && $body['email'] === 'grace@example.test';
+    });
+});
+
+it('does not ask for the recipient when --to is given', function (): void {
+    config()->set('mail.default', 'bunce');
+    config()->set('mail.from.address', 'hello@example.test');
+
+    MockClient::global([
+        SendEmail::class => MockResponse::make(['success' => true, 'data' => null], 200),
+    ]);
+
+    artisan('bunce:test', ['--to' => 'ada@example.test'])
+        ->doesntExpectOutputToContain('Where should the test email be sent?')
+        ->assertExitCode(0);
 });

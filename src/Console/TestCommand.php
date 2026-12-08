@@ -8,6 +8,8 @@ use Illuminate\Console\Command;
 use Illuminate\Mail\Message;
 use Illuminate\Support\Facades\Mail;
 
+use function Laravel\Prompts\text;
+
 class TestCommand extends Command
 {
     protected $signature = 'bunce:test {--to= : Recipient address}';
@@ -30,14 +32,31 @@ class TestCommand extends Command
             return self::FAILURE;
         }
 
-        $to = $this->option('to');
-        $recipient = is_string($to) && $to !== '' ? $to : $from;
+        $recipient = $this->recipient($from);
 
         $this->sendTestEmail($recipient);
 
         $this->components->info('Test email sent to '.$recipient.'.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * The --to address, else the answer of a prompt when the command is interactive, else the from address.
+     */
+    private function recipient(string $from): string
+    {
+        $to = $this->option('to');
+
+        if (is_string($to) && $to !== '') {
+            return $to;
+        }
+
+        if (! $this->input->isInteractive()) {
+            return $from;
+        }
+
+        return text(label: 'Where should the test email be sent?', default: $from, required: true);
     }
 
     private function sendTestEmail(string $recipient): void
