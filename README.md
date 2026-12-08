@@ -44,3 +44,11 @@ Add your secret key to `.env`:
 ```dotenv
 BUNCE_SECRET_KEY=your-secret-key
 ```
+
+## Contributing
+
+Contributions are welcome. Read the [contributing guide](CONTRIBUTING.md) first.
+
+## License
+
+The MIT License (MIT). See the [LICENSE](LICENSE) file for details.
