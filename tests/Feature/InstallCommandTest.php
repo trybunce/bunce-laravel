@@ -320,3 +320,10 @@ it('fails and says what was saved when the test email fails', function (): void 
 
     expect((string) file_get_contents(app()->environmentFilePath()))->toContain('BUNCE_SECRET_KEY=sk_test_abc');
 });
+
+it('confirms the installation and never prints the secret key', function (): void {
+    artisan('bunce:install', ['--key' => 'sk_test_abc', '--no-interaction' => true])
+        ->expectsOutputToContain('Bunce is installed.')
+        ->doesntExpectOutputToContain('sk_test_abc')
+        ->assertExitCode(0);
+});

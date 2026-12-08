@@ -43,9 +43,11 @@ class InstallCommand extends Command
 
         config()->set('bunce.secret_key', $key);
 
-        if ($this->shouldSendTestEmail()) {
-            return $this->sendTestEmail();
+        if ($this->shouldSendTestEmail() && $this->sendTestEmail() !== self::SUCCESS) {
+            return self::FAILURE;
         }
+
+        $this->components->info('Bunce is installed.');
 
         return self::SUCCESS;
     }
