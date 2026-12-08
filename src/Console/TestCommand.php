@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Bunce\Laravel\Console;
 
 use Illuminate\Console\Command;
+use Illuminate\Mail\Message;
+use Illuminate\Support\Facades\Mail;
 
 class TestCommand extends Command
 {
@@ -28,6 +30,19 @@ class TestCommand extends Command
             return self::FAILURE;
         }
 
+        $this->sendTestEmail($from);
+
+        $this->components->info('Test email sent to '.$from.'.');
+
         return self::SUCCESS;
+    }
+
+    private function sendTestEmail(string $recipient): void
+    {
+        $text = 'This is a test email from your Laravel application, sent through the Bunce mail transport.';
+
+        Mail::mailer('bunce')->html('<p>'.$text.'</p>', function (Message $message) use ($recipient, $text): void {
+            $message->to($recipient)->subject('Bunce test email')->text($text);
+        });
     }
 }
