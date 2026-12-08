@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Bunce\Laravel\Requests\Customers;
 
 use Bunce\Laravel\DataTransferObjects\Customers\CreateCustomerData;
-use Bunce\Laravel\Requests\Customers\Concerns\ReadsBunceResponse;
 use Bunce\Laravel\Resources\Customers\Customer;
+use Bunce\Laravel\Responses\BunceApiResponse;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Request;
@@ -16,7 +16,6 @@ use Saloon\Traits\Body\HasJsonBody;
 class CreateCustomer extends Request implements HasBody
 {
     use HasJsonBody;
-    use ReadsBunceResponse;
 
     protected Method $method = Method::POST;
 
@@ -39,6 +38,6 @@ class CreateCustomer extends Request implements HasBody
 
     public function createDtoFromResponse(Response $response): Customer
     {
-        return Customer::fromArray($this->bunceResponse($response)->dataObject());
+        return Customer::fromArray(BunceApiResponse::from($response)->dataObject());
     }
 }

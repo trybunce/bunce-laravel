@@ -5,17 +5,15 @@ declare(strict_types=1);
 namespace Bunce\Laravel\Requests\Customers;
 
 use Bunce\Laravel\DataTransferObjects\Customers\GetCustomersData;
-use Bunce\Laravel\Requests\Customers\Concerns\ReadsBunceResponse;
 use Bunce\Laravel\Resources\CursorPage;
 use Bunce\Laravel\Resources\Customers\Customer;
+use Bunce\Laravel\Responses\BunceApiResponse;
 use Saloon\Enums\Method;
 use Saloon\Http\Request;
 use Saloon\Http\Response;
 
 class GetCustomers extends Request
 {
-    use ReadsBunceResponse;
-
     protected Method $method = Method::GET;
 
     public function __construct(
@@ -43,7 +41,7 @@ class GetCustomers extends Request
     public function createDtoFromResponse(Response $response): CursorPage
     {
         return CursorPage::fromResponse(
-            $this->bunceResponse($response),
+            BunceApiResponse::from($response),
             fn (array $row): Customer => Customer::fromArray($row),
         );
     }

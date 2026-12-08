@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Bunce\Laravel\Requests\Customers;
 
 use Bunce\Laravel\DataTransferObjects\Customers\UpdateDeviceData;
-use Bunce\Laravel\Requests\Customers\Concerns\ReadsBunceResponse;
 use Bunce\Laravel\Resources\Customers\Device;
+use Bunce\Laravel\Responses\BunceApiResponse;
 use Bunce\Laravel\Support\PathSegment;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
@@ -17,7 +17,6 @@ use Saloon\Traits\Body\HasJsonBody;
 class UpdateCustomerDevice extends Request implements HasBody
 {
     use HasJsonBody;
-    use ReadsBunceResponse;
 
     protected Method $method = Method::PATCH;
 
@@ -41,6 +40,6 @@ class UpdateCustomerDevice extends Request implements HasBody
 
     public function createDtoFromResponse(Response $response): Device
     {
-        return Device::fromArray($this->bunceResponse($response)->dataObject());
+        return Device::fromArray(BunceApiResponse::from($response)->dataObject());
     }
 }
