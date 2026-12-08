@@ -560,6 +560,17 @@ The channel of a template, for `CreateTemplateData`. A `Template` returned by th
 | `EMAIL` | `email` |
 | `SMS`   | `sms`   |
 
+#### MessageChannel
+
+The channel of a transactional `Message`. A message carries a `MessageChannel` case, or the raw string when the API sends a channel this package does not list.
+
+| Case                | Value               |
+| ------------------- | ------------------- |
+| `EMAIL`             | `email`             |
+| `SMS`               | `sms`               |
+| `PUSH_NOTIFICATION` | `push-notification` |
+| `WHATSAPP`          | `whatsapp`          |
+
 ### Segments
 
 List segments and manage the customers in them.
