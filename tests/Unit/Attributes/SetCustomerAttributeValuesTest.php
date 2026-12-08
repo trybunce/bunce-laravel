@@ -69,3 +69,15 @@ it('sends a collection with gaps in its keys as a JSON list', function (): void 
 
     $mockClient->assertSent(fn (Request $request, Response $response): bool => str_starts_with((string) $response->getPsrRequest()->getBody(), '{"attributes":[{"id":"attr_2"'));
 });
+
+it('maps the response to a BulkResult', function (): void {
+    $connector = new BunceConnector;
+    $connector->withMockClient(setCustomerAttributeValuesMock());
+
+    $request = new SetCustomerAttributeValues(setCustomerAttributeValuesInput());
+    $result = $request->createDtoFromResponse($connector->send($request));
+
+    expect($result->saved)->toBe([['id' => 'val_1', 'attribute_id' => 'attr_1', 'customer_email' => 'ada@example.test']])
+        ->and($result->errors)->toBe(['1' => 'Provided value is not a valid format for timestamp attribute.'])
+        ->and($result->hasErrors())->toBeTrue();
+});
