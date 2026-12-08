@@ -12,6 +12,7 @@ use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Exceptions\InvalidPathSegmentException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Events\CreateEvent;
+use Bunce\Laravel\Requests\Events\DeleteEvent;
 use Bunce\Laravel\Requests\Events\GetEvent;
 use Bunce\Laravel\Requests\Events\GetEvents;
 use Bunce\Laravel\Requests\Events\TriggerEvent;
@@ -241,4 +242,24 @@ it('sends an empty payload as {} from triggerEvent()', function (): void {
     MockClient::getGlobal()?->assertSent(
         fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"event_id":"e-1","payload":{}}',
     );
+});
+
+it('deletes an event through deleteEvent()', function (): void {
+    MockClient::global([
+        DeleteEvent::class => MockResponse::make(['success' => true, 'message' => 'Event deleted successfully', 'data' => null], 200),
+    ]);
+
+    expect(eventsConnector()->deleteEvent('e-1'))->toBeTrue();
+
+    MockClient::getGlobal()?->assertSent(
+        fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"event_id":"e-1"}',
+    );
+});
+
+it('returns false from deleteEvent() when the API does not confirm the delete', function (): void {
+    MockClient::global([
+        DeleteEvent::class => MockResponse::make(['success' => false, 'message' => 'Not deleted', 'data' => null], 200),
+    ]);
+
+    expect(eventsConnector()->deleteEvent('e-1'))->toBeFalse();
 });

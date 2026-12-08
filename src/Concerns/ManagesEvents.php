@@ -7,6 +7,7 @@ namespace Bunce\Laravel\Concerns;
 use Bunce\Laravel\DataTransferObjects\Events\CreateEventData;
 use Bunce\Laravel\DataTransferObjects\Events\TriggerEventData;
 use Bunce\Laravel\Requests\Events\CreateEvent;
+use Bunce\Laravel\Requests\Events\DeleteEvent;
 use Bunce\Laravel\Requests\Events\GetEvent;
 use Bunce\Laravel\Requests\Events\GetEvents;
 use Bunce\Laravel\Requests\Events\TriggerEvent;
@@ -46,6 +47,13 @@ trait ManagesEvents
     public function triggerEvent(TriggerEventData $data): bool
     {
         $response = $this->send(new TriggerEvent($data));
+
+        return $response instanceof BunceApiResponse && $response->success();
+    }
+
+    public function deleteEvent(string $eventId): bool
+    {
+        $response = $this->send(new DeleteEvent($eventId));
 
         return $response instanceof BunceApiResponse && $response->success();
     }
