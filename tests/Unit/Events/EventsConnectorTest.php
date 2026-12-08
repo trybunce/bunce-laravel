@@ -9,9 +9,13 @@ use Bunce\Laravel\Enums\EventParameterType;
 use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Events\CreateEvent;
+use Bunce\Laravel\Requests\Events\GetEvents;
+use Bunce\Laravel\Resources\CursorPage;
 use Bunce\Laravel\Resources\Events\Event;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
+use Saloon\Http\Request;
+use Saloon\Http\Response;
 
 /**
  * The connector the facade resolves. The facade documents its methods with @method lines in a later task, so the
@@ -74,4 +78,36 @@ it('throws a BunceValidationException when createEvent() fails validation', func
     }
 
     throw new RuntimeException('Expected a BunceValidationException.');
+});
+
+it('lists events through getEvents()', function (): void {
+    MockClient::global([
+        GetEvents::class => MockResponse::make([
+            'success' => true,
+            'message' => 'Company events fetched successfully',
+            'data' => [
+                ['id' => 'e-1', 'name' => 'Signed up', 'description' => 'A user signed up', 'parameters' => []],
+            ],
+            'meta' => [
+                'has_next_page' => true,
+                'has_prev_page' => false,
+                'next_page_cursor' => 'cursor-2',
+                'prev_page_cursor' => null,
+                'per_page' => 1,
+            ],
+        ], 200),
+    ]);
+
+    $page = eventsConnector()->getEvents(1, 'cursor-1');
+
+    expect($page)->toBeInstanceOf(CursorPage::class)
+        ->and($page)->toHaveCount(1)
+        ->and($page->items[0])->toBeInstanceOf(Event::class)
+        ->and($page->items[0]->id)->toBe('e-1')
+        ->and($page->hasNextPage)->toBeTrue()
+        ->and($page->nextCursor)->toBe('cursor-2');
+
+    MockClient::getGlobal()?->assertSent(
+        fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getQuery() === 'per_page=1&cursor=cursor-1',
+    );
 });
