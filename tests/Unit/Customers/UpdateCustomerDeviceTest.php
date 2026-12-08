@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\UpdateDeviceData;
 use Bunce\Laravel\Enums\DeviceType;
+use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Customers\UpdateCustomerDevice;
 use Bunce\Laravel\Resources\Customers\Device;
@@ -88,3 +89,16 @@ it('updates a device through the facade', function (): void {
 
     $mockClient->assertSent(fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"current_device_token":"old-token","device_type":"android","device_token":"new-token"}');
 });
+
+it('throws on a failed updateCustomerDevice()', function (): void {
+    MockClient::global([UpdateCustomerDevice::class => MockResponse::make([
+        'success' => false,
+        'message' => 'The current device token field is required.',
+        'errors' => ['current_device_token' => ['The current device token field is required.']],
+    ], 422)]);
+
+    /** @var BunceConnector $bunce */
+    $bunce = Bunce::getFacadeRoot();
+
+    $bunce->updateCustomerDevice('cust_1', new UpdateDeviceData(currentDeviceToken: ''));
+})->throws(BunceValidationException::class);
