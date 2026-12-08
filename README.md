@@ -1110,6 +1110,7 @@ foreach ($page as $log) {
 - **Customer objects create or update the customer.** When you pass a `CustomerData` in the recipients of a broadcast (`sendBroadcastEmail()`, `sendBroadcastSms()`, `sendBroadcastPushNotification()`, `sendBroadcastWhatsapp()`) or to `addSegmentCustomers()`, Bunce creates the customer, or updates it when a customer with the same `email` or `customerId` exists. The API documents this for those calls only.
 - **Timestamps are `YYYY-MM-DDTHH:MM:SSZ` in UTC.** This applies to the value of a `timestamp` event parameter in `triggerEvent()` and to the value of a `timestamp` attribute in `setCustomerAttributeValues()`, for example `2012-09-03T14:30:00Z`. Bunce skips a timestamp in any other format.
 - **Phone numbers use the international format.** Write `phone_no` the way the examples do, for example `+2348012345678`. The API documents this for `sendSms()` and `sendWhatsapp()`; use it for every phone number you send.
+- **Sends use your plan quota or wallet balance.** Triggering an event and sending a message use the quota of your plan or your wallet balance. When either is too low, the send fails. Top up the wallet or upgrade the plan in the Bunce dashboard.
 
 ## Contributing
 
