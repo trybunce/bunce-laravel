@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Attributes\CreateAttributeData;
 use Bunce\Laravel\DataTransferObjects\Attributes\CustomerAttributeValueData;
 use Bunce\Laravel\DataTransferObjects\Attributes\UpdateAttributeData;
@@ -24,21 +23,6 @@ use Saloon\Http\Faking\MockResponse;
 use Saloon\Http\Request;
 use Saloon\Http\Response;
 
-/**
- * The connector behind the Bunce facade. The facade forwards every static call to it. Larastan only sees the
- * facade methods once the facade lists them, so the tests resolve the root and call the method on it.
- */
-function attributesFacade(): BunceConnector
-{
-    $connector = Bunce::getFacadeRoot();
-
-    if (! $connector instanceof BunceConnector) {
-        throw new RuntimeException('The Bunce facade does not resolve the connector.');
-    }
-
-    return $connector;
-}
-
 it('creates an attribute through the facade', function (): void {
     MockClient::global([
         CreateAttribute::class => MockResponse::make([
@@ -48,7 +32,7 @@ it('creates an attribute through the facade', function (): void {
         ]),
     ]);
 
-    $attribute = attributesFacade()->createAttribute(new CreateAttributeData('Date of Birth', AttributeDataType::TIMESTAMP));
+    $attribute = Bunce::createAttribute(new CreateAttributeData('Date of Birth', AttributeDataType::TIMESTAMP));
 
     expect($attribute)->toBeInstanceOf(Attribute::class)
         ->and($attribute->id)->toBe('attr_1')
@@ -68,7 +52,7 @@ it('throws a validation exception when createAttribute() is rejected', function 
     ]);
 
     try {
-        attributesFacade()->createAttribute(new CreateAttributeData('Plan', 'colour'));
+        Bunce::createAttribute(new CreateAttributeData('Plan', 'colour'));
     } catch (BunceValidationException $exception) {
         expect($exception->getStatusCode())->toBe(422)
             ->and($exception->getMessage())->toBe('The data type field is invalid.')
@@ -95,7 +79,7 @@ it('gets a page of attributes through the facade', function (): void {
         ]),
     ]);
 
-    $page = attributesFacade()->getAttributes(perPage: 1, cursor: 'start');
+    $page = Bunce::getAttributes(perPage: 1, cursor: 'start');
 
     expect($page)->toBeInstanceOf(CursorPage::class)
         ->and($page->items)->toHaveCount(1)
@@ -118,7 +102,7 @@ it('throws a validation exception when getAttributes() is rejected', function ()
     ]);
 
     try {
-        attributesFacade()->getAttributes(perPage: 1000);
+        Bunce::getAttributes(perPage: 1000);
     } catch (BunceValidationException $exception) {
         expect($exception->getStatusCode())->toBe(422)
             ->and($exception->getMessage())->toBe('The per page field must not be greater than 100.');
@@ -134,7 +118,7 @@ it('sends no query by default from getAttributes()', function (): void {
         GetAttributes::class => MockResponse::make(['success' => true, 'data' => []]),
     ]);
 
-    attributesFacade()->getAttributes();
+    Bunce::getAttributes();
 
     MockClient::getGlobal()?->assertSent(fn (Request $request, Response $response): bool => $request instanceof GetAttributes
         && $response->getPendingRequest()->getUri()->getPath() === '/v1/attributes'
@@ -150,7 +134,7 @@ it('updates an attribute through the facade', function (): void {
         ]),
     ]);
 
-    $attribute = attributesFacade()->updateAttribute('attr_1', new UpdateAttributeData(name: 'Birthday', dataType: AttributeDataType::TEXT));
+    $attribute = Bunce::updateAttribute('attr_1', new UpdateAttributeData(name: 'Birthday', dataType: AttributeDataType::TEXT));
 
     expect($attribute)->toBeInstanceOf(Attribute::class)
         ->and($attribute->id)->toBe('attr_1')
@@ -172,7 +156,7 @@ it('throws a validation exception when updateAttribute() is rejected', function 
     ]);
 
     try {
-        attributesFacade()->updateAttribute('attr_1', new UpdateAttributeData(dataType: 'colour'));
+        Bunce::updateAttribute('attr_1', new UpdateAttributeData(dataType: 'colour'));
     } catch (BunceValidationException $exception) {
         expect($exception->getStatusCode())->toBe(422)
             ->and($exception->getMessage())->toBe('The data type field is invalid.');
@@ -188,7 +172,7 @@ it('rejects unsafe IDs in updateAttribute()', function (string $attributeId): vo
         UpdateAttribute::class => MockResponse::make(['success' => true, 'data' => []]),
     ]);
 
-    expect(fn () => attributesFacade()->updateAttribute($attributeId, new UpdateAttributeData(name: 'Birthday')))
+    expect(fn () => Bunce::updateAttribute($attributeId, new UpdateAttributeData(name: 'Birthday')))
         ->toThrow(InvalidPathSegmentException::class);
 
     MockClient::getGlobal()?->assertNothingSent();
@@ -199,7 +183,7 @@ it('deletes an attribute through the facade', function (): void {
         DeleteAttribute::class => MockResponse::make(['success' => true, 'message' => 'Attribute successfully deleted', 'data' => true]),
     ]);
 
-    expect(attributesFacade()->deleteAttribute('attr_1'))->toBeTrue();
+    expect(Bunce::deleteAttribute('attr_1'))->toBeTrue();
 
     MockClient::getGlobal()?->assertSent(fn (Request $request, Response $response): bool => $request instanceof DeleteAttribute
         && $response->getPendingRequest()->getUri()->getPath() === '/v1/attributes/attr_1');
@@ -210,7 +194,7 @@ it('returns false when the API does not confirm the delete', function (): void {
         DeleteAttribute::class => MockResponse::make(['success' => false, 'message' => 'Nothing was deleted.', 'data' => null]),
     ]);
 
-    expect(attributesFacade()->deleteAttribute('attr_1'))->toBeFalse();
+    expect(Bunce::deleteAttribute('attr_1'))->toBeFalse();
 });
 
 it('throws a validation exception when deleteAttribute() is rejected', function (): void {
@@ -223,7 +207,7 @@ it('throws a validation exception when deleteAttribute() is rejected', function 
     ]);
 
     try {
-        attributesFacade()->deleteAttribute('attr_1');
+        Bunce::deleteAttribute('attr_1');
     } catch (BunceValidationException $exception) {
         expect($exception->getStatusCode())->toBe(422)
             ->and($exception->getMessage())->toBe('The attribute is in use.');
@@ -239,7 +223,7 @@ it('rejects unsafe IDs in deleteAttribute()', function (string $attributeId): vo
         DeleteAttribute::class => MockResponse::make(['success' => true, 'data' => true]),
     ]);
 
-    expect(fn () => attributesFacade()->deleteAttribute($attributeId))
+    expect(fn () => Bunce::deleteAttribute($attributeId))
         ->toThrow(InvalidPathSegmentException::class);
 
     MockClient::getGlobal()?->assertNothingSent();
@@ -257,7 +241,7 @@ it('sets customer attribute values through the facade', function (): void {
         ]),
     ]);
 
-    $result = attributesFacade()->setCustomerAttributeValues(new Collection([
+    $result = Bunce::setCustomerAttributeValues(new Collection([
         new CustomerAttributeValueData(id: 'attr_1', value: 'Gold', customerEmail: 'ada@example.test'),
         new CustomerAttributeValueData(id: 'attr_2', value: 'bad', customerId: 'cus_2'),
     ]));
@@ -285,7 +269,7 @@ it('throws a validation exception when setCustomerAttributeValues() is rejected'
     ]);
 
     try {
-        attributesFacade()->setCustomerAttributeValues(new Collection);
+        Bunce::setCustomerAttributeValues(new Collection);
     } catch (BunceValidationException $exception) {
         expect($exception->getStatusCode())->toBe(422)
             ->and($exception->getMessage())->toBe('The attributes field is required.');
