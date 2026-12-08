@@ -111,3 +111,15 @@ it('lists events through getEvents()', function (): void {
         fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getQuery() === 'per_page=1&cursor=cursor-1',
     );
 });
+
+it('throws a BunceValidationException when getEvents() fails validation', function (): void {
+    MockClient::global([
+        GetEvents::class => MockResponse::make([
+            'success' => false,
+            'message' => 'Validation failed',
+            'errors' => ['per_page' => ['The per page field must not be greater than 100.']],
+        ], 422),
+    ]);
+
+    eventsConnector()->getEvents(1000);
+})->throws(BunceValidationException::class, 'Validation failed');
