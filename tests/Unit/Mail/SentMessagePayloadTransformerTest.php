@@ -95,3 +95,16 @@ it('builds one payload per To address in order', function (): void {
         ->toBe(['ada@example.test', 'grace@example.test', 'linus@example.test'])
         ->and($payloads[1]->subject)->toBe('Welcome');
 });
+
+it('rejects an email without a subject', function (?string $subject): void {
+    $email = (new Email)
+        ->from('hello@example.test')
+        ->to('ada@example.test')
+        ->html('<p>Hi</p>');
+
+    if ($subject !== null) {
+        $email->subject($subject);
+    }
+
+    (new SentMessagePayloadTransformer)->transform(MailMessages::sent($email), 'transactional');
+})->with([[null], [''], ['   ']])->throws(TransportException::class, 'The Bunce mailer needs a subject.');
