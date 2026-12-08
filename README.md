@@ -960,6 +960,10 @@ foreach ($page as $log) {
 
 `Bunce\Laravel\Enums\RecipientType` sets who a `BroadcastRecipientsData` targets: `CUSTOMER` (`customer`, with `customers`) or `SEGMENT` (`segment`, with `segments` IDs).
 
+#### BroadcastChannel
+
+`Bunce\Laravel\Enums\BroadcastChannel` names the channel of a broadcast: `EMAIL` (`email`), `SMS` (`sms`), `WHATSAPP` (`whatsapp`) or `PUSH_NOTIFICATION` (`push_notification`). `Broadcast::$channel` is a `BroadcastChannel`, or a string when the API returns a channel this package does not know. You can filter the logs with it.
+
 ## Things to know
 
 ## Contributing
