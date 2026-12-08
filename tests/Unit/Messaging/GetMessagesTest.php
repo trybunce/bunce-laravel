@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Enums\MessageChannel;
+use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Messaging\GetMessages;
 use Bunce\Laravel\Resources\Messaging\Message;
 use Saloon\Http\Faking\MockClient;
@@ -122,4 +123,44 @@ it('maps an empty response to an empty page', function (): void {
     expect($page)->toHaveCount(0)
         ->and($page->hasNextPage)->toBeFalse()
         ->and($page->perPage)->toBe(20);
+});
+
+it('lists messages through the facade', function (): void {
+    $mockClient = MockClient::global([
+        GetMessages::class => MockResponse::make([
+            'success' => true,
+            'data' => [[
+                'id' => '9c030d4e-b773-4492-8321-aa247abfdc0b',
+                'channel' => 'whatsapp',
+                'subject' => '',
+                'title' => '',
+                'message' => 'Your OTP is 8893',
+                'message_type' => null,
+                'created_at' => '2024-05-12 21:47:21',
+                'total_sent' => 1,
+                'total_delivered' => 1,
+                'total_failed' => 0,
+                'total_complained' => 0,
+                'total_bounced' => 0,
+            ]],
+            'meta' => ['has_next_page' => true, 'has_prev_page' => true, 'next_page_cursor' => 'next', 'prev_page_cursor' => 'prev', 'per_page' => 1],
+        ], 200),
+    ]);
+
+    // The facade has no @method lines until the facade task adds them, so Larastan only accepts the root here.
+    $connector = Bunce::getFacadeRoot();
+
+    assert($connector instanceof BunceConnector);
+
+    $page = $connector->getMessages(perPage: 1, cursor: 'current');
+
+    expect($page)->toHaveCount(1)
+        ->and($page->items[0]->id)->toBe('9c030d4e-b773-4492-8321-aa247abfdc0b')
+        ->and($page->items[0]->channel)->toBe(MessageChannel::WHATSAPP)
+        ->and($page->nextCursor)->toBe('next')
+        ->and($page->prevCursor)->toBe('prev');
+
+    $mockClient->assertSent(
+        fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getQuery() === 'per_page=1&cursor=current',
+    );
 });
