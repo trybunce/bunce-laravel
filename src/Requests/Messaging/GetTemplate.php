@@ -26,8 +26,6 @@ class GetTemplate extends Request
 
     public function createDtoFromResponse(Response $response): Template
     {
-        assert($response instanceof BunceApiResponse);
-
-        return Template::fromArray($response->dataObject());
+        return Template::fromArray(BunceApiResponse::from($response)->dataObject());
     }
 }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bunce\Laravel\Requests\Broadcasts;
 
 use Bunce\Laravel\DataTransferObjects\Broadcasts\GetBroadcastLogsData;
-use Bunce\Laravel\Exceptions\BunceException;
 use Bunce\Laravel\Resources\Broadcasts\BroadcastLog;
 use Bunce\Laravel\Resources\CursorPage;
 use Bunce\Laravel\Responses\BunceApiResponse;
@@ -29,11 +28,7 @@ class GetBroadcastLogs extends Request
      */
     public function createDtoFromResponse(Response $response): CursorPage
     {
-        if (! $response instanceof BunceApiResponse) {
-            throw new BunceException('The response was not sent through the Bunce connector.');
-        }
-
-        return CursorPage::fromResponse($response, BroadcastLog::fromArray(...));
+        return CursorPage::fromResponse(BunceApiResponse::from($response), BroadcastLog::fromArray(...));
     }
 
     /**

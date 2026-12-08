@@ -37,7 +37,7 @@ A strictly typed Laravel client for the Bunce REST API, built on Saloon 4.
 
 - A typed `Bunce` facade and `BunceConnector`, built on Saloon 4, with one request class per Bunce endpoint
 - Typed input objects (`*Data`) and typed response resources (`Customer`, `Segment`, `CursorPage`, `BulkResult` and more), checked by Larastan at level max
-- Typed exceptions for every error status, with the status code, the response body and the retry delay
+- Typed exceptions for the common error statuses (any other error response throws `BunceApiException`), with the status code, the response body and the retry delay
 - A `bunce` mail transport, so `Mail::send()` goes through Bunce
 - Three Artisan commands: `bunce:install`, `bunce:test` and `bunce:import-customers`
 - Customers, events, messaging, segments, attributes and broadcasts
@@ -197,18 +197,20 @@ The command sets the package up:
 2. It asks for your secret key with a hidden prompt, or reads it from `--key`. The key is required and must not contain control characters.
 3. It writes `BUNCE_SECRET_KEY` to the `.env` file of the application: it replaces the line when there is one, otherwise it appends the line, and it creates the file when it does not exist. A new file is only readable by its owner. The key is never printed.
 4. It asks whether to set `MAIL_MAILER=bunce`. Skip the question with `--mailer`.
-5. When Bunce is the mailer, it asks whether to send a test email and then runs `bunce:test`. Skip the question and the test with `--no-test`.
+5. When Bunce is the mailer, it asks whether to send a test email and then runs `bunce:test`. Send it without the question with `--test`, or skip the question and the test with `--no-test`.
 
-| Option      | Description                                      |
-| ----------- | ------------------------------------------------ |
-| `--key=`    | The Bunce secret key. Skips the prompt.          |
-| `--mailer`  | Sets `MAIL_MAILER=bunce` without asking.         |
-| `--no-test` | Does not offer or send a test email.             |
+| Option      | Description                                                    |
+| ----------- | -------------------------------------------------------------- |
+| `--key=`    | The Bunce secret key. Skips the prompt.                        |
+| `--mailer`  | Sets `MAIL_MAILER=bunce` without asking.                       |
+| `--test`    | Sends the test email without asking, also without interaction. |
+| `--no-test` | Does not offer or send a test email. Wins over `--test`.       |
 
-Without interaction (`--no-interaction`, for a deploy script or CI) the command asks nothing: it needs `--key` and fails with a message when it is missing, it only sets the mailer with `--mailer`, and it sends the test email to the from address when Bunce is the mailer. Add `--no-test` to send nothing:
+Without interaction (`--no-interaction`, for a deploy script or CI) the command asks nothing: it needs `--key` and fails with a message when it is missing, it only sets the mailer with `--mailer`, and it sends no test email unless you add `--test` (the test email then goes to the from address, and Bunce must be the mailer):
 
 ```bash
-php artisan bunce:install --key="$BUNCE_SECRET_KEY" --mailer --no-test --no-interaction
+php artisan bunce:install --key="$BUNCE_SECRET_KEY" --mailer --no-interaction
+php artisan bunce:install --key="$BUNCE_SECRET_KEY" --mailer --test --no-interaction
 ```
 
 A value with a space, a `#`, a quote, a backslash or a `$` is written in double quotes. When the `.env` file cannot be written, the command says so and exits with a failure, so you can add the variable yourself. When the test email fails, the key and mailer are saved, and the command exits with a failure.
@@ -220,7 +222,7 @@ php artisan bunce:test
 php artisan bunce:test --to=ada@example.com
 ```
 
-The command sends a test email through the `bunce` mailer. It fails with a message unless `MAIL_MAILER` is `bunce` (`mail.default`) and `MAIL_FROM_ADDRESS` (`mail.from.address`) is set.
+The command sends a test email through the `bunce` mailer, so Bunce does not have to be the default mailer (`MAIL_MAILER`). It fails with a message unless the `bunce` mailer is configured (`mail.mailers.bunce`, which the package adds when it is missing) and `MAIL_FROM_ADDRESS` (`mail.from.address`) is set.
 
 The recipient is the `--to` address. Without `--to`, an interactive run asks for it (the from address is the default), and a run without interaction uses the from address. The address must be a valid email address.
 
@@ -268,6 +270,28 @@ use Bunce\Laravel\BunceConnector;
 class SyncCustomers
 {
     public function __construct(private readonly BunceConnector $bunce) {}
+}
+```
+
+Do not keep the connector in the constructor of a queued job. The job is serialized when it is queued, and a connector that has sent a request holds closures, which cannot be serialized. Resolve the connector in `handle()`, or use the facade:
+
+```php
+use Bunce\Laravel\BunceConnector;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+
+class SyncCustomer implements ShouldQueue
+{
+    use Dispatchable;
+    use Queueable;
+
+    public function __construct(private readonly int $userId) {}
+
+    public function handle(BunceConnector $bunce): void
+    {
+        // $bunce->createCustomer(...)
+    }
 }
 ```
 
@@ -845,7 +869,7 @@ $attribute = Bunce::createAttribute(new CreateAttributeData(
     dataType: AttributeDataType::TIMESTAMP,
 ));
 
-$attribute->id;       // ?string
+$attribute->id;       // string
 $attribute->name;     // ?string
 $attribute->dataType; // AttributeDataType|string|null
 ```

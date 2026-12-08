@@ -30,9 +30,7 @@ class GetMessages extends Request
      */
     public function createDtoFromResponse(Response $response): CursorPage
     {
-        assert($response instanceof BunceApiResponse);
-
-        return CursorPage::fromResponse($response, Message::fromArray(...));
+        return CursorPage::fromResponse(BunceApiResponse::from($response), Message::fromArray(...));
     }
 
     /**

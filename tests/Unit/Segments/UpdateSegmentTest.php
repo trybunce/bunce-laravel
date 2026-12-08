@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
+use Bunce\Laravel\DataTransferObjects\Segments\UpdateSegmentData;
 use Bunce\Laravel\Enums\SegmentType;
 use Bunce\Laravel\Exceptions\BunceException;
 use Bunce\Laravel\Requests\Segments\UpdateSegment;
@@ -19,10 +20,10 @@ it('patches /segments/{id} with the changed fields', function (): void {
 
     $connector = new BunceConnector;
     $connector->withMockClient($mockClient);
-    $connector->send(new UpdateSegment('9da67caa-b803-4691-a2b6-bdcd58008aaf', [
-        'name' => 'New Segment Name',
-        'description' => 'Updated Segment Description',
-    ]));
+    $connector->send(new UpdateSegment('9da67caa-b803-4691-a2b6-bdcd58008aaf', new UpdateSegmentData(
+        name: 'New Segment Name',
+        description: 'Updated Segment Description',
+    )));
 
     $mockClient->assertSent(function (Request $request, Response $response): bool {
         return $request instanceof UpdateSegment
@@ -37,7 +38,7 @@ it('encodes the segment ID in the path', function (): void {
 
     $connector = new BunceConnector;
     $connector->withMockClient($mockClient);
-    $connector->send(new UpdateSegment('a b@c', ['name' => 'VIPs']));
+    $connector->send(new UpdateSegment('a b@c', new UpdateSegmentData(name: 'VIPs')));
 
     $mockClient->assertSent(function (Request $request, Response $response): bool {
         return $response->getPsrRequest()->getUri()->getPath() === '/v1/segments/a%20b%40c';
@@ -60,7 +61,7 @@ it('maps the response to a Segment', function (): void {
         ],
     ])]));
 
-    $request = new UpdateSegment('9da67caa-b803-4691-a2b6-bdcd58008aaf', ['name' => 'New Segment Name']);
+    $request = new UpdateSegment('9da67caa-b803-4691-a2b6-bdcd58008aaf', new UpdateSegmentData(name: 'New Segment Name'));
     $segment = $request->createDtoFromResponse($connector->send($request));
 
     expect($segment)->toBeInstanceOf(Segment::class)
@@ -71,7 +72,7 @@ it('maps the response to a Segment', function (): void {
 });
 
 it('refuses a response that did not come from the Bunce connector', function (): void {
-    (new UpdateSegment('seg_1', ['name' => 'VIPs']))->createDtoFromResponse(
+    (new UpdateSegment('seg_1', new UpdateSegmentData(name: 'VIPs')))->createDtoFromResponse(
         PlainConnector::respond(['success' => true, 'data' => ['id' => 'seg_1', 'name' => 'VIPs']], 200),
     );
-})->throws(BunceException::class, 'The response was not sent by the Bunce connector.');
+})->throws(BunceException::class, 'The response was not sent through the BunceConnector.');

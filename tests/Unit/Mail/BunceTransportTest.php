@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Mail\BunceTransport;
 use Bunce\Laravel\Requests\Messaging\SendEmail;
-use GuzzleHttp\Exception\TransferException;
+use Bunce\Laravel\Tests\Fixtures\EscapedTransferException;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Http\Request;
@@ -91,7 +91,7 @@ it('wraps a Bunce API error in a TransportException without chaining it', functi
 
 it('wraps a network failure in a TransportException', function (): void {
     MockClient::global([
-        SendEmail::class => MockResponse::make()->throw(new TransferException('cURL error 6: Could not resolve host', 6)),
+        SendEmail::class => MockResponse::make()->throw(new EscapedTransferException('cURL error 6: Could not resolve host', 6)),
     ]);
 
     $email = (new Email)->from('hello@example.test')->to('ada@example.test')->subject('Welcome')->html('<p>Hi</p>');
@@ -107,6 +107,24 @@ it('wraps a network failure in a TransportException', function (): void {
     expect($exception)->toBeInstanceOf(TransportException::class)
         ->and($exception?->getMessage())->toBe('The Bunce API request failed before a complete response was received.')
         ->and($exception?->getPrevious())->toBeNull();
+});
+
+it('wraps a body that cannot be encoded as json in a TransportException', function (): void {
+    $mockClient = MockClient::global([SendEmail::class => MockResponse::make(['success' => true, 'data' => true])]);
+
+    $email = (new Email)->from('hello@example.test')->to('ada@example.test')->subject('Welcome')->html("<p>\xB1</p>");
+
+    $exception = null;
+
+    try {
+        (new BunceTransport(new BunceConnector))->send($email);
+    } catch (TransportException $caught) {
+        $exception = $caught;
+    }
+
+    expect($exception?->getMessage())->toBe('The request body could not be encoded as JSON: Malformed UTF-8 characters, possibly incorrectly encoded')
+        ->and($exception?->getPrevious())->toBeNull();
+    $mockClient->assertNothingSent();
 });
 
 it('wraps a missing secret key in a TransportException', function (): void {

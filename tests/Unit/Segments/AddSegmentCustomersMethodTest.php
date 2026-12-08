@@ -59,6 +59,21 @@ it('sends the customers as a list when the collection has gaps in its keys', fun
     });
 });
 
+it('sends the customers as a list when the collection has string keys', function (): void {
+    MockClient::global([
+        AddSegmentCustomers::class => MockResponse::make(['success' => true, 'data' => null]),
+    ]);
+
+    /** @var Collection<string, CustomerData> $customers */
+    $customers = collect(['ada' => new CustomerData(customerId: 'cus_ada')]);
+
+    Bunce::addSegmentCustomers('seg_1', $customers);
+
+    MockClient::getGlobal()?->assertSent(function (Request $request, Response $response): bool {
+        return (string) $response->getPsrRequest()->getBody() === '{"customers":[{"customer_id":"cus_ada"}]}';
+    });
+});
+
 it('throws a validation exception when the API rejects the customers', function (): void {
     MockClient::global([
         AddSegmentCustomers::class => MockResponse::make([

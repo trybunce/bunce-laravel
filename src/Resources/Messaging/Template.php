@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bunce\Laravel\Resources\Messaging;
 
 use Bunce\Laravel\Enums\TemplateChannel;
+use Bunce\Laravel\Exceptions\BunceException;
 
 /**
  * A message template.
@@ -21,17 +22,25 @@ class Template
     ) {}
 
     /**
-     * Values that are missing or have the wrong type read as null (the id reads as an empty string).
+     * Other values that are missing or have the wrong type read as null.
      * A channel that is not a TemplateChannel case stays a string.
      *
      * @param  array{id?: mixed, subject?: mixed, message?: mixed, channel?: mixed, created_at?: mixed, updated_at?: mixed}  $data
+     *
+     * @throws BunceException when the data has no id
      */
     public static function fromArray(array $data): self
     {
+        $id = $data['id'] ?? null;
+
+        if (! is_string($id)) {
+            throw new BunceException('The Bunce API template has no id.');
+        }
+
         $channel = $data['channel'] ?? null;
 
         return new self(
-            is_string($data['id'] ?? null) ? $data['id'] : '',
+            $id,
             is_string($data['subject'] ?? null) ? $data['subject'] : null,
             is_string($data['message'] ?? null) ? $data['message'] : null,
             is_string($channel) ? (TemplateChannel::tryFrom($channel) ?? $channel) : null,

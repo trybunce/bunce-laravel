@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Requests\Segments;
 
-use Bunce\Laravel\Exceptions\BunceException;
+use Bunce\Laravel\DataTransferObjects\Segments\UpdateSegmentData;
 use Bunce\Laravel\Resources\Segments\Segment;
 use Bunce\Laravel\Responses\BunceApiResponse;
 use Bunce\Laravel\Support\PathSegment;
@@ -23,12 +23,9 @@ class UpdateSegment extends Request implements HasBody
 
     protected Method $method = Method::PATCH;
 
-    /**
-     * @param  array<string, mixed>  $segment  the body, as built by UpdateSegmentData::toArray()
-     */
     public function __construct(
         private readonly string $segmentId,
-        private readonly array $segment,
+        private readonly UpdateSegmentData $data,
     ) {}
 
     public function resolveEndpoint(): string
@@ -38,11 +35,7 @@ class UpdateSegment extends Request implements HasBody
 
     public function createDtoFromResponse(Response $response): Segment
     {
-        if (! $response instanceof BunceApiResponse) {
-            throw new BunceException('The response was not sent by the Bunce connector.');
-        }
-
-        return Segment::fromArray($response->dataObject());
+        return Segment::fromArray(BunceApiResponse::from($response)->dataObject());
     }
 
     /**
@@ -50,6 +43,6 @@ class UpdateSegment extends Request implements HasBody
      */
     protected function defaultBody(): array
     {
-        return $this->segment;
+        return $this->data->toArray();
     }
 }

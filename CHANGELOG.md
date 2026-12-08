@@ -13,7 +13,7 @@ First release of the Laravel SDK for the Bunce v1 API.
 - A typed `Bunce` facade and `BunceConnector`, built on Saloon 4, with one request class per Bunce endpoint and a `bunce` config file.
 - Modules for customers, events, messaging, segments, attributes and broadcasts. Every call has a typed input object (`*Data`) and returns a typed resource, a `CursorPage`, a `BulkResult` or a `bool`.
 - Enums for the allowed values, such as `DeviceType`, `TemplateChannel`, `SegmentType` and `AttributeDataType`.
-- Typed exceptions that extend `BunceException`: `BunceBadRequestException`, `BunceAuthenticationException`, `BunceNotFoundException`, `BunceValidationException`, `BunceRateLimitException` (with `getRetryAfter()`) and `BunceServerException`, plus `MissingSecretKeyException`, `BunceConfigurationException` and `InvalidPathSegmentException`.
+- Typed exceptions that extend `BunceException`: `BunceApiException` for any error response, with `BunceBadRequestException`, `BunceAuthenticationException`, `BunceNotFoundException`, `BunceValidationException`, `BunceRateLimitException` (with `getRetryAfter()`) and `BunceServerException` for the common statuses, `BunceTransportException` for a request that fails before a complete response arrives, plus `MissingSecretKeyException`, `BunceConfigurationException` and `InvalidPathSegmentException`.
 - A `bunce` mail transport, so `Mail::send()` goes through Bunce.
 - Three Artisan commands: `bunce:install`, `bunce:test` and `bunce:import-customers`.
 - Support for PHP 8.2 and 8.3 with Laravel 10, 11, 12 and 13.

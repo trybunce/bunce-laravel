@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Bunce\Laravel\Enums\TemplateChannel;
+use Bunce\Laravel\Exceptions\BunceException;
 use Bunce\Laravel\Resources\Messaging\Template;
 
 it('builds a template from the API shape', function (): void {
@@ -39,9 +40,12 @@ it('reads missing optional keys as null', function (): void {
 });
 
 it('reads values of the wrong type as null', function (): void {
-    $template = Template::fromArray(['id' => 7, 'subject' => ['x'], 'channel' => 4]);
+    $template = Template::fromArray(['id' => 't1', 'subject' => ['x'], 'channel' => 4]);
 
-    expect($template->id)->toBe('')
-        ->and($template->subject)->toBeNull()
+    expect($template->subject)->toBeNull()
         ->and($template->channel)->toBeNull();
 });
+
+it('rejects a template without an id', function (mixed $id): void {
+    Template::fromArray(['id' => $id, 'subject' => 'Welcome']);
+})->with(['a missing id' => [null], 'an id that is not a string' => [7]])->throws(BunceException::class, 'The Bunce API template has no id.');

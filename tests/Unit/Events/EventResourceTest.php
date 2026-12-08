@@ -47,6 +47,10 @@ it('tolerates the optional keys being missing', function (): void {
         ->and($event->updatedAt)->toBeNull();
 });
 
+it('rejects an event without an id', function (mixed $id): void {
+    Event::fromArray(['id' => $id, 'name' => 'Signed up', 'description' => 'A user signed up']);
+})->with(['a missing id' => [null], 'an id that is not a string' => [12]])->throws(BunceException::class, 'The Bunce API event has no id.');
+
 it('maps the CreateEvent response to an Event', function (): void {
     $connector = new BunceConnector;
     $connector->withMockClient(new MockClient([
@@ -76,4 +80,4 @@ it('refuses a response that did not come through the Bunce connector', function 
     $response = PlainConnector::respond(['success' => true, 'data' => ['id' => 'e-1']], 200);
 
     (new CreateEvent(new CreateEventData('Signed up', 'A user signed up', [])))->createDtoFromResponse($response);
-})->throws(BunceException::class, 'The response was not sent through the Bunce connector.');
+})->throws(BunceException::class, 'The response was not sent through the BunceConnector.');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Concerns;
 
+use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Attributes\CreateAttributeData;
 use Bunce\Laravel\DataTransferObjects\Attributes\CustomerAttributeValueData;
 use Bunce\Laravel\DataTransferObjects\Attributes\UpdateAttributeData;
@@ -15,14 +16,12 @@ use Bunce\Laravel\Requests\Attributes\UpdateAttribute;
 use Bunce\Laravel\Resources\Attributes\Attribute;
 use Bunce\Laravel\Resources\BulkResult;
 use Bunce\Laravel\Resources\CursorPage;
-use Bunce\Laravel\Responses\BunceApiResponse;
 use Illuminate\Support\Collection;
-use Saloon\Http\Connector;
 
 /**
  * Connector methods for the attributes module: manage customer attributes.
  *
- * @phpstan-require-extends Connector
+ * @phpstan-require-extends BunceConnector
  */
 trait ManagesAttributes
 {
@@ -63,16 +62,14 @@ trait ManagesAttributes
      */
     public function deleteAttribute(string $attributeId): bool
     {
-        $response = $this->send(new DeleteAttribute($attributeId));
-
-        return $response instanceof BunceApiResponse && $response->success();
+        return $this->sendForSuccess(new DeleteAttribute($attributeId));
     }
 
     /**
      * Sets attribute values for customers in one request. A row the API rejects comes back in the errors of the
      * result, so check `hasErrors()` after the call.
      *
-     * @param  Collection<int, CustomerAttributeValueData>  $values
+     * @param  Collection<array-key, CustomerAttributeValueData>  $values
      */
     public function setCustomerAttributeValues(Collection $values): BulkResult
     {

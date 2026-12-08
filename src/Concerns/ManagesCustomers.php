@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Concerns;
 
+use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\BulkUpdateCustomerData;
 use Bunce\Laravel\DataTransferObjects\Customers\CreateCustomerData;
 use Bunce\Laravel\DataTransferObjects\Customers\DeviceData;
@@ -22,11 +23,12 @@ use Bunce\Laravel\Requests\Customers\UpdateCustomerDevice;
 use Bunce\Laravel\Resources\CursorPage;
 use Bunce\Laravel\Resources\Customers\Customer;
 use Bunce\Laravel\Resources\Customers\Device;
-use Bunce\Laravel\Responses\BunceApiResponse;
 use Illuminate\Support\Collection;
 
 /**
  * Connector methods for the customers module: create, read, update and delete customers, and manage their devices.
+ *
+ * @phpstan-require-extends BunceConnector
  */
 trait ManagesCustomers
 {
@@ -80,9 +82,7 @@ trait ManagesCustomers
      */
     public function updateCustomer(string $customerId, UpdateCustomerData $data): bool
     {
-        $response = $this->send(new UpdateCustomer($customerId, $data));
-
-        return $response instanceof BunceApiResponse && $response->success();
+        return $this->sendForSuccess(new UpdateCustomer($customerId, $data));
     }
 
     /**

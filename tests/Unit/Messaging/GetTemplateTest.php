@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Enums\TemplateChannel;
+use Bunce\Laravel\Exceptions\BunceException;
 use Bunce\Laravel\Exceptions\BunceNotFoundException;
 use Bunce\Laravel\Exceptions\InvalidPathSegmentException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Messaging\GetTemplate;
 use Bunce\Laravel\Resources\Messaging\Template;
+use Bunce\Laravel\Tests\Support\PlainConnector;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Http\Request;
@@ -123,3 +125,7 @@ it('encodes a template ID that is safe but has special characters', function ():
         fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getPath() === '/v1/messaging/transactional/templates/a%20b%40c',
     );
 });
+
+it('refuses a response that was not sent through the BunceConnector', function (): void {
+    (new GetTemplate('t1'))->createDtoFromResponse(PlainConnector::respond(['success' => true, 'data' => ['id' => 't1']], 200));
+})->throws(BunceException::class, 'The response was not sent through the BunceConnector.');

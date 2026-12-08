@@ -6,6 +6,7 @@ use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Exceptions\BunceException;
 use Bunce\Laravel\Responses\BunceApiResponse;
 use Bunce\Laravel\Tests\Support\PingRequest;
+use Bunce\Laravel\Tests\Support\PlainConnector;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 
@@ -148,3 +149,13 @@ it('reads an empty meta when the envelope has no meta object', function (string 
     'html body' => '<html>Maintenance</html>',
     'json string body' => '"ok"',
 ]);
+
+it('narrows a response sent through the BunceConnector', function (): void {
+    $response = bunceResponse(MockResponse::make(['success' => true]));
+
+    expect(BunceApiResponse::from($response))->toBe($response);
+});
+
+it('refuses a response that was not sent through the BunceConnector', function (): void {
+    BunceApiResponse::from(PlainConnector::respond(['success' => true], 200));
+})->throws(BunceException::class, 'The response was not sent through the BunceConnector.');

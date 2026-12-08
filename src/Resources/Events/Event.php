@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Resources\Events;
 
+use Bunce\Laravel\Exceptions\BunceException;
+
 class Event
 {
     /**
@@ -21,9 +23,17 @@ class Event
 
     /**
      * @param  array<string, mixed>  $data  array{id?: string, company_id?: string, name?: string, description?: string, parameters?: list<array<string, mixed>>, created_at?: ?string, updated_at?: ?string, ...}
+     *
+     * @throws BunceException when the data has no id
      */
     public static function fromArray(array $data): self
     {
+        $id = $data['id'] ?? null;
+
+        if (! is_string($id)) {
+            throw new BunceException('The Bunce API event has no id.');
+        }
+
         $parameters = [];
 
         foreach (is_array($data['parameters'] ?? null) ? $data['parameters'] : [] as $parameter) {
@@ -41,7 +51,7 @@ class Event
         }
 
         return new self(
-            is_string($data['id'] ?? null) ? $data['id'] : '',
+            $id,
             is_string($data['company_id'] ?? null) ? $data['company_id'] : null,
             is_string($data['name'] ?? null) ? $data['name'] : '',
             is_string($data['description'] ?? null) ? $data['description'] : '',

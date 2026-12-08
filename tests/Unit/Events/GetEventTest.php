@@ -80,4 +80,4 @@ it('maps the GetEvent response to an Event', function (): void {
 
 it('refuses a GetEvent response that did not come through the Bunce connector', function (): void {
     (new GetEvent('e-1'))->createDtoFromResponse(PlainConnector::respond(['success' => true, 'data' => []], 200));
-})->throws(BunceException::class, 'The response was not sent through the Bunce connector.');
+})->throws(BunceException::class, 'The response was not sent through the BunceConnector.');

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Requests\Segments;
 
-use Bunce\Laravel\Exceptions\BunceException;
 use Bunce\Laravel\Resources\Segments\Segment;
 use Bunce\Laravel\Responses\BunceApiResponse;
 use Saloon\Enums\Method;
@@ -35,11 +34,7 @@ class GetSegments extends Request
      */
     public function createDtoFromResponse(Response $response): array
     {
-        if (! $response instanceof BunceApiResponse) {
-            throw new BunceException('The response was not sent by the Bunce connector.');
-        }
-
-        return array_map(Segment::fromArray(...), $response->dataList());
+        return array_map(Segment::fromArray(...), BunceApiResponse::from($response)->dataList());
     }
 
     /**

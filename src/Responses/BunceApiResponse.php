@@ -19,6 +19,20 @@ class BunceApiResponse extends Response
      */
     private ?array $envelope = null;
 
+    /**
+     * Narrows a response to the Bunce envelope. Every response the BunceConnector sends is a BunceApiResponse.
+     *
+     * @throws BunceException when the response was sent through another connector
+     */
+    public static function from(Response $response): self
+    {
+        if (! $response instanceof self) {
+            throw new BunceException('The response was not sent through the BunceConnector.');
+        }
+
+        return $response;
+    }
+
     public function success(): bool
     {
         return ($this->envelope()['success'] ?? null) === true;

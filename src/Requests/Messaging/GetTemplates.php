@@ -30,9 +30,7 @@ class GetTemplates extends Request
      */
     public function createDtoFromResponse(Response $response): CursorPage
     {
-        assert($response instanceof BunceApiResponse);
-
-        return CursorPage::fromResponse($response, Template::fromArray(...));
+        return CursorPage::fromResponse(BunceApiResponse::from($response), Template::fromArray(...));
     }
 
     /**

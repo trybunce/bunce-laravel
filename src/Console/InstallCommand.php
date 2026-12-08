@@ -14,7 +14,7 @@ use function Laravel\Prompts\password;
 
 class InstallCommand extends Command
 {
-    protected $signature = 'bunce:install {--key= : The Bunce secret key} {--mailer : Set MAIL_MAILER=bunce} {--no-test : Do not send a test email}';
+    protected $signature = 'bunce:install {--key= : The Bunce secret key} {--mailer : Set MAIL_MAILER=bunce} {--test : Send a test email without asking} {--no-test : Do not send a test email}';
 
     protected $description = 'Install the Bunce package: publish the config and set the secret key';
 
@@ -142,13 +142,21 @@ class InstallCommand extends Command
         return $exitCode;
     }
 
+    /**
+     * Only when Bunce is the mailer. --no-test wins over --test; without either, the question is asked, and without
+     * interaction no test email is sent.
+     */
     private function shouldSendTestEmail(): bool
     {
         if ($this->option('no-test') === true || config('mail.default') !== 'bunce') {
             return false;
         }
 
-        return $this->confirmed('Do you want to send a test email now?', true);
+        if ($this->option('test') === true) {
+            return true;
+        }
+
+        return $this->input->isInteractive() && confirm(label: 'Do you want to send a test email now?', default: true);
     }
 
     private function writeMailer(): bool

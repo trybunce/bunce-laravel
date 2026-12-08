@@ -26,3 +26,8 @@ it('reads a missing or non-string field as null', function (): void {
         ->and($device->token)->toBe('token-1')
         ->and($device->createdAt)->toBeNull();
 });
+
+it('reads device_token when token is missing', function (): void {
+    expect(Device::fromArray(['device_type' => 'android', 'device_token' => 'token-2'])->token)->toBe('token-2')
+        ->and(Device::fromArray(['token' => 'token-1', 'device_token' => 'token-2'])->token)->toBe('token-1');
+});

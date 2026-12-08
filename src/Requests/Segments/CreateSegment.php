@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Requests\Segments;
 
-use Bunce\Laravel\Exceptions\BunceException;
+use Bunce\Laravel\DataTransferObjects\Segments\CreateSegmentData;
 use Bunce\Laravel\Resources\Segments\Segment;
 use Bunce\Laravel\Responses\BunceApiResponse;
 use Saloon\Contracts\Body\HasBody;
@@ -22,11 +22,8 @@ class CreateSegment extends Request implements HasBody
 
     protected Method $method = Method::POST;
 
-    /**
-     * @param  array<string, mixed>  $segment  the body, as built by CreateSegmentData::toArray()
-     */
     public function __construct(
-        private readonly array $segment,
+        private readonly CreateSegmentData $data,
     ) {}
 
     public function resolveEndpoint(): string
@@ -36,11 +33,7 @@ class CreateSegment extends Request implements HasBody
 
     public function createDtoFromResponse(Response $response): Segment
     {
-        if (! $response instanceof BunceApiResponse) {
-            throw new BunceException('The response was not sent by the Bunce connector.');
-        }
-
-        return Segment::fromArray($response->dataObject());
+        return Segment::fromArray(BunceApiResponse::from($response)->dataObject());
     }
 
     /**
@@ -48,6 +41,6 @@ class CreateSegment extends Request implements HasBody
      */
     protected function defaultBody(): array
     {
-        return $this->segment;
+        return $this->data->toArray();
     }
 }

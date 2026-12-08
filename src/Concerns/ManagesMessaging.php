@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Concerns;
 
+use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Messaging\CreateTemplateData;
 use Bunce\Laravel\DataTransferObjects\Messaging\SendEmailData;
 use Bunce\Laravel\DataTransferObjects\Messaging\SendPushNotificationData;
@@ -21,13 +22,17 @@ use Bunce\Laravel\Requests\Messaging\SendWhatsapp;
 use Bunce\Laravel\Resources\CursorPage;
 use Bunce\Laravel\Resources\Messaging\Message;
 use Bunce\Laravel\Resources\Messaging\Template;
-use Bunce\Laravel\Responses\BunceApiResponse;
 
 /**
  * Connector methods for the messaging module: send transactional messages and manage templates.
+ *
+ * @phpstan-require-extends BunceConnector
  */
 trait ManagesMessaging
 {
+    /**
+     * Creates a transactional message template.
+     */
     public function createTemplate(CreateTemplateData $data): Template
     {
         $request = new CreateTemplate($data);
@@ -36,6 +41,8 @@ trait ManagesMessaging
     }
 
     /**
+     * Lists transactional message templates, one cursor page at a time.
+     *
      * @return CursorPage<Template>
      */
     public function getTemplates(?int $perPage = null, ?string $cursor = null): CursorPage
@@ -45,6 +52,9 @@ trait ManagesMessaging
         return $request->createDtoFromResponse($this->send($request));
     }
 
+    /**
+     * Gets one transactional message template by its ID.
+     */
     public function getTemplate(string $templateId): Template
     {
         $request = new GetTemplate($templateId);
@@ -57,9 +67,7 @@ trait ManagesMessaging
      */
     public function sendEmail(SendEmailData $data): bool
     {
-        $response = $this->send(new SendEmail($data));
-
-        return $response instanceof BunceApiResponse && $response->success();
+        return $this->sendForSuccess(new SendEmail($data));
     }
 
     /**
@@ -67,9 +75,7 @@ trait ManagesMessaging
      */
     public function sendSms(SendSmsData $data): bool
     {
-        $response = $this->send(new SendSms($data));
-
-        return $response instanceof BunceApiResponse && $response->success();
+        return $this->sendForSuccess(new SendSms($data));
     }
 
     /**
@@ -77,9 +83,7 @@ trait ManagesMessaging
      */
     public function sendPushNotification(SendPushNotificationData $data): bool
     {
-        $response = $this->send(new SendPushNotification($data));
-
-        return $response instanceof BunceApiResponse && $response->success();
+        return $this->sendForSuccess(new SendPushNotification($data));
     }
 
     /**
@@ -87,12 +91,12 @@ trait ManagesMessaging
      */
     public function sendWhatsapp(SendWhatsappData $data): bool
     {
-        $response = $this->send(new SendWhatsapp($data));
-
-        return $response instanceof BunceApiResponse && $response->success();
+        return $this->sendForSuccess(new SendWhatsapp($data));
     }
 
     /**
+     * Lists sent transactional messages with their delivery counts, one cursor page at a time.
+     *
      * @return CursorPage<Message>
      */
     public function getMessages(?int $perPage = null, ?string $cursor = null): CursorPage
@@ -102,6 +106,9 @@ trait ManagesMessaging
         return $request->createDtoFromResponse($this->send($request));
     }
 
+    /**
+     * Gets one sent transactional message, with its delivery counts, by its ID.
+     */
     public function getMessage(string $messageId): Message
     {
         $request = new GetMessage($messageId);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Concerns;
 
+use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\CustomerData;
 use Bunce\Laravel\DataTransferObjects\Segments\CreateSegmentData;
 use Bunce\Laravel\DataTransferObjects\Segments\UpdateSegmentData;
@@ -15,11 +16,12 @@ use Bunce\Laravel\Requests\Segments\GetSegments;
 use Bunce\Laravel\Requests\Segments\RemoveSegmentCustomers;
 use Bunce\Laravel\Requests\Segments\UpdateSegment;
 use Bunce\Laravel\Resources\Segments\Segment;
-use Bunce\Laravel\Responses\BunceApiResponse;
 use Illuminate\Support\Collection;
 
 /**
  * Connector methods for the segments module: list segments and manage their members.
+ *
+ * @phpstan-require-extends BunceConnector
  */
 trait ManagesSegments
 {
@@ -28,7 +30,7 @@ trait ManagesSegments
      */
     public function createSegment(CreateSegmentData $data): Segment
     {
-        $request = new CreateSegment($data->toArray());
+        $request = new CreateSegment($data);
 
         return $request->createDtoFromResponse($this->send($request));
     }
@@ -60,7 +62,7 @@ trait ManagesSegments
      */
     public function updateSegment(string $segmentId, UpdateSegmentData $data): Segment
     {
-        $request = new UpdateSegment($segmentId, $data->toArray());
+        $request = new UpdateSegment($segmentId, $data);
 
         return $request->createDtoFromResponse($this->send($request));
     }
@@ -68,16 +70,14 @@ trait ManagesSegments
     /**
      * Adds customers to a segment. A customer that does not exist yet is created, and one that exists is updated.
      *
-     * @param  Collection<int, CustomerData>  $customers
+     * @param  Collection<array-key, CustomerData>  $customers
      */
     public function addSegmentCustomers(string $segmentId, Collection $customers): bool
     {
-        $response = $this->send(new AddSegmentCustomers(
+        return $this->sendForSuccess(new AddSegmentCustomers(
             $segmentId,
             array_values($customers->map(fn (CustomerData $customer): array => $customer->toArray())->all()),
         ));
-
-        return $response instanceof BunceApiResponse && $response->success();
     }
 
     /**
@@ -85,9 +85,7 @@ trait ManagesSegments
      */
     public function addAllSegmentCustomers(string $segmentId): bool
     {
-        $response = $this->send(new AddAllSegmentCustomers($segmentId));
-
-        return $response instanceof BunceApiResponse && $response->success();
+        return $this->sendForSuccess(new AddAllSegmentCustomers($segmentId));
     }
 
     /**
@@ -97,8 +95,6 @@ trait ManagesSegments
      */
     public function removeSegmentCustomers(string $segmentId, array $customers): bool
     {
-        $response = $this->send(new RemoveSegmentCustomers($segmentId, $customers));
-
-        return $response instanceof BunceApiResponse && $response->success();
+        return $this->sendForSuccess(new RemoveSegmentCustomers($segmentId, $customers));
     }
 }
