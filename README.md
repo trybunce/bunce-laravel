@@ -1107,6 +1107,7 @@ foreach ($page as $log) {
 ## Things to know
 
 - **One unique customer identifier per company.** A company identifies its customers by one field, either `email` or `customer_id`, and sets it on the Settings page in Bunce. Bunce allows only one unique identifier at a time, so use the same field for every customer.
+- **Customer objects create or update the customer.** When you pass a `CustomerData` in the recipients of a broadcast (`sendBroadcastEmail()`, `sendBroadcastSms()`, `sendBroadcastPushNotification()`, `sendBroadcastWhatsapp()`) or to `addSegmentCustomers()`, Bunce creates the customer, or updates it when a customer with the same `email` or `customerId` exists. The API documents this for those calls only.
 
 ## Contributing
 
