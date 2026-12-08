@@ -797,6 +797,29 @@ Create and manage broadcasts.
 
 <!-- module:broadcasts -->
 
+#### sendBroadcastEmail()
+
+Sends an email broadcast and returns `true` when the API reports success. Send to every customer with `allCustomers`, or pass `recipients`. Set the schedule type to `ScheduleType::SEND_LATER` and give a `scheduleDate` (with a `timezone`, UTC by default) to send later.
+
+```php
+use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastData;
+use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastEmailData;
+use Bunce\Laravel\Enums\ScheduleType;
+use Bunce\Laravel\Facades\Bunce;
+
+$sent = Bunce::sendBroadcastEmail(new BroadcastEmailData(
+    broadcast: new BroadcastData(
+        subject: 'Spring sale',
+        message: '<p>Everything is 20% off.</p>',
+        scheduleType: ScheduleType::SEND_NOW,
+        allCustomers: true,
+    ),
+    senderEmail: 'news@example.com',
+    senderName: 'Bunce News',
+    messageType: 'notification',
+));
+```
+
 ## Things to know
 
 ## Contributing
