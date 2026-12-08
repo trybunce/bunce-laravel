@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Requests\Broadcasts;
 
-use Bunce\Laravel\Exceptions\BunceException;
 use Bunce\Laravel\Resources\Broadcasts\Broadcast;
 use Bunce\Laravel\Responses\BunceApiResponse;
 use Bunce\Laravel\Support\PathSegment;
@@ -25,10 +24,6 @@ class GetBroadcast extends Request
 
     public function createDtoFromResponse(Response $response): Broadcast
     {
-        if (! $response instanceof BunceApiResponse) {
-            throw new BunceException('The response was not sent through the Bunce connector.');
-        }
-
-        return Broadcast::fromArray($response->dataObject());
+        return Broadcast::fromArray(BunceApiResponse::from($response)->dataObject());
     }
 }
