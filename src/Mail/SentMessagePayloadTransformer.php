@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bunce\Laravel\Mail;
 
 use Bunce\Laravel\DataTransferObjects\Messaging\SendEmailData;
-use InvalidArgumentException;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mime\Message;
 use Symfony\Component\Mime\MessageConverter;
@@ -66,22 +65,22 @@ class SentMessagePayloadTransformer
         $html = $this->body($email->getHtmlBody());
         $text = $this->body($email->getTextBody());
 
+        if ($html === null && $text === null) {
+            throw new MailTransportException('The Bunce mailer needs an html or a text body.');
+        }
+
         $payloads = [];
 
         foreach ($email->getTo() as $recipient) {
-            try {
-                $payloads[] = new SendEmailData(
-                    senderEmail: $from->getAddress(),
-                    senderName: $from->getName() !== '' ? $from->getName() : $from->getAddress(),
-                    email: $recipient->getAddress(),
-                    messageType: $messageType,
-                    subject: $subject,
-                    text: $text,
-                    html: $html,
-                );
-            } catch (InvalidArgumentException) {
-                throw new MailTransportException('The Bunce mailer needs an html or a text body.');
-            }
+            $payloads[] = new SendEmailData(
+                senderEmail: $from->getAddress(),
+                senderName: $from->getName() !== '' ? $from->getName() : $from->getAddress(),
+                email: $recipient->getAddress(),
+                messageType: $messageType,
+                subject: $subject,
+                text: $text,
+                html: $html,
+            );
         }
 
         return $payloads;
