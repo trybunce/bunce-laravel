@@ -5,26 +5,18 @@ declare(strict_types=1);
 use Bunce\Laravel\BunceLaravelServiceProvider;
 use Illuminate\Support\ServiceProvider;
 
-it('merges the bunce config', function (): void {
-    app()->register(BunceLaravelServiceProvider::class);
+it('is registered by the test case', function (): void {
+    expect(app()->getProvider(BunceLaravelServiceProvider::class))->toBeInstanceOf(BunceLaravelServiceProvider::class);
+});
 
+it('merges the bunce config without overriding what the application set', function (): void {
     expect(config('bunce.base_url'))->toBe('https://api.bunce.so/v1')
         ->and(config('bunce.timeout'))->toBe(30)
         ->and(config('bunce.connect_timeout'))->toBe(10)
         ->and(config('bunce.secret_key'))->toBe('sk_test_secret');
 });
 
-it('keeps the values the application already set', function (): void {
-    config()->set('bunce.timeout', 5);
-
-    app()->register(BunceLaravelServiceProvider::class);
-
-    expect(config('bunce.timeout'))->toBe(5);
-});
-
 it('publishes the config with the bunce-config tag', function (): void {
-    app()->register(BunceLaravelServiceProvider::class);
-
     $paths = ServiceProvider::pathsToPublish(BunceLaravelServiceProvider::class, 'bunce-config');
 
     expect($paths)->toHaveCount(1)
