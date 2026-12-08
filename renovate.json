@@ -1,0 +1,5 @@
+{
+  "extends": ["config:recommended"],
+  "enabledManagers": ["composer", "github-actions"],
+  "rangeStrategy": "widen"
+}
