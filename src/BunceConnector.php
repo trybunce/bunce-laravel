@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bunce\Laravel;
 
 use Bunce\Laravel\Exceptions\BunceConfigurationException;
+use Bunce\Laravel\Exceptions\MissingSecretKeyException;
 use Saloon\Http\Auth\HeaderAuthenticator;
 use Saloon\Http\Connector;
 
@@ -57,7 +58,11 @@ class BunceConnector extends Connector
     {
         $secretKey = config('bunce.secret_key');
 
-        return new HeaderAuthenticator(is_string($secretKey) ? $secretKey : '', 'X-Authorization');
+        if (! is_string($secretKey) || trim($secretKey) === '') {
+            throw new MissingSecretKeyException;
+        }
+
+        return new HeaderAuthenticator($secretKey, 'X-Authorization');
     }
 
     /**
