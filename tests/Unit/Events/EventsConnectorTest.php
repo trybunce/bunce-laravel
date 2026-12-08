@@ -230,3 +230,15 @@ it('throws a BunceValidationException when triggerEvent() fails validation', fun
 
     eventsConnector()->triggerEvent(new TriggerEventData('e-1'));
 })->throws(BunceValidationException::class, 'Validation failed');
+
+it('sends an empty payload as {} from triggerEvent()', function (): void {
+    MockClient::global([
+        TriggerEvent::class => MockResponse::make(['success' => true, 'message' => 'Event triggered successfully', 'data' => true], 200),
+    ]);
+
+    expect(eventsConnector()->triggerEvent(new TriggerEventData('e-1')))->toBeTrue();
+
+    MockClient::getGlobal()?->assertSent(
+        fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"event_id":"e-1","payload":{}}',
+    );
+});
