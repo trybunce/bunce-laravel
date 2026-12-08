@@ -110,3 +110,14 @@ it('rejects cc, bcc and attachments before any request', function (Closure $conf
     'bcc' => [fn (Message $message): Message => $message->bcc('grace@example.test')],
     'attachment' => [fn (Message $message): Message => $message->attachData('invoice', 'invoice.txt')],
 ]);
+
+it('throws a TransportException when the API rejects the email', function (): void {
+    config()->set('mail.default', 'bunce');
+    config()->set('mail.from', ['address' => 'hello@example.test', 'name' => 'Example']);
+
+    MockClient::global([
+        SendEmail::class => MockResponse::make(['success' => false, 'message' => 'Sender domain is not verified'], 422),
+    ]);
+
+    Mail::to('ada@example.test')->send(new WelcomeMail);
+})->throws(TransportException::class, 'Sender domain is not verified');
