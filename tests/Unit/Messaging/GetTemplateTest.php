@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Enums\TemplateChannel;
 use Bunce\Laravel\Exceptions\BunceNotFoundException;
+use Bunce\Laravel\Exceptions\InvalidPathSegmentException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Messaging\GetTemplate;
 use Bunce\Laravel\Resources\Messaging\Template;
@@ -104,4 +105,26 @@ it('throws a not found exception when the template does not exist', function ():
     }
 
     throw new RuntimeException('Expected a BunceNotFoundException.');
+});
+
+it('rejects unsafe IDs in getTemplate()', function (string $templateId): void {
+    $mockClient = MockClient::global([
+        GetTemplate::class => MockResponse::make(['success' => true, 'data' => []], 200),
+    ]);
+
+    expect(fn () => (new BunceConnector)->getTemplate($templateId))->toThrow(InvalidPathSegmentException::class);
+
+    $mockClient->assertNothingSent();
+})->with(['', 'a/b']);
+
+it('encodes a template ID that is safe but has special characters', function (): void {
+    $mockClient = MockClient::global([
+        GetTemplate::class => MockResponse::make(['success' => true, 'data' => ['id' => 'a b@c']], 200),
+    ]);
+
+    (new BunceConnector)->getTemplate('a b@c');
+
+    $mockClient->assertSent(
+        fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getPath() === '/v1/messaging/transactional/templates/a%20b%40c',
+    );
 });
