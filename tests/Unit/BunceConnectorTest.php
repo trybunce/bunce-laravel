@@ -214,17 +214,30 @@ it('rejects a timeout that is not a positive number', function (mixed $timeout):
     'boolean' => [true],
 ]);
 
-it('disables redirects so the secret key never reaches another host', function (): void {
+it('disables redirects and throws on a redirect response', function (int $status): void {
+    $mockClient = new MockClient([
+        MockResponse::make(['message' => 'moved'], $status, ['Location' => 'https://evil.test/v1/ping']),
+    ]);
     $connector = new BunceConnector;
-    $connector->withMockClient(new MockClient([
-        MockResponse::make(['message' => 'moved'], 302, ['Location' => 'https://evil.test/v1/ping']),
-    ]));
+    $connector->withMockClient($mockClient);
 
-    $response = $connector->send(new PingRequest);
+    $exception = null;
 
-    expect($response->getPendingRequest()->config()->get('allow_redirects'))->toBeFalse()
-        ->and($response->status())->toBe(302);
-});
+    try {
+        $connector->send(new PingRequest);
+    } catch (BunceApiException $caught) {
+        $exception = $caught;
+    }
+
+    expect($exception === null ? null : $exception::class)->toBe(BunceApiException::class)
+        ->and($exception?->getStatusCode())->toBe($status)
+        ->and($mockClient->getLastPendingRequest()?->config()->get('allow_redirects'))->toBeFalse();
+
+    $mockClient->assertSentCount(1);
+})->with([
+    'moved permanently' => [301],
+    'found' => [302],
+]);
 
 it('keeps the secret key out of debug output', function (): void {
     $connector = new BunceConnector;

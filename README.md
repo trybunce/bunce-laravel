@@ -79,15 +79,15 @@ The timeouts are read once, when the connector sends its first request. The `Bun
 
 Every error response throws a `BunceApiException`, or one of its subclasses for the common statuses:
 
-| Status         | Exception                      |
-| -------------- | ------------------------------ |
-| 400            | `BunceBadRequestException`     |
-| 401            | `BunceAuthenticationException` |
-| 404            | `BunceNotFoundException`       |
-| 422            | `BunceValidationException`     |
-| 429            | `BunceRateLimitException`      |
-| 500 to 599     | `BunceServerException`         |
-| any other 4xx  | `BunceApiException`            |
+| Status            | Exception                      |
+| ----------------- | ------------------------------ |
+| 400               | `BunceBadRequestException`     |
+| 401               | `BunceAuthenticationException` |
+| 404               | `BunceNotFoundException`       |
+| 422               | `BunceValidationException`     |
+| 429               | `BunceRateLimitException`      |
+| 500 to 599        | `BunceServerException`         |
+| any other 3xx/4xx | `BunceApiException`            |
 
 ```php
 use Bunce\Laravel\Exceptions\BunceApiException;

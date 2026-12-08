@@ -94,6 +94,15 @@ class BunceConnector extends Connector
     }
 
     /**
+     * Redirects are not followed (they would send the secret key to another host), so a 3xx response is a failure
+     * too. Without this, a wrong base URL would read as an empty success.
+     */
+    public function shouldThrowRequestException(Response $response): bool
+    {
+        return $response->status() >= 300;
+    }
+
+    /**
      * Turns an error response into the matching typed exception.
      *
      * Saloon calls this for every failed response (AlwaysThrowOnErrors throws what it returns). The sender exception
