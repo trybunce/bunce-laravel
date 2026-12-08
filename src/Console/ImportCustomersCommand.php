@@ -62,9 +62,14 @@ class ImportCustomersCommand extends Command
         );
 
         $this->line('Imported: '.$result->imported);
+        $this->line('Failed: '.$result->failed);
         $this->line('Skipped: '.$result->skipped);
 
-        return self::SUCCESS;
+        foreach ($result->errors as $error) {
+            $this->components->error($error);
+        }
+
+        return $result->failed > 0 ? self::FAILURE : self::SUCCESS;
     }
 
     /**

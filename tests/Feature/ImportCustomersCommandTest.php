@@ -140,3 +140,30 @@ it('rejects an empty column name', function (string $option): void {
 
     $mockClient->assertNothingSent();
 })->with(['--email-column', '--name-column', '--phone-column']);
+
+it('prints the failed count and the errors and exits with failure when Bunce rejects rows', function (): void {
+    ImportableUser::seed([
+        ['name' => 'Ada Lovelace', 'email' => 'ada@example.test', 'phone' => '1'],
+        ['name' => 'Alan Turing', 'email' => 'alan@example.test', 'phone' => '2'],
+    ]);
+    MockClient::global([
+        MockResponse::make(['status' => false, 'message' => 'Validation failed.', 'errors' => ['The phone of customer 1 is invalid.', 'The email of customer 2 is invalid.']], 422),
+    ]);
+
+    artisan('bunce:import-customers', ['--model' => ImportableUser::class])
+        ->expectsOutputToContain('Imported: 0')
+        ->expectsOutputToContain('Failed: 2')
+        ->expectsOutputToContain('Skipped: 0')
+        ->expectsOutputToContain('The phone of customer 1 is invalid.')
+        ->expectsOutputToContain('The email of customer 2 is invalid.')
+        ->assertExitCode(1);
+});
+
+it('exits with success when no row failed', function (): void {
+    ImportableUser::seed([['name' => 'Ada Lovelace', 'email' => 'ada@example.test', 'phone' => '1']]);
+    MockClient::global([BulkCreateCustomers::class => MockResponse::make(['success' => true, 'data' => []])]);
+
+    artisan('bunce:import-customers', ['--model' => ImportableUser::class])
+        ->expectsOutputToContain('Failed: 0')
+        ->assertExitCode(0);
+});
