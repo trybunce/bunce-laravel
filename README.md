@@ -742,6 +742,16 @@ use Bunce\Laravel\Facades\Bunce;
 $attribute = Bunce::updateAttribute('attribute-id', new UpdateAttributeData(name: 'Birthday'));
 ```
 
+#### deleteAttribute()
+
+Deletes an attribute. It returns `true` when the API confirms the delete.
+
+```php
+use Bunce\Laravel\Facades\Bunce;
+
+$deleted = Bunce::deleteAttribute('attribute-id');
+```
+
 ### Broadcasts
 
 Create and manage broadcasts.
