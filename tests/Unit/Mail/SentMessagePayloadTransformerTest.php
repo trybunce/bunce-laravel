@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+use Bunce\Laravel\DataTransferObjects\Messaging\SendEmailData;
+use Bunce\Laravel\Mail\SentMessagePayloadTransformer;
+use Bunce\Laravel\Tests\Support\MailMessages;
+use Symfony\Component\Mailer\Envelope;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\Email;
+use Symfony\Component\Mime\RawMessage;
+
+it('turns an html email into one SendEmailData', function (): void {
+    $email = (new Email)
+        ->from('hello@example.test')
+        ->to('ada@example.test')
+        ->subject('Welcome')
+        ->html('<p>Hi Ada</p>');
+
+    $payloads = (new SentMessagePayloadTransformer)->transform(MailMessages::sent($email), 'transactional');
+
+    expect($payloads)->toHaveCount(1)
+        ->and($payloads[0])->toBeInstanceOf(SendEmailData::class)
+        ->and($payloads[0]->toArray())->toEqual([
+            'sender_email' => 'hello@example.test',
+            'sender_name' => 'hello@example.test',
+            'email' => 'ada@example.test',
+            'message_type' => 'transactional',
+            'subject' => 'Welcome',
+            'html' => '<p>Hi Ada</p>',
+            'variables' => new stdClass,
+        ]);
+});
+
+it('rejects a message that is not an email', function (): void {
+    $sent = new SentMessage(new RawMessage('raw'), new Envelope(new Address('hello@example.test'), [new Address('ada@example.test')]));
+
+    (new SentMessagePayloadTransformer)->transform($sent, 'transactional');
+})->throws(TransportException::class, 'The Bunce mailer can only send emails.');
