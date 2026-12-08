@@ -90,3 +90,13 @@ it('reads no decoded body when the json is a list', function (): void {
     expect($exception->getResponseBody())->toBeNull()
         ->and($exception->getRawBody())->toBe('["Failed."]');
 });
+
+it('reads the message from a body without a success key', function (): void {
+    $exception = BunceApiException::fromResponse(
+        PlainConnector::respond(['message' => 'The POST method is not supported for this route.'], 405),
+    );
+
+    expect($exception->getMessage())->toBe('The POST method is not supported for this route.')
+        ->and($exception->getStatusCode())->toBe(405)
+        ->and($exception->getErrors())->toBe([]);
+});
