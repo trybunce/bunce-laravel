@@ -20,6 +20,14 @@ class TestCommand extends Command
             return self::FAILURE;
         }
 
+        $from = config('mail.from.address');
+
+        if (! is_string($from) || trim($from) === '') {
+            $this->components->error('No from address is configured. Set MAIL_FROM_ADDRESS in your .env file.');
+
+            return self::FAILURE;
+        }
+
         return self::SUCCESS;
     }
 }
