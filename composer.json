@@ -19,5 +19,8 @@
         {
             "name": "Damilare Anjorin"
         }
-    ]
+    ],
+    "require": {
+        "php": "^8.2"
+    }
 }
