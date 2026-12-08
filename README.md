@@ -775,6 +775,22 @@ $result->errors;       // array<int|string, string>, keyed by the position of th
 $result->hasErrors();  // bool
 ```
 
+#### AttributeDataType
+
+The data type of an attribute. `CreateAttributeData` and `UpdateAttributeData` accept a case or its string value, and `Attribute::$dataType` holds a case. A type the enum does not know stays a string.
+
+| Case        | Value       | Holds                                                    |
+| ----------- | ----------- | -------------------------------------------------------- |
+| `TEXT`      | `text`      | Free text                                                |
+| `TIMESTAMP` | `timestamp` | A date and time, written as `YYYY-MM-DDTHH:MM:SSZ` in UTC |
+| `NUMERIC`   | `numeric`   | A number                                                 |
+
+```php
+use Bunce\Laravel\Enums\AttributeDataType;
+
+AttributeDataType::TIMESTAMP->value; // 'timestamp'
+```
+
 ### Broadcasts
 
 Create and manage broadcasts.
