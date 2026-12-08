@@ -201,6 +201,31 @@ The recipient is the `--to` address. Without `--to`, an interactive run asks for
 On success the command prints the recipient. When the send fails, for example because the sender domain is not verified in Bunce, it prints the message of the error, never a stack trace or the secret key, and exits with a failure.
 
 
+### bunce:import-customers
+
+```bash
+php artisan bunce:import-customers
+php artisan bunce:import-customers --model="App\Models\Member" --phone-column=mobile --id-column=id
+```
+
+The command reads the rows of an Eloquent model in chunks and creates a Bunce customer for each one, with `Bunce::bulkCreateCustomers()`.
+
+| Option             | Default           | Description                                                               |
+| ------------------ | ----------------- | ------------------------------------------------------------------------- |
+| `--model=`         | `App\Models\User` | The model. The class must exist and extend `Illuminate\Database\Eloquent\Model`. |
+| `--chunk=`         | `500`             | Rows per request, from 1 to 500.                                          |
+| `--email-column=`  | `email`           | The column with the email.                                                |
+| `--name-column=`   | `name`            | The column with the full name. It is split at the first space into the first and last name. |
+| `--phone-column=`  | `phone`           | The column with the phone number.                                         |
+| `--id-column=`     | none              | The column that becomes the customer ID. Optional.                        |
+
+Bunce requires a first name, a last name and a phone number, and a customer ID or an email. A row that lacks one of them is skipped, not sent: a name with one word has no last name, so it is skipped. The command prints why for the first 10 skipped rows.
+
+The command prints the number of imported, failed and skipped rows. When Bunce rejects a chunk with a validation error (422), the errors count as failed, their messages are printed, and the import goes on with the next chunk. Any other Bunce error, such as an invalid key or a rate limit, stops the import and is printed. The command exits with a failure when any row failed or the import stopped, and with success when rows were only skipped.
+
+The command does the same work as the `Bunce\Laravel\Actions\ImportCustomersAction`, which you can call from your code and which returns an `ImportCustomersResult` with `imported`, `failed`, `skipped`, `errors`, `skipReasons` and `stoppedBy`.
+
+
 ## Usage
 
 The `Bunce` facade resolves the `BunceConnector` singleton:
