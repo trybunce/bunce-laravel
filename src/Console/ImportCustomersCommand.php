@@ -70,8 +70,12 @@ class ImportCustomersCommand extends Command
         $this->line('Failed: '.$result->failed);
         $this->line('Skipped: '.$result->skipped);
 
-        foreach ($result->errors as $error) {
+        foreach (array_slice($result->errors, 0, self::MAX_LISTED) as $error) {
             $this->components->error($error);
+        }
+
+        if (count($result->errors) > self::MAX_LISTED) {
+            $this->components->error('...and '.(count($result->errors) - self::MAX_LISTED).' more error messages.');
         }
 
         foreach (array_slice($result->skipReasons, 0, self::MAX_LISTED) as $reason) {

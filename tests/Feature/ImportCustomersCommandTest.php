@@ -195,3 +195,18 @@ it('prints at most 10 skip reasons and counts the rest', function (): void {
         ->expectsOutputToContain('and 4 more skipped rows')
         ->assertExitCode(0);
 });
+
+it('prints at most 10 error messages and counts the rest', function (): void {
+    ImportableUser::seed([['name' => 'Ada Lovelace', 'email' => 'ada@example.test', 'phone' => '1']]);
+    MockClient::global([MockResponse::make([
+        'success' => false,
+        'message' => 'Validation failed.',
+        'errors' => array_map(fn (int $number): string => 'Error '.$number, range(1, 14)),
+    ], 422)]);
+
+    artisan('bunce:import-customers', ['--model' => ImportableUser::class])
+        ->expectsOutputToContain('Error 10')
+        ->doesntExpectOutputToContain('Error 11')
+        ->expectsOutputToContain('and 4 more error messages')
+        ->assertExitCode(1);
+});
