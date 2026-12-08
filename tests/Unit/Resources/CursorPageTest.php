@@ -10,7 +10,7 @@ use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 
 /**
- * @param  array<string, mixed>|string  $body
+ * @param  array<mixed>|string  $body
  */
 function cursorPageResponse(array|string $body): BunceApiResponse
 {
@@ -90,3 +90,42 @@ it('passes every nested row to the mapper as an array', function (): void {
 
     expect($rows)->toBe([['id' => 'c1', 'email' => 'a@b.test']]);
 });
+
+it('defaults the meta when the response has none', function (array $body): void {
+    $page = CursorPage::fromResponse(cursorPageResponse($body), fn (array $row): mixed => $row['id']);
+
+    expect($page->items)->toBe(['a'])
+        ->and($page->hasNextPage)->toBeFalse()
+        ->and($page->hasPrevPage)->toBeFalse()
+        ->and($page->nextCursor)->toBeNull()
+        ->and($page->prevCursor)->toBeNull()
+        ->and($page->perPage)->toBeNull();
+})->with([
+    'top level without meta' => [['success' => true, 'data' => [['id' => 'a']]]],
+    'top level with null meta' => [['success' => true, 'data' => [['id' => 'a']], 'meta' => null]],
+    'top level with a meta that is not an object' => [['success' => true, 'data' => [['id' => 'a']], 'meta' => 'x']],
+    'nested without meta' => [['success' => true, 'data' => ['data' => [['id' => 'a']]]]],
+    'top level meta with values of the wrong type' => [[
+        'success' => true,
+        'data' => [['id' => 'a']],
+        'meta' => [
+            'has_next_page' => 'yes',
+            'has_prev_page' => 1,
+            'next_page_cursor' => 5,
+            'prev_page_cursor' => ['x'],
+            'per_page' => '10',
+        ],
+    ]],
+]);
+
+it('returns an empty page when the response has no data', function (array $body): void {
+    $page = CursorPage::fromResponse(cursorPageResponse($body), fn (array $row): mixed => $row);
+
+    expect($page->items)->toBe([])
+        ->and($page->hasNextPage)->toBeFalse()
+        ->and($page->perPage)->toBeNull();
+})->with([
+    'missing data' => [['success' => true]],
+    'null data' => [['success' => true, 'data' => null]],
+    'nested without a list' => [['success' => true, 'data' => ['meta' => null]]],
+]);

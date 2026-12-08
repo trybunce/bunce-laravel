@@ -51,9 +51,7 @@ class CursorPage
             $items[] = $map($row);
         }
 
-        if (! is_array($meta)) {
-            throw new BunceException('The Bunce API response has no pagination meta.');
-        }
+        $meta = is_array($meta) ? $meta : [];
 
         return new self(
             $items,
