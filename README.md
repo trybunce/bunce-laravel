@@ -107,6 +107,44 @@ $response->dataList();   // list<array<string, mixed>>
 
 Every ID that goes into a URL path is checked first. An empty ID, `.`, `..` or an ID with a `/` throws an `InvalidPathSegmentException` before a request is sent.
 
+## Modules
+
+### Customers
+
+Create, read, update and delete customers, and manage their devices.
+
+<!-- module:customers -->
+
+### Events
+
+Trigger events for your customers.
+
+<!-- module:events -->
+
+### Messaging
+
+Send transactional messages and manage templates.
+
+<!-- module:messaging -->
+
+### Segments
+
+List segments and manage the customers in them.
+
+<!-- module:segments -->
+
+### Attributes
+
+Manage customer attributes.
+
+<!-- module:attributes -->
+
+### Broadcasts
+
+Create and manage broadcasts.
+
+<!-- module:broadcasts -->
+
 ## Contributing
 
 Contributions are welcome. Read the [contributing guide](CONTRIBUTING.md) first.
