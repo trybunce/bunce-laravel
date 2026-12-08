@@ -229,3 +229,14 @@ it('throws a validation exception when deleteAttribute() is rejected', function 
 
     throw new RuntimeException('Expected a BunceValidationException.');
 });
+
+it('rejects unsafe IDs in deleteAttribute()', function (string $attributeId): void {
+    MockClient::global([
+        DeleteAttribute::class => MockResponse::make(['success' => true, 'data' => true]),
+    ]);
+
+    expect(fn () => attributesFacade()->deleteAttribute($attributeId))
+        ->toThrow(InvalidPathSegmentException::class);
+
+    MockClient::getGlobal()?->assertNothingSent();
+})->with(['', 'a/b']);
