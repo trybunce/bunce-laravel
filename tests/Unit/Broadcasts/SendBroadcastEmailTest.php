@@ -55,3 +55,12 @@ it('schedules an email broadcast for later', function (): void {
 
     expect($body)->toBe('{"subject":"News","message":"Hello","all_customers":true,"schedule_type":"send-later","schedule_date":{"schedule_date":"2026-12-12T09:00:00Z","timezone":"Africa\\/Lagos"}}');
 });
+
+it('sends an email broadcast to all customers without recipients', function (): void {
+    $body = emailBroadcastBody(new BroadcastEmailData(
+        new BroadcastData('News', 'Hello', ScheduleType::SEND_NOW, allCustomers: true),
+    ));
+
+    expect($body)->toBe('{"subject":"News","message":"Hello","all_customers":true,"schedule_type":"send-now"}')
+        ->and($body)->not->toContain('recipients');
+});
