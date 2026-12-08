@@ -99,3 +99,24 @@ it('gets a page of attributes through the facade', function (): void {
     MockClient::getGlobal()?->assertSent(fn (Request $request, Response $response): bool => $request instanceof GetAttributes
         && $response->getPendingRequest()->getUri()->getQuery() === 'per_page=1&cursor=start');
 });
+
+it('throws a validation exception when getAttributes() is rejected', function (): void {
+    MockClient::global([
+        GetAttributes::class => MockResponse::make([
+            'success' => false,
+            'message' => 'The per page field must not be greater than 100.',
+            'errors' => ['per_page' => ['The per page field must not be greater than 100.']],
+        ], 422),
+    ]);
+
+    try {
+        attributesFacade()->getAttributes(perPage: 1000);
+    } catch (BunceValidationException $exception) {
+        expect($exception->getStatusCode())->toBe(422)
+            ->and($exception->getMessage())->toBe('The per page field must not be greater than 100.');
+
+        return;
+    }
+
+    throw new RuntimeException('Expected a BunceValidationException.');
+});
