@@ -6,6 +6,7 @@ use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\CreateCustomerData;
 use Bunce\Laravel\DataTransferObjects\Customers\DeviceData;
 use Bunce\Laravel\Enums\DeviceType;
+use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Customers\CreateCustomer;
 use Bunce\Laravel\Resources\Customers\Customer;
 use Saloon\Enums\Method;
@@ -100,4 +101,23 @@ it('maps a response without optional fields to a Customer', function (): void {
     expect($customer->customerId)->toBe('cust_1')
         ->and($customer->firstName)->toBeNull()
         ->and($customer->devices)->toBe([]);
+});
+
+it('creates a customer through the facade', function (): void {
+    $mockClient = MockClient::global([CreateCustomer::class => MockResponse::make([
+        'success' => true,
+        'message' => 'Customer created successfully.',
+        'data' => ['customer_id' => 'cust_1', 'first_name' => 'Ada', 'email' => 'ada@example.com'],
+    ])]);
+
+    /** @var BunceConnector $bunce */
+    $bunce = Bunce::getFacadeRoot();
+
+    $customer = $bunce->createCustomer(new CreateCustomerData(firstName: 'Ada', lastName: 'Lovelace', phoneNo: '1', customerId: 'cust_1'));
+
+    expect($customer)->toBeInstanceOf(Customer::class)
+        ->and($customer->customerId)->toBe('cust_1')
+        ->and($customer->firstName)->toBe('Ada');
+
+    $mockClient->assertSentCount(1);
 });
