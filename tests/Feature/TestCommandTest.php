@@ -139,3 +139,18 @@ it('rejects a from address that is not valid when it is the recipient', function
         ->expectsOutputToContain('is not a valid email address')
         ->assertExitCode(1);
 });
+
+it('prints the message of a failed send without a trace', function (): void {
+    config()->set('mail.default', 'bunce');
+    config()->set('mail.from.address', 'hello@example.test');
+
+    MockClient::global([
+        SendEmail::class => MockResponse::make(['success' => false, 'message' => 'The sender domain is not verified.'], 422),
+    ]);
+
+    artisan('bunce:test', ['--no-interaction' => true])
+        ->expectsOutputToContain('Failed to send the test email: The sender domain is not verified.')
+        ->doesntExpectOutputToContain('Stack trace')
+        ->doesntExpectOutputToContain('.php')
+        ->assertExitCode(1);
+});

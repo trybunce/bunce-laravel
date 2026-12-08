@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Console;
 
+use Exception;
 use Illuminate\Console\Command;
 use Illuminate\Mail\Message;
 use Illuminate\Support\Facades\Mail;
@@ -42,7 +43,13 @@ class TestCommand extends Command
             return self::FAILURE;
         }
 
-        $this->sendTestEmail($recipient);
+        try {
+            $this->sendTestEmail($recipient);
+        } catch (Exception $exception) {
+            $this->components->error('Failed to send the test email: '.$exception->getMessage());
+
+            return self::FAILURE;
+        }
 
         $this->components->info('Test email sent to '.$recipient.'.');
 
