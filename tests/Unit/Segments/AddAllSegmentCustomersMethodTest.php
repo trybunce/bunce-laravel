@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Exceptions\BunceValidationException;
+use Bunce\Laravel\Exceptions\InvalidPathSegmentException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Segments\AddAllSegmentCustomers;
 use Saloon\Http\Faking\MockClient;
@@ -53,3 +54,16 @@ it('throws a validation exception when the API rejects the request', function ()
 
     $bunce->addAllSegmentCustomers('seg_1');
 })->throws(BunceValidationException::class, 'The given data was invalid.');
+
+it('rejects unsafe segment IDs before it sends a request', function (string $segmentId): void {
+    $mockClient = MockClient::global([
+        AddAllSegmentCustomers::class => MockResponse::make(['success' => true, 'data' => null]),
+    ]);
+
+    $bunce = Bunce::getFacadeRoot();
+    assert($bunce instanceof BunceConnector);
+
+    expect(fn () => $bunce->addAllSegmentCustomers($segmentId))->toThrow(InvalidPathSegmentException::class);
+
+    $mockClient->assertNothingSent();
+})->with(['empty' => '', 'blank' => ' ', 'dot' => '.', 'double dot' => '..', 'slash' => 'a/b']);
