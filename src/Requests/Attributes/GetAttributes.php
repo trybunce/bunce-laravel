@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Requests\Attributes;
 
+use Bunce\Laravel\Exceptions\BunceException;
+use Bunce\Laravel\Resources\Attributes\Attribute;
+use Bunce\Laravel\Resources\CursorPage;
+use Bunce\Laravel\Responses\BunceApiResponse;
 use Saloon\Enums\Method;
 use Saloon\Http\Request;
+use Saloon\Http\Response;
 
 class GetAttributes extends Request
 {
@@ -19,6 +24,18 @@ class GetAttributes extends Request
     public function resolveEndpoint(): string
     {
         return '/attributes';
+    }
+
+    /**
+     * @return CursorPage<Attribute>
+     */
+    public function createDtoFromResponse(Response $response): CursorPage
+    {
+        if (! $response instanceof BunceApiResponse) {
+            throw new BunceException('The response is not a Bunce API response.');
+        }
+
+        return CursorPage::fromResponse($response, fn (array $row): Attribute => Attribute::fromArray($row));
     }
 
     /**
