@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\BunceLaravelServiceProvider;
+use Bunce\Laravel\Console\ImportCustomersCommand;
+use Bunce\Laravel\Console\InstallCommand;
+use Bunce\Laravel\Console\TestCommand;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\ServiceProvider;
 
 it('is registered by the test case', function (): void {
@@ -31,4 +35,24 @@ it('binds the connector as a singleton under both names', function (): void {
     expect($connector)->toBeInstanceOf(BunceConnector::class)
         ->and(app(BunceConnector::class))->toBe($connector)
         ->and(app()->make('bunce') === $connector)->toBeTrue();
+});
+
+it('registers the artisan commands in the console', function (): void {
+    $commands = Artisan::all();
+
+    expect($commands)->toHaveKeys(['bunce:install', 'bunce:test', 'bunce:import-customers'])
+        ->and($commands['bunce:install'])->toBeInstanceOf(InstallCommand::class)
+        ->and($commands['bunce:test'])->toBeInstanceOf(TestCommand::class)
+        ->and($commands['bunce:import-customers'])->toBeInstanceOf(ImportCustomersCommand::class);
+});
+
+it('declares the options of the commands', function (): void {
+    $commands = Artisan::all();
+
+    expect(array_keys($commands['bunce:install']->getDefinition()->getOptions()))->toContain('key', 'mailer', 'no-test')
+        ->and(array_keys($commands['bunce:test']->getDefinition()->getOptions()))->toContain('to')
+        ->and(array_keys($commands['bunce:import-customers']->getDefinition()->getOptions()))
+        ->toContain('model', 'chunk', 'email-column', 'name-column', 'phone-column', 'id-column')
+        ->and($commands['bunce:import-customers']->getDefinition()->getOption('model')->getDefault())->toBe('App\Models\User')
+        ->and($commands['bunce:import-customers']->getDefinition()->getOption('chunk')->getDefault())->toBe('500');
 });
