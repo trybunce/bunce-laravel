@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Enums\BroadcastChannel;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Broadcasts\GetBroadcast;
@@ -29,11 +28,7 @@ it('gets a broadcast through the facade root', function (): void {
         ]),
     ]);
 
-    // The facade has no @method lines yet (Task 12), so the root is narrowed for PHPStan.
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    $broadcast = $bunce->getBroadcast('9e73ddb2-1a6c-4165-8609-e225413f3226');
+    $broadcast = Bunce::getBroadcast('9e73ddb2-1a6c-4165-8609-e225413f3226');
 
     expect($broadcast)->toBeInstanceOf(Broadcast::class)
         ->and($broadcast->id)->toBe('9e73ddb2-1a6c-4165-8609-e225413f3226')

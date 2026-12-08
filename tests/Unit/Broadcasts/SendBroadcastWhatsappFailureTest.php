@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastData;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastWhatsappData;
 use Bunce\Laravel\Enums\ScheduleType;
@@ -21,10 +20,7 @@ it('throws on a failed sendBroadcastWhatsapp()', function (): void {
         ], 422),
     ]);
 
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    $bunce->sendBroadcastWhatsapp(new BroadcastWhatsappData(
+    Bunce::sendBroadcastWhatsapp(new BroadcastWhatsappData(
         new BroadcastData('News', 'Hello', ScheduleType::SEND_NOW, allCustomers: true),
         whatsappTemplateId: '',
     ));

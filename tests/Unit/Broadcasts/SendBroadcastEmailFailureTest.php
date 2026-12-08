@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastData;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastEmailData;
 use Bunce\Laravel\Enums\ScheduleType;
@@ -21,8 +20,5 @@ it('throws on a failed sendBroadcastEmail()', function (): void {
         ], 422),
     ]);
 
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    $bunce->sendBroadcastEmail(new BroadcastEmailData(new BroadcastData('News', 'Hello', ScheduleType::SEND_NOW)));
+    Bunce::sendBroadcastEmail(new BroadcastEmailData(new BroadcastData('News', 'Hello', ScheduleType::SEND_NOW)));
 })->throws(BunceValidationException::class, 'The given data was invalid.');

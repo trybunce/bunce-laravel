@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Enums\BroadcastChannel;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Broadcasts\GetBroadcasts;
@@ -25,11 +24,7 @@ it('lists broadcasts through the facade root', function (): void {
         ]),
     ]);
 
-    // The facade has no @method lines yet (Task 12), so the root is narrowed for PHPStan.
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    $page = $bunce->getBroadcasts(perPage: 10, cursor: 'cur-1');
+    $page = Bunce::getBroadcasts(perPage: 10, cursor: 'cur-1');
 
     expect($page)->toBeInstanceOf(CursorPage::class)
         ->and($page->items)->toHaveCount(1)

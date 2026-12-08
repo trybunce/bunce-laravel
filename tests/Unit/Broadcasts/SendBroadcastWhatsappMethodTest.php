@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastData;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastWhatsappData;
 use Bunce\Laravel\Enums\ScheduleType;
@@ -16,11 +15,7 @@ it('sends a whatsapp broadcast through the facade root', function (): void {
         SendBroadcastWhatsapp::class => MockResponse::make(['success' => true, 'message' => 'Broadcast sent successfully', 'data' => null]),
     ]);
 
-    // The facade has no @method lines yet (Task 12), so the root is narrowed for PHPStan.
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    $sent = $bunce->sendBroadcastWhatsapp(new BroadcastWhatsappData(
+    $sent = Bunce::sendBroadcastWhatsapp(new BroadcastWhatsappData(
         new BroadcastData('News', 'Hello', ScheduleType::SEND_NOW, allCustomers: true),
         whatsappTemplateId: '77384334',
     ));
@@ -34,10 +29,7 @@ it('returns false when the API does not report success', function (): void {
         SendBroadcastWhatsapp::class => MockResponse::make(['message' => 'Not queued']),
     ]);
 
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    expect($bunce->sendBroadcastWhatsapp(new BroadcastWhatsappData(
+    expect(Bunce::sendBroadcastWhatsapp(new BroadcastWhatsappData(
         new BroadcastData('News', 'Hello', ScheduleType::SEND_NOW, allCustomers: true),
         whatsappTemplateId: '77384334',
     )))->toBeFalse();

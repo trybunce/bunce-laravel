@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastData;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastSmsData;
 use Bunce\Laravel\Enums\ScheduleType;
@@ -16,11 +15,7 @@ it('sends an sms broadcast through the facade root', function (): void {
         SendBroadcastSms::class => MockResponse::make(['success' => true, 'message' => 'Broadcast sent successfully', 'data' => null]),
     ]);
 
-    // The facade has no @method lines yet (Task 12), so the root is narrowed for PHPStan.
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    $sent = $bunce->sendBroadcastSms(new BroadcastSmsData(
+    $sent = Bunce::sendBroadcastSms(new BroadcastSmsData(
         new BroadcastData('News', 'Hello', ScheduleType::SEND_NOW, allCustomers: true),
         trackLinks: true,
         includeUnsubscribeLink: true,
@@ -35,10 +30,7 @@ it('returns false when the API does not report success', function (): void {
         SendBroadcastSms::class => MockResponse::make(['message' => 'Not queued']),
     ]);
 
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    expect($bunce->sendBroadcastSms(new BroadcastSmsData(
+    expect(Bunce::sendBroadcastSms(new BroadcastSmsData(
         new BroadcastData('News', 'Hello', ScheduleType::SEND_NOW, allCustomers: true),
         trackLinks: false,
         includeUnsubscribeLink: false,

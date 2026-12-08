@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Exceptions\InvalidPathSegmentException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Broadcasts\GetBroadcast;
@@ -14,10 +13,7 @@ it('rejects unsafe IDs in getBroadcast()', function (string $broadcastId): void 
         GetBroadcast::class => MockResponse::make(['success' => true, 'data' => ['id' => 'b-1']]),
     ]);
 
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    expect(fn () => $bunce->getBroadcast($broadcastId))->toThrow(InvalidPathSegmentException::class);
+    expect(fn () => Bunce::getBroadcast($broadcastId))->toThrow(InvalidPathSegmentException::class);
 
     $mockClient->assertNothingSent();
 })->with(['empty' => [''], 'slash' => ['a/b']]);

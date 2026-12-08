@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Broadcasts\GetBroadcasts;
@@ -18,8 +17,5 @@ it('throws on a failed getBroadcasts()', function (): void {
         ], 422),
     ]);
 
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    $bunce->getBroadcasts(perPage: 1000);
+    Bunce::getBroadcasts(perPage: 1000);
 })->throws(BunceValidationException::class, 'The given data was invalid.');

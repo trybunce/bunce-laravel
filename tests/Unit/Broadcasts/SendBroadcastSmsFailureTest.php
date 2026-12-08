@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastData;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastSmsData;
 use Bunce\Laravel\Enums\ScheduleType;
@@ -21,10 +20,7 @@ it('throws on a failed sendBroadcastSms()', function (): void {
         ], 422),
     ]);
 
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    $bunce->sendBroadcastSms(new BroadcastSmsData(
+    Bunce::sendBroadcastSms(new BroadcastSmsData(
         new BroadcastData('News', 'Hello', ScheduleType::SEND_NOW),
         trackLinks: true,
         includeUnsubscribeLink: true,

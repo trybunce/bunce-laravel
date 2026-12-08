@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastData;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastPushNotificationData;
 use Bunce\Laravel\Enums\ScheduleType;
@@ -16,11 +15,7 @@ it('sends a push notification broadcast through the facade root', function (): v
         SendBroadcastPushNotification::class => MockResponse::make(['success' => true, 'message' => 'Broadcast sent successfully', 'data' => null]),
     ]);
 
-    // The facade has no @method lines yet (Task 12), so the root is narrowed for PHPStan.
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    $sent = $bunce->sendBroadcastPushNotification(new BroadcastPushNotificationData(
+    $sent = Bunce::sendBroadcastPushNotification(new BroadcastPushNotificationData(
         new BroadcastData('News', 'Hello', ScheduleType::SEND_NOW, allCustomers: true),
     ));
 
@@ -33,10 +28,7 @@ it('returns false when the API does not report success', function (): void {
         SendBroadcastPushNotification::class => MockResponse::make(['message' => 'Not queued']),
     ]);
 
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    expect($bunce->sendBroadcastPushNotification(new BroadcastPushNotificationData(
+    expect(Bunce::sendBroadcastPushNotification(new BroadcastPushNotificationData(
         new BroadcastData('News', 'Hello', ScheduleType::SEND_NOW, allCustomers: true),
     )))->toBeFalse();
 });

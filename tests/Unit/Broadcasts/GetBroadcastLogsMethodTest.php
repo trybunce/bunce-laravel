@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\GetBroadcastLogsData;
 use Bunce\Laravel\Enums\BroadcastLogStatus;
 use Bunce\Laravel\Facades\Bunce;
@@ -26,11 +25,7 @@ it('lists broadcast logs through the facade root', function (): void {
         ]),
     ]);
 
-    // The facade has no @method lines yet (Task 12), so the root is narrowed for PHPStan.
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    $page = $bunce->getBroadcastLogs(new GetBroadcastLogsData(statuses: [BroadcastLogStatus::DELIVERED]));
+    $page = Bunce::getBroadcastLogs(new GetBroadcastLogsData(statuses: [BroadcastLogStatus::DELIVERED]));
 
     expect($page)->toBeInstanceOf(CursorPage::class)
         ->and($page->items)->toHaveCount(1)
