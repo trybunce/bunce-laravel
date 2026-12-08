@@ -44,7 +44,7 @@ class InstallCommand extends Command
         config()->set('bunce.secret_key', $key);
 
         if ($this->shouldSendTestEmail()) {
-            return $this->call('bunce:test');
+            return $this->sendTestEmail();
         }
 
         return self::SUCCESS;
@@ -118,6 +118,17 @@ class InstallCommand extends Command
 
         return $this->input->isInteractive()
             && confirm(label: 'Do you want to send your mail through Bunce (set MAIL_MAILER=bunce)?', default: true);
+    }
+
+    private function sendTestEmail(): int
+    {
+        $exitCode = $this->call('bunce:test');
+
+        if ($exitCode !== self::SUCCESS) {
+            $this->components->warn('Your secret key and mailer are saved. Fix the problem, then run php artisan bunce:test.');
+        }
+
+        return $exitCode;
     }
 
     private function shouldSendTestEmail(): bool

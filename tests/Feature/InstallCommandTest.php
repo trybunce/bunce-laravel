@@ -304,3 +304,19 @@ it('does not offer a test email when bunce is not the mailer', function (): void
 
     $mockClient->assertNothingSent();
 });
+
+it('fails and says what was saved when the test email fails', function (): void {
+    config()->set('mail.from', ['address' => 'hello@example.test', 'name' => 'Example']);
+
+    MockClient::global([
+        SendEmail::class => MockResponse::make(['success' => false, 'message' => 'The sender domain is not verified.'], 422),
+    ]);
+
+    artisan('bunce:install', ['--key' => 'sk_test_abc', '--mailer' => true, '--no-interaction' => true])
+        ->expectsOutputToContain('Failed to send the test email: The sender domain is not verified.')
+        ->expectsOutputToContain('Your secret key and mailer are saved. Fix the problem, then run php artisan bunce:test.')
+        ->doesntExpectOutputToContain('sk_test_abc')
+        ->assertExitCode(1);
+
+    expect((string) file_get_contents(app()->environmentFilePath()))->toContain('BUNCE_SECRET_KEY=sk_test_abc');
+});
