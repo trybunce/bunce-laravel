@@ -4,15 +4,20 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Resources;
 
+use ArrayIterator;
 use Bunce\Laravel\Exceptions\BunceException;
 use Bunce\Laravel\Responses\BunceApiResponse;
+use Countable;
+use IteratorAggregate;
 
 /**
  * One page of a cursor-paginated list.
  *
  * @template T
+ *
+ * @implements IteratorAggregate<int, T>
  */
-class CursorPage
+class CursorPage implements Countable, IteratorAggregate
 {
     /**
      * @param  list<T>  $items
@@ -25,6 +30,19 @@ class CursorPage
         public readonly ?string $prevCursor,
         public readonly ?int $perPage,
     ) {}
+
+    public function count(): int
+    {
+        return count($this->items);
+    }
+
+    /**
+     * @return ArrayIterator<int, T>
+     */
+    public function getIterator(): ArrayIterator
+    {
+        return new ArrayIterator($this->items);
+    }
 
     /**
      * @template TItem

@@ -129,3 +129,22 @@ it('returns an empty page when the response has no data', function (array $body)
     'null data' => [['success' => true, 'data' => null]],
     'nested without a list' => [['success' => true, 'data' => ['meta' => null]]],
 ]);
+
+it('counts and iterates the items of a page', function (): void {
+    $page = new CursorPage(['a', 'b', 'c'], true, false, 'next', null, 3);
+
+    $seen = [];
+    foreach ($page as $index => $item) {
+        $seen[$index] = $item;
+    }
+
+    expect($page)->toBeInstanceOf(Countable::class)
+        ->and($page)->toBeInstanceOf(IteratorAggregate::class)
+        ->and(count($page))->toBe(3)
+        ->and($seen)->toBe(['a', 'b', 'c'])
+        ->and(iterator_to_array($page))->toBe(['a', 'b', 'c']);
+});
+
+it('counts an empty page as zero', function (): void {
+    expect(count(new CursorPage([], false, false, null, null, null)))->toBe(0);
+});
