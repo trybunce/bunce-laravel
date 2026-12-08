@@ -45,6 +45,34 @@ Add your secret key to `.env`:
 BUNCE_SECRET_KEY=your-secret-key
 ```
 
+## Configuration
+
+Set the secret key of your Bunce workspace in `.env`. The other keys are optional:
+
+```dotenv
+BUNCE_SECRET_KEY=your-secret-key
+BUNCE_BASE_URL=https://api.bunce.so/v1
+BUNCE_TIMEOUT=30
+BUNCE_CONNECT_TIMEOUT=10
+```
+
+To change the settings in a file, publish the config:
+
+```bash
+php artisan vendor:publish --tag=bunce-config
+```
+
+This creates `config/bunce.php`:
+
+| Key               | Environment variable    | Default                   | Description                                                                          |
+| ----------------- | ----------------------- | ------------------------- | ------------------------------------------------------------------------------------ |
+| `secret_key`      | `BUNCE_SECRET_KEY`      | none                      | The secret key, sent in the `X-Authorization` header.                                |
+| `base_url`        | `BUNCE_BASE_URL`        | `https://api.bunce.so/v1` | The API root. A missing `/v1` is added. Plain `http` is only allowed for `localhost`, `127.0.0.1` and `[::1]`. |
+| `timeout`         | `BUNCE_TIMEOUT`         | `30`                      | The request timeout in seconds. It must be greater than zero.                        |
+| `connect_timeout` | `BUNCE_CONNECT_TIMEOUT` | `10`                      | The connection timeout in seconds. It must be greater than zero.                     |
+
+The package reads the secret key when a request is sent, so Artisan commands run without it. Sending a request with no key throws a `MissingSecretKeyException`. A key with control characters, or a base URL that is not https, throws a `BunceConfigurationException`.
+
 ## Contributing
 
 Contributions are welcome. Read the [contributing guide](CONTRIBUTING.md) first.
