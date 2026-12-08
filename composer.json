@@ -26,6 +26,7 @@
         "illuminate/contracts": "^10.0||^11.0||^12.0||^13.0",
         "illuminate/mail": "^10.0||^11.0||^12.0||^13.0",
         "illuminate/support": "^10.0||^11.0||^12.0||^13.0",
+        "laravel/prompts": "^0.1.15||^0.2||^0.3",
         "saloonphp/saloon": "^4.0"
     }
 }
