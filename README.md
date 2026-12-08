@@ -844,6 +844,28 @@ $sent = Bunce::sendBroadcastSms(new BroadcastSmsData(
 ));
 ```
 
+#### sendBroadcastPushNotification()
+
+Sends a push notification broadcast and returns `true` when the API reports success.
+
+```php
+use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastData;
+use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastPushNotificationData;
+use Bunce\Laravel\Enums\ScheduleType;
+use Bunce\Laravel\Facades\Bunce;
+
+$sent = Bunce::sendBroadcastPushNotification(new BroadcastPushNotificationData(
+    new BroadcastData(
+        subject: 'New feature',
+        message: 'Open the app to try it.',
+        scheduleType: ScheduleType::SEND_LATER,
+        allCustomers: true,
+        scheduleDate: '2026-12-12 09:00:00',
+        timezone: 'Africa/Lagos',
+    ),
+));
+```
+
 ## Things to know
 
 ## Contributing
