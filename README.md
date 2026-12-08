@@ -322,6 +322,22 @@ $event = Bunce::createEvent(new CreateEventData(
 $event->id; // string
 ```
 
+#### getEvents()
+
+```php
+use Bunce\Laravel\Facades\Bunce;
+
+$page = Bunce::getEvents(perPage: 20);
+
+foreach ($page as $event) {
+    $event->name; // string
+}
+
+if ($page->hasNextPage) {
+    $next = Bunce::getEvents(perPage: 20, cursor: $page->nextCursor);
+}
+```
+
 ### Messaging
 
 Send transactional messages and manage templates.
