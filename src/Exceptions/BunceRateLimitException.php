@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Exceptions;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use Saloon\Http\Response;
 
 /**
@@ -29,10 +31,37 @@ class BunceRateLimitException extends BunceApiException
         return $this->retryAfter;
     }
 
+    /**
+     * Turns a Retry-After value (delay seconds or an HTTP date) into seconds from now.
+     */
     private static function parseRetryAfter(string $value): ?int
     {
         $value = trim($value);
 
-        return preg_match('/^[0-9]+$/D', $value) === 1 ? (int) $value : null;
+        if (preg_match('/^[0-9]+$/D', $value) === 1) {
+            return (int) $value;
+        }
+
+        $date = self::parseHttpDate($value);
+
+        return $date === null ? null : max(0, $date - time());
+    }
+
+    /**
+     * Reads the preferred HTTP date form (IMF-fixdate) and the obsolete RFC 850 form.
+     */
+    private static function parseHttpDate(string $value): ?int
+    {
+        foreach (['D, d M Y H:i:s \G\M\T', 'l, d-M-y H:i:s \G\M\T'] as $format) {
+            $date = DateTimeImmutable::createFromFormat('!'.$format, $value, new DateTimeZone('UTC'));
+            $errors = DateTimeImmutable::getLastErrors();
+            $isExact = $errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0);
+
+            if ($date !== false && $isExact) {
+                return $date->getTimestamp();
+            }
+        }
+
+        return null;
     }
 }

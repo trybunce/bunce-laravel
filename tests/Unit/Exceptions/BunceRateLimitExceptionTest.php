@@ -28,3 +28,26 @@ it('reads the retry-after seconds', function (string $retryAfter, int $seconds):
     'zero' => ['0', 0],
     'padded' => [' 120 ', 120],
 ]);
+
+it('parses an http-date retry-after', function (string $format): void {
+    $exception = BunceRateLimitException::fromResponse(PlainConnector::respond(
+        ['success' => false, 'message' => 'Too many requests.'],
+        429,
+        ['Retry-After' => gmdate($format, time() + 120)],
+    ));
+
+    expect($exception->getRetryAfter())->toBeGreaterThanOrEqual(118)->toBeLessThanOrEqual(120);
+})->with([
+    'imf-fixdate' => ['D, d M Y H:i:s \G\M\T'],
+    'rfc 850' => ['l, d-M-y H:i:s \G\M\T'],
+]);
+
+it('reads a retry-after date in the past as zero seconds', function (): void {
+    $exception = BunceRateLimitException::fromResponse(PlainConnector::respond(
+        ['success' => false, 'message' => 'Too many requests.'],
+        429,
+        ['Retry-After' => 'Wed, 21 Oct 2015 07:28:00 GMT'],
+    ));
+
+    expect($exception->getRetryAfter())->toBe(0);
+});
