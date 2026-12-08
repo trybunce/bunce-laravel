@@ -218,3 +218,15 @@ it('returns false from triggerEvent() when the API does not confirm the trigger'
 
     expect(eventsConnector()->triggerEvent(new TriggerEventData('e-1')))->toBeFalse();
 });
+
+it('throws a BunceValidationException when triggerEvent() fails validation', function (): void {
+    MockClient::global([
+        TriggerEvent::class => MockResponse::make([
+            'success' => false,
+            'message' => 'Validation failed',
+            'errors' => ['payload' => ['The payload must contain an email or a customer.']],
+        ], 422),
+    ]);
+
+    eventsConnector()->triggerEvent(new TriggerEventData('e-1'));
+})->throws(BunceValidationException::class, 'Validation failed');
