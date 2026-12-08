@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+use Bunce\Laravel\Actions\ImportCustomersAction;
+use Bunce\Laravel\BunceConnector;
+use Bunce\Laravel\Requests\Customers\BulkCreateCustomers;
+use Bunce\Laravel\Tests\Support\ImportableUser;
+use Saloon\Http\Faking\MockClient;
+use Saloon\Http\Faking\MockResponse;
+use Saloon\Http\Request;
+use Saloon\Http\Response;
+
+beforeEach(function (): void {
+    ImportableUser::createTable();
+});
+
+/**
+ * @return array<string, mixed>
+ */
+function bulkCreated(): array
+{
+    return ['success' => true, 'message' => 'Customers created successfully.', 'data' => []];
+}
+
+it('sends the rows of a model to the bulk create endpoint', function (): void {
+    ImportableUser::seed([
+        ['name' => 'Ada Lovelace', 'email' => 'ada@example.test', 'phone' => '+2348100000001'],
+        ['name' => 'Alan Turing', 'email' => 'alan@example.test', 'phone' => '+2348100000002'],
+    ]);
+    $mockClient = MockClient::global([BulkCreateCustomers::class => MockResponse::make(bulkCreated())]);
+
+    $result = (new ImportCustomersAction(new BunceConnector))->execute(ImportableUser::class);
+
+    expect($result->imported)->toBe(2)
+        ->and($result->failed)->toBe(0)
+        ->and($result->skipped)->toBe(0);
+    $mockClient->assertSentCount(1);
+    $mockClient->assertSent(fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"customers":[{"email":"ada@example.test","first_name":"Ada","last_name":"Lovelace","phone_no":"+2348100000001"},{"email":"alan@example.test","first_name":"Alan","last_name":"Turing","phone_no":"+2348100000002"}]}');
+});
