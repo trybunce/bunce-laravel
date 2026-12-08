@@ -7,6 +7,7 @@ namespace Bunce\Laravel\Concerns;
 use Bunce\Laravel\DataTransferObjects\Customers\CustomerData;
 use Bunce\Laravel\DataTransferObjects\Segments\CreateSegmentData;
 use Bunce\Laravel\DataTransferObjects\Segments\UpdateSegmentData;
+use Bunce\Laravel\Requests\Segments\AddAllSegmentCustomers;
 use Bunce\Laravel\Requests\Segments\AddSegmentCustomers;
 use Bunce\Laravel\Requests\Segments\CreateSegment;
 use Bunce\Laravel\Requests\Segments\GetSegment;
@@ -74,6 +75,16 @@ trait ManagesSegments
             $segmentId,
             array_values($customers->map(fn (CustomerData $customer): array => $customer->toArray())->all()),
         ));
+
+        return $response instanceof BunceApiResponse && $response->success();
+    }
+
+    /**
+     * Adds every customer to a segment.
+     */
+    public function addAllSegmentCustomers(string $segmentId): bool
+    {
+        $response = $this->send(new AddAllSegmentCustomers($segmentId));
 
         return $response instanceof BunceApiResponse && $response->success();
     }
