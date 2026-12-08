@@ -5,6 +5,11 @@ declare(strict_types=1);
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Exceptions\BunceConfigurationException;
 use Bunce\Laravel\Tests\Support\PingRequest;
+use Saloon\Exceptions\Request\RequestException;
+use Saloon\Exceptions\Request\Statuses\InternalServerErrorException;
+use Saloon\Exceptions\Request\Statuses\NotFoundException;
+use Saloon\Exceptions\Request\Statuses\TooManyRequestsException;
+use Saloon\Exceptions\Request\Statuses\UnauthorizedException;
 use Saloon\Http\Connector;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
@@ -238,4 +243,27 @@ it('never stores the secret key on the connector', function (): void {
     $connector->getAuthenticator();
 
     expect(var_export($connector, true))->not->toContain('sk_test_secret');
+});
+
+it('throws on error responses', function (int $status, string $exception): void {
+    $connector = new BunceConnector;
+    $connector->withMockClient(new MockClient([
+        MockResponse::make(['success' => false, 'message' => 'Failed.'], $status),
+    ]));
+
+    expect(fn () => $connector->send(new PingRequest))->toThrow($exception);
+})->with([
+    'bad request' => [400, RequestException::class],
+    'unauthorized' => [401, UnauthorizedException::class],
+    'not found' => [404, NotFoundException::class],
+    'unprocessable' => [422, RequestException::class],
+    'too many requests' => [429, TooManyRequestsException::class],
+    'server error' => [500, InternalServerErrorException::class],
+]);
+
+it('does not throw on success responses', function (): void {
+    $connector = new BunceConnector;
+    $connector->withMockClient(new MockClient([MockResponse::make(['success' => true])]));
+
+    expect($connector->send(new PingRequest)->status())->toBe(200);
 });
