@@ -114,3 +114,23 @@ it('sends a bunce-laravel user agent', function (): void {
 
     expect($psrRequest->getHeaderLine('User-Agent'))->toBe('bunce-laravel/0.1.0 php/'.PHP_VERSION);
 });
+
+it('authenticates with the X-Authorization header', function (): void {
+    $connector = new BunceConnector;
+    $connector->withMockClient(new MockClient([MockResponse::make(['success' => true])]));
+
+    $psrRequest = $connector->send(new PingRequest)->getPsrRequest();
+
+    expect($psrRequest->getHeaderLine('X-Authorization'))->toBe('sk_test_secret')
+        ->and($psrRequest->hasHeader('Authorization'))->toBeFalse();
+});
+
+it('reads the secret key when the request is sent', function (): void {
+    $connector = new BunceConnector;
+    $connector->withMockClient(new MockClient([MockResponse::make(['success' => true])]));
+
+    config()->set('bunce.secret_key', 'sk_changed_later');
+
+    expect($connector->send(new PingRequest)->getPsrRequest()->getHeaderLine('X-Authorization'))
+        ->toBe('sk_changed_later');
+});

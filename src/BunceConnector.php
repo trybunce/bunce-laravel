@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bunce\Laravel;
 
 use Bunce\Laravel\Exceptions\BunceConfigurationException;
+use Saloon\Http\Auth\HeaderAuthenticator;
 use Saloon\Http\Connector;
 
 class BunceConnector extends Connector
@@ -47,6 +48,16 @@ class BunceConnector extends Connector
             'Content-Type' => 'application/json',
             'User-Agent' => 'bunce-laravel/'.self::VERSION.' php/'.PHP_VERSION,
         ];
+    }
+
+    /**
+     * The key is read from config for every request, so building the connector needs no key.
+     */
+    protected function defaultAuth(): HeaderAuthenticator
+    {
+        $secretKey = config('bunce.secret_key');
+
+        return new HeaderAuthenticator(is_string($secretKey) ? $secretKey : '', 'X-Authorization');
     }
 
     /**
