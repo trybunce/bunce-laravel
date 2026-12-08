@@ -7,6 +7,7 @@ use Bunce\Laravel\Exceptions\BunceApiException;
 use Bunce\Laravel\Exceptions\BunceAuthenticationException;
 use Bunce\Laravel\Exceptions\BunceNotFoundException;
 use Bunce\Laravel\Exceptions\BunceRateLimitException;
+use Bunce\Laravel\Exceptions\BunceServerException;
 use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Tests\Support\PingRequest;
 use Saloon\Http\Faking\MockClient;
@@ -93,4 +94,15 @@ it('maps 429 to BunceRateLimitException', function (): void {
     expect($exception)->toBeInstanceOf(BunceRateLimitException::class)
         ->and($exception->getStatusCode())->toBe(429)
         ->and($exception instanceof BunceRateLimitException ? $exception->getRetryAfter() : null)->toBe(30);
+});
+
+it('maps 500 to BunceServerException', function (): void {
+    $exception = failedBunceRequest(MockResponse::make(
+        ['success' => false, 'message' => 'Something went wrong.'],
+        500,
+    ));
+
+    expect($exception::class)->toBe(BunceServerException::class)
+        ->and($exception->getStatusCode())->toBe(500)
+        ->and($exception->getMessage())->toBe('Something went wrong.');
 });
