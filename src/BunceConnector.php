@@ -38,6 +38,17 @@ class BunceConnector extends Connector
     }
 
     /**
+     * @return array<string, string>
+     */
+    protected function defaultHeaders(): array
+    {
+        return [
+            'Accept' => 'application/json',
+            'Content-Type' => 'application/json',
+        ];
+    }
+
+    /**
      * The messages never repeat the configured value, because it can hold credentials.
      */
     private function assertSecureBaseUrl(string $baseUrl): void

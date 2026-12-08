@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Exceptions\BunceConfigurationException;
+use Bunce\Laravel\Tests\Support\PingRequest;
 use Saloon\Http\Connector;
+use Saloon\Http\Faking\MockClient;
+use Saloon\Http\Faking\MockResponse;
 
 it('is a saloon connector', function (): void {
     expect(new BunceConnector)->toBeInstanceOf(Connector::class)
@@ -91,3 +94,14 @@ it('allows plain http for loopback hosts', function (string $configured, string 
     'ipv6 loopback' => ['http://[::1]:9000/', 'http://[::1]:9000/v1'],
     'https is always fine' => ['https://localhost/v1', 'https://localhost/v1'],
 ]);
+
+it('sends json accept and content-type headers', function (): void {
+    $connector = new BunceConnector;
+    $connector->withMockClient(new MockClient([MockResponse::make(['success' => true])]));
+
+    $psrRequest = $connector->send(new PingRequest)->getPsrRequest();
+
+    expect($psrRequest->getUri()->__toString())->toBe('https://api.bunce.so/v1/ping')
+        ->and($psrRequest->getHeaderLine('Accept'))->toBe('application/json')
+        ->and($psrRequest->getHeaderLine('Content-Type'))->toBe('application/json');
+});
