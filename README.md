@@ -551,6 +551,15 @@ $message->channel;
 $message->totalDelivered;
 ```
 
+#### TemplateChannel
+
+The channel of a template, for `CreateTemplateData`. A `Template` returned by the API carries a `TemplateChannel` case, or the raw string when the API sends a channel this package does not list.
+
+| Case    | Value   |
+| ------- | ------- |
+| `EMAIL` | `email` |
+| `SMS`   | `sms`   |
+
 ### Segments
 
 List segments and manage the customers in them.
