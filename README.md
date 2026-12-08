@@ -397,6 +397,25 @@ Send transactional messages and manage templates.
 
 <!-- module:messaging -->
 
+#### createTemplate()
+
+Creates a message template and returns the `Template`. The channel is a `TemplateChannel` case or the string `email` or `sms`.
+
+```php
+use Bunce\Laravel\DataTransferObjects\Messaging\CreateTemplateData;
+use Bunce\Laravel\Enums\TemplateChannel;
+use Bunce\Laravel\Facades\Bunce;
+
+$template = Bunce::createTemplate(new CreateTemplateData(
+    subject: 'Mobile Verification Code',
+    message: 'Your verification code is {{code}}',
+    channel: TemplateChannel::SMS,
+));
+
+$template->id;
+$template->channel; // TemplateChannel::SMS
+```
+
 ### Segments
 
 List segments and manage the customers in them.
