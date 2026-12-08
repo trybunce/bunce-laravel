@@ -1,0 +1,63 @@
+{
+    "name": "trybunce/bunce-laravel",
+    "description": "Laravel SDK for the Bunce API",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "bunce",
+        "laravel",
+        "sdk",
+        "api",
+        "customer engagement"
+    ],
+    "homepage": "https://github.com/trybunce/bunce-laravel",
+    "support": {
+        "issues": "https://github.com/trybunce/bunce-laravel/issues",
+        "source": "https://github.com/trybunce/bunce-laravel"
+    },
+    "authors": [
+        {
+            "name": "Damilare Anjorin"
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "illuminate/console": "^10.0||^11.0||^12.0||^13.0",
+        "illuminate/contracts": "^10.0||^11.0||^12.0||^13.0",
+        "illuminate/mail": "^10.0||^11.0||^12.0||^13.0",
+        "illuminate/support": "^10.0||^11.0||^12.0||^13.0",
+        "laravel/prompts": "^0.1.15||^0.2||^0.3",
+        "saloonphp/saloon": "^4.0"
+    },
+    "require-dev": {
+        "larastan/larastan": "^2.9||^3.0",
+        "laravel/pint": "^1.0",
+        "orchestra/testbench": "^8.0||^9.0||^10.0||^11.0",
+        "pestphp/pest": "^2.0||^3.0||^4.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Bunce\\Laravel\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Bunce\\Laravel\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true,
+            "php-http/discovery": false
+        },
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "scripts": {
+        "test": "vendor/bin/pest",
+        "analyse": "phpstan analyse --no-progress --memory-limit=1G",
+        "lint": "pint --test",
+        "lint:fix": "pint"
+    }
+}
