@@ -302,6 +302,26 @@ Trigger events for your customers.
 
 <!-- module:events -->
 
+#### createEvent()
+
+```php
+use Bunce\Laravel\DataTransferObjects\Events\CreateEventData;
+use Bunce\Laravel\DataTransferObjects\Events\EventParameterData;
+use Bunce\Laravel\Enums\EventParameterType;
+use Bunce\Laravel\Facades\Bunce;
+
+$event = Bunce::createEvent(new CreateEventData(
+    name: 'Successful Purchase',
+    description: 'Triggered when a customer pays',
+    parameters: [
+        new EventParameterData('amount', EventParameterType::NUMERIC, required: true),
+        new EventParameterData('purchased_at', EventParameterType::TIMESTAMP, required: false),
+    ],
+));
+
+$event->id; // string
+```
+
 ### Messaging
 
 Send transactional messages and manage templates.
