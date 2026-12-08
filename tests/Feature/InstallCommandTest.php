@@ -154,3 +154,13 @@ it('rejects an invalid answer to the secret key prompt', function (string $answe
     'blank' => ['   ', 'The secret key is required.'],
     'control character' => ["sk\x07key", 'The secret key must not contain control characters.'],
 ]);
+
+it('fails with a clear message when the .env file cannot be written', function (): void {
+    @unlink(app()->environmentFilePath());
+    mkdir(app()->environmentFilePath());
+
+    artisan('bunce:install', ['--key' => 'sk_test_abc', '--no-interaction' => true])
+        ->expectsOutputToContain('The environment file could not be written. Add BUNCE_SECRET_KEY to your environment yourself.')
+        ->doesntExpectOutputToContain('sk_test_abc')
+        ->assertExitCode(1);
+});

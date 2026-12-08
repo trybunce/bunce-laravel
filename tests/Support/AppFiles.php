@@ -30,6 +30,10 @@ class AppFiles
     public static function restore(): void
     {
         foreach (self::$originals as $path => $original) {
+            if (is_dir($path)) {
+                rmdir($path);
+            }
+
             if ($original === null) {
                 if (is_file($path)) {
                     unlink($path);

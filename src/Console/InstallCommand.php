@@ -7,6 +7,7 @@ namespace Bunce\Laravel\Console;
 use Bunce\Laravel\BunceLaravelServiceProvider;
 use Bunce\Laravel\Support\EnvironmentFile;
 use Illuminate\Console\Command;
+use RuntimeException;
 
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\password;
@@ -26,7 +27,10 @@ class InstallCommand extends Command
         }
 
         $this->publishConfig();
-        $this->writeSecretKey($key);
+
+        if (! $this->writeSecretKey($key)) {
+            return self::FAILURE;
+        }
 
         return self::SUCCESS;
     }
@@ -96,13 +100,21 @@ class InstallCommand extends Command
         return null;
     }
 
-    private function writeSecretKey(#[\SensitiveParameter] string $key): void
+    private function writeSecretKey(#[\SensitiveParameter] string $key): bool
     {
         $path = $this->laravel->environmentFilePath();
 
-        (new EnvironmentFile($path))->set('BUNCE_SECRET_KEY', $key);
+        try {
+            (new EnvironmentFile($path))->set('BUNCE_SECRET_KEY', $key);
+        } catch (RuntimeException $exception) {
+            $this->components->error($exception->getMessage().' Add BUNCE_SECRET_KEY to your environment yourself.');
+
+            return false;
+        }
 
         $this->components->info('Saved BUNCE_SECRET_KEY to '.basename($path).'.');
+
+        return true;
     }
 
     /**
