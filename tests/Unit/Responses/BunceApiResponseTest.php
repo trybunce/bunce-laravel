@@ -59,3 +59,19 @@ it('has no message when the envelope has none', function (string $body): void {
     'empty body' => '',
     'not json' => 'oops',
 ]);
+
+it('reads the data of the envelope', function (string $body, mixed $expected): void {
+    expect(bunceResponse(MockResponse::make($body))->data())->toBe($expected);
+})->with([
+    'object' => ['{"success": true, "data": {"id": "c1", "tags": ["a"]}}', ['id' => 'c1', 'tags' => ['a']]],
+    'list' => ['{"success": true, "data": [{"id": 1}, {"id": 2}]}', [['id' => 1], ['id' => 2]]],
+    'empty object' => ['{"success": true, "data": {}}', []],
+    'true' => ['{"success": true, "data": true}', true],
+    'false' => ['{"success": true, "data": false}', false],
+    'null' => ['{"success": true, "data": null}', null],
+    'missing' => ['{"success": true}', null],
+    'a scalar string' => ['{"success": true, "data": "ok"}', null],
+    'a number' => ['{"success": true, "data": 5}', null],
+    'empty body' => ['', null],
+    'not json' => ['<html></html>', null],
+]);

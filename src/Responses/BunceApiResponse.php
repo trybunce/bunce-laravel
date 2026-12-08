@@ -30,6 +30,26 @@ class BunceApiResponse extends Response
     }
 
     /**
+     * The `data` of the envelope: an object, a list, a boolean or null. Any other value reads as null.
+     *
+     * @return array<string, mixed>|list<mixed>|bool|null
+     */
+    public function data(): array|bool|null
+    {
+        $data = $this->envelope()['data'] ?? null;
+
+        if (is_bool($data)) {
+            return $data;
+        }
+
+        if (! is_array($data)) {
+            return null;
+        }
+
+        return array_is_list($data) ? $data : $this->stringKeys($data);
+    }
+
+    /**
      * The decoded body, or an empty array when the body is empty or not a JSON object or list.
      *
      * @return array<mixed>
@@ -47,5 +67,20 @@ class BunceApiResponse extends Response
         }
 
         return $this->envelope = is_array($decoded) ? $decoded : [];
+    }
+
+    /**
+     * @param  array<mixed>  $values
+     * @return array<string, mixed>
+     */
+    private function stringKeys(array $values): array
+    {
+        $keyed = [];
+
+        foreach ($values as $key => $value) {
+            $keyed[(string) $key] = $value;
+        }
+
+        return $keyed;
     }
 }
