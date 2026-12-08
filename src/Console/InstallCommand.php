@@ -32,7 +32,7 @@ class InstallCommand extends Command
             return self::FAILURE;
         }
 
-        if ($this->option('mailer') === true && ! $this->writeMailer()) {
+        if ($this->shouldSetMailer() && ! $this->writeMailer()) {
             return self::FAILURE;
         }
 
@@ -88,6 +88,19 @@ class InstallCommand extends Command
             required: true,
             validate: fn (string $value): ?string => $this->secretKeyError(trim($value)),
         ));
+    }
+
+    /**
+     * Asked once, unless --mailer already says yes. Without interaction only --mailer changes the mailer.
+     */
+    private function shouldSetMailer(): bool
+    {
+        if ($this->option('mailer') === true) {
+            return true;
+        }
+
+        return $this->input->isInteractive()
+            && confirm(label: 'Do you want to send your mail through Bunce (set MAIL_MAILER=bunce)?', default: true);
     }
 
     private function writeMailer(): bool

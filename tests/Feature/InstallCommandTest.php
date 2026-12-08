@@ -29,6 +29,7 @@ it('leaves a config file that exists when the overwrite is declined', function (
 
     artisan('bunce:install', ['--key' => 'sk_test_abc'])
         ->expectsConfirmation('config/bunce.php already exists. Do you want to overwrite it?', 'no')
+        ->expectsConfirmation('Do you want to send your mail through Bunce (set MAIL_MAILER=bunce)?', 'no')
         ->expectsOutputToContain('Kept your config/bunce.php.')
         ->assertExitCode(0);
 
@@ -50,6 +51,7 @@ it('overwrites a config file that exists when the overwrite is confirmed', funct
 
     artisan('bunce:install', ['--key' => 'sk_test_abc'])
         ->expectsConfirmation('config/bunce.php already exists. Do you want to overwrite it?', 'yes')
+        ->expectsConfirmation('Do you want to send your mail through Bunce (set MAIL_MAILER=bunce)?', 'no')
         ->expectsOutputToContain('Published config/bunce.php')
         ->assertExitCode(0);
 
@@ -90,6 +92,7 @@ it('asks for the secret key with a hidden prompt', function (): void {
 
     artisan('bunce:install')
         ->expectsQuestion('Enter your Bunce secret key', 'sk_test_prompted')
+        ->expectsConfirmation('Do you want to send your mail through Bunce (set MAIL_MAILER=bunce)?', 'no')
         ->expectsOutputToContain('Saved BUNCE_SECRET_KEY to .env.')
         ->doesntExpectOutputToContain('sk_test_prompted')
         ->assertExitCode(0);
@@ -100,6 +103,7 @@ it('asks for the secret key with a hidden prompt', function (): void {
 it('does not ask for the secret key when --key is given', function (): void {
     artisan('bunce:install', ['--key' => 'sk_test_abc'])
         ->doesntExpectOutputToContain('Enter your Bunce secret key')
+        ->expectsConfirmation('Do you want to send your mail through Bunce (set MAIL_MAILER=bunce)?', 'no')
         ->assertExitCode(0);
 });
 
@@ -182,4 +186,31 @@ it('does not touch MAIL_MAILER without --mailer when it runs without interaction
         ->assertExitCode(0);
 
     expect((string) file_get_contents(app()->environmentFilePath()))->toBe("MAIL_MAILER=log\nBUNCE_SECRET_KEY=sk_test_abc\n");
+});
+
+it('sets MAIL_MAILER=bunce when the question is confirmed', function (): void {
+    file_put_contents(app()->environmentFilePath(), "MAIL_MAILER=log\n");
+
+    artisan('bunce:install', ['--key' => 'sk_test_abc'])
+        ->expectsConfirmation('Do you want to send your mail through Bunce (set MAIL_MAILER=bunce)?', 'yes')
+        ->expectsOutputToContain('Saved MAIL_MAILER=bunce to .env.')
+        ->assertExitCode(0);
+
+    expect((string) file_get_contents(app()->environmentFilePath()))->toBe("MAIL_MAILER=bunce\nBUNCE_SECRET_KEY=sk_test_abc\n");
+});
+
+it('leaves MAIL_MAILER alone when the question is declined', function (): void {
+    file_put_contents(app()->environmentFilePath(), "MAIL_MAILER=log\n");
+
+    artisan('bunce:install', ['--key' => 'sk_test_abc'])
+        ->expectsConfirmation('Do you want to send your mail through Bunce (set MAIL_MAILER=bunce)?', 'no')
+        ->assertExitCode(0);
+
+    expect((string) file_get_contents(app()->environmentFilePath()))->toBe("MAIL_MAILER=log\nBUNCE_SECRET_KEY=sk_test_abc\n");
+});
+
+it('does not ask about the mailer when --mailer is given', function (): void {
+    artisan('bunce:install', ['--key' => 'sk_test_abc', '--mailer' => true])
+        ->doesntExpectOutputToContain('Do you want to send your mail through Bunce (set MAIL_MAILER=bunce)?')
+        ->assertExitCode(0);
 });
