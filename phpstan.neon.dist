@@ -4,6 +4,8 @@ includes:
 parameters:
     level: max
     phpVersion: 80200
+    # The package ships its own config/ directory, which Larastan does not see as the application config directory.
+    noEnvCallsOutsideOfConfig: false
     paths:
         - src
         - config
