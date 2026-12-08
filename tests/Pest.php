@@ -6,6 +6,8 @@ use Bunce\Laravel\Tests\TestCase;
 use Saloon\Config;
 use Saloon\Http\Faking\MockClient;
 
+require_once __DIR__.'/Support/artisan.php';
+
 Config::preventStrayRequests();
 
 uses(TestCase::class)
