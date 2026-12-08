@@ -76,16 +76,17 @@ it('wraps a Bunce API error in a TransportException without chaining it', functi
 
     $email = (new Email)->from('hello@example.test')->to('ada@example.test')->subject('Welcome')->html('<p>Hi</p>');
 
+    $exception = null;
+
     try {
         (new BunceTransport(new BunceConnector))->send($email);
-    } catch (TransportException $exception) {
-        expect($exception->getMessage())->toBe('Sender domain is not verified')
-            ->and($exception->getPrevious())->toBeNull();
-
-        return;
+    } catch (TransportException $caught) {
+        $exception = $caught;
     }
 
-    $this->fail('The transport did not throw.');
+    expect($exception)->toBeInstanceOf(TransportException::class)
+        ->and($exception?->getMessage())->toBe('Sender domain is not verified')
+        ->and($exception?->getPrevious())->toBeNull();
 });
 
 it('wraps a network failure in a TransportException', function (): void {
@@ -95,16 +96,17 @@ it('wraps a network failure in a TransportException', function (): void {
 
     $email = (new Email)->from('hello@example.test')->to('ada@example.test')->subject('Welcome')->html('<p>Hi</p>');
 
+    $exception = null;
+
     try {
         (new BunceTransport(new BunceConnector))->send($email);
-    } catch (TransportException $exception) {
-        expect($exception->getMessage())->toBe('The Bunce API request failed before a complete response was received.')
-            ->and($exception->getPrevious())->toBeNull();
-
-        return;
+    } catch (TransportException $caught) {
+        $exception = $caught;
     }
 
-    $this->fail('The transport did not throw.');
+    expect($exception)->toBeInstanceOf(TransportException::class)
+        ->and($exception?->getMessage())->toBe('The Bunce API request failed before a complete response was received.')
+        ->and($exception?->getPrevious())->toBeNull();
 });
 
 it('wraps a missing secret key in a TransportException', function (): void {

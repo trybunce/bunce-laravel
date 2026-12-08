@@ -93,18 +93,19 @@ it('rejects cc, bcc and attachments before any request', function (Closure $conf
         SendEmail::class => MockResponse::make(['success' => true, 'data' => null], 200),
     ]);
 
+    $thrown = false;
+
     try {
         Mail::raw('Hi Ada', function (Message $message) use ($configure): void {
             $message->to('ada@example.test')->subject('Welcome');
             $configure($message);
         });
     } catch (TransportException) {
-        $mockClient->assertNothingSent();
-
-        return;
+        $thrown = true;
     }
 
-    $this->fail('The mailer did not throw.');
+    expect($thrown)->toBeTrue();
+    $mockClient->assertNothingSent();
 })->with([
     'cc' => [fn (Message $message): Message => $message->cc('grace@example.test')],
     'bcc' => [fn (Message $message): Message => $message->bcc('grace@example.test')],
