@@ -468,6 +468,24 @@ $sent = Bunce::sendEmail(new SendEmailData(
 ));
 ```
 
+#### sendSms()
+
+Sends a transactional SMS and returns `true` when the API confirms it. Identify the recipient with `email`, `customerId` or `customer`. `phoneNo` is required when the customer has no saved phone number, and it must be in international format. Empty `variables` are sent as `{}`.
+
+```php
+use Bunce\Laravel\DataTransferObjects\Messaging\SendSmsData;
+use Bunce\Laravel\Facades\Bunce;
+
+$sent = Bunce::sendSms(new SendSmsData(
+    senderId: 'Example',
+    subject: 'Reset Password OTP',
+    message: 'Your OTP is {{otp}}',
+    email: 'ada@example.com',
+    phoneNo: '+2348012345678',
+    variables: ['otp' => '0000'],
+));
+```
+
 ### Segments
 
 List segments and manage the customers in them.
