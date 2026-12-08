@@ -6,6 +6,7 @@ use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Exceptions\BunceApiException;
 use Bunce\Laravel\Exceptions\BunceAuthenticationException;
 use Bunce\Laravel\Exceptions\BunceNotFoundException;
+use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Tests\Support\PingRequest;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
@@ -66,4 +67,17 @@ it('maps 409 to BunceApiException', function (): void {
     expect($exception::class)->toBe(BunceApiException::class)
         ->and($exception->getStatusCode())->toBe(409)
         ->and($exception->getMessage())->toBe('A customer with this email already exists.');
+});
+
+it('maps 422 to BunceValidationException', function (): void {
+    $exception = failedBunceRequest(MockResponse::make([
+        'success' => false,
+        'message' => 'The given data was invalid.',
+        'errors' => ['email' => ['The email must be a valid email address.']],
+    ], 422));
+
+    expect($exception::class)->toBe(BunceValidationException::class)
+        ->and($exception->getStatusCode())->toBe(422)
+        ->and($exception->getMessage())->toBe('The given data was invalid.')
+        ->and($exception->getErrors())->toBe(['email' => ['The email must be a valid email address.']]);
 });
