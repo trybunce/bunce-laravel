@@ -6,6 +6,7 @@ use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\DeviceData;
 use Bunce\Laravel\DataTransferObjects\Customers\UpdateCustomerData;
 use Bunce\Laravel\Enums\DeviceType;
+use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Customers\UpdateCustomer;
 use Saloon\Enums\Method;
@@ -72,3 +73,16 @@ it('returns false when the envelope does not say success', function (): void {
 
     expect($bunce->updateCustomer('cust_1', new UpdateCustomerData(firstName: 'Ada')))->toBeFalse();
 });
+
+it('throws on a failed updateCustomer()', function (): void {
+    MockClient::global([UpdateCustomer::class => MockResponse::make([
+        'success' => false,
+        'message' => 'The email field must be a valid email address.',
+        'errors' => ['email' => ['The email field must be a valid email address.']],
+    ], 422)]);
+
+    /** @var BunceConnector $bunce */
+    $bunce = Bunce::getFacadeRoot();
+
+    $bunce->updateCustomer('cust_1', new UpdateCustomerData(email: 'nope'));
+})->throws(BunceValidationException::class);
