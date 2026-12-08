@@ -73,6 +73,46 @@ This creates `config/bunce.php`:
 
 The package reads the secret key when a request is sent, so Artisan commands run without it. Sending a request with no key throws a `MissingSecretKeyException`. A key with control characters, or a base URL that is not https, throws a `BunceConfigurationException`.
 
+## Error handling
+
+Every error response throws a `BunceApiException`, or one of its subclasses for the common statuses:
+
+| Status         | Exception                      |
+| -------------- | ------------------------------ |
+| 400            | `BunceBadRequestException`     |
+| 401            | `BunceAuthenticationException` |
+| 404            | `BunceNotFoundException`       |
+| 422            | `BunceValidationException`     |
+| 429            | `BunceRateLimitException`      |
+| 500 to 599     | `BunceServerException`         |
+| any other 4xx  | `BunceApiException`            |
+
+```php
+use Bunce\Laravel\Exceptions\BunceApiException;
+use Bunce\Laravel\Exceptions\BunceRateLimitException;
+use Bunce\Laravel\Exceptions\BunceTransportException;
+use Bunce\Laravel\Exceptions\BunceValidationException;
+
+try {
+    // Any Bunce::...() call
+} catch (BunceValidationException $exception) {
+    $exception->getErrors();       // array<int|string, mixed>, the `errors` of the response
+} catch (BunceRateLimitException $exception) {
+    $exception->getRetryAfter();   // ?int, seconds from the Retry-After header
+} catch (BunceApiException $exception) {
+    $exception->getStatusCode();   // int
+    $exception->getMessage();      // the `message` of the response, or a message with the status code
+    $exception->getResponseBody(); // ?array, the decoded body when it is a JSON object
+    $exception->getRawBody();      // string
+} catch (BunceTransportException $exception) {
+    // No complete response arrived: a DNS failure, a refused connection or a timeout.
+}
+```
+
+All of them extend `BunceException`, which also covers configuration errors and unsafe IDs.
+
+The exceptions never keep the request, because it holds the secret key in the `X-Authorization` header. A `BunceTransportException` keeps the class name and message of the network error in a plain `RuntimeException` (`getPrevious()`), and the package exceptions drop the call arguments from their stack trace.
+
 ## Usage
 
 The `Bunce` facade resolves the `BunceConnector` singleton:
