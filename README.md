@@ -27,6 +27,7 @@ A strictly typed Laravel client for the Bunce REST API, built on Saloon 4.
   * [Attributes](#attributes)
   * [Broadcasts](#broadcasts)
 * [Things to know](#things-to-know)
+* [Coming from bunce-php or @bunce/node](#coming-from-bunce-php-or-buncenode)
 * [Contributing](#contributing)
 * [License](#license)
 <!--te-->
@@ -1114,6 +1115,61 @@ foreach ($page as $log) {
 - **A bulk call can succeed in part.** When some customers of `bulkCreateCustomers()` fail, Bunce saves the others and answers with 422, so the call throws a `BunceValidationException`. Read `getErrors()` for the failures. `setCustomerAttributeValues()` does not throw for a rejected row: it returns a `BulkResult`, so check `hasErrors()` and read `$result->errors`.
 - **Saloon 4 is required.** The package needs `saloonphp/saloon` `^4.0`. Saloon 3 is blocked by the security advisories CVE-2026-33942, CVE-2026-33182 and CVE-2026-33183, so Composer does not install it.
 - **Laravel 10 and 11 are past security support.** Composer blocks every release of them through security advisories, so installing the package there needs `composer config audit.block-insecure false`. Upgrade to Laravel 12 or 13 when you can.
+
+## Coming from bunce-php or @bunce/node
+
+The [bunce-php](https://github.com/trybunce/bunce-php) and [@bunce/node](https://github.com/trybunce/bunce-node) SDKs call the same API. This table shows the call of each SDK next to the `Bunce` facade call of this package. A dash means the SDK has no such call.
+
+| Node (`bunce.<module>.<method>()`) | PHP SDK (`$bunce-><Module>-><method>()`) | Laravel facade |
+| ---------------------------------- | ---------------------------------------- | -------------- |
+| `customers.create()`               | `Customers->create()`                    | `Bunce::createCustomer()` |
+| `customers.bulkCreate()`           | `Customers->bulkCreate()`                | `Bunce::bulkCreateCustomers()` |
+| `customers.list()`                 | `Customers->list()`                      | `Bunce::getCustomers()` |
+| `customers.get()`                  | `Customers->get()`                       | `Bunce::getCustomer()` |
+| `customers.update()`               | `Customers->update()`                    | `Bunce::updateCustomer()` |
+| `customers.bulkUpdate()`           | `Customers->bulkUpdate()`                | `Bunce::bulkUpdateCustomers()` |
+| `customers.createDevices()`        | `Customers->createDevices()`             | `Bunce::createCustomerDevices()` |
+| `customers.getDevices()`           | `Customers->getDevices()`                | `Bunce::getCustomerDevices()` |
+| `customers.updateDevice()`         | `Customers->updateDevice()`              | `Bunce::updateCustomerDevice()` |
+| `events.create()`                  | `Events->create()`                       | `Bunce::createEvent()` |
+| `events.list()`                    | `Events->list()`                         | `Bunce::getEvents()` |
+| `events.get()`                     | `Events->get()`                          | `Bunce::getEvent()` |
+| `events.trigger()`                 | `Events->trigger()`                      | `Bunce::triggerEvent()` |
+| `events.delete()`                  | `Events->delete()`                       | `Bunce::deleteEvent()` |
+| `messaging.createTemplate()`       | `Messaging->createTemplate()`            | `Bunce::createTemplate()` |
+| `messaging.listTemplates()`        | `Messaging->listTemplates()`             | `Bunce::getTemplates()` |
+| `messaging.getTemplate()`          | `Messaging->getTemplate()`               | `Bunce::getTemplate()` |
+| `messaging.sendEmail()`            | `Messaging->sendEmail()`                 | `Bunce::sendEmail()` |
+| `messaging.sendSms()`              | `Messaging->sendSms()`                   | `Bunce::sendSms()` |
+| `messaging.sendPushNotification()` | `Messaging->sendPushNotification()`      | `Bunce::sendPushNotification()` |
+| `messaging.sendWhatsapp()`         | `Messaging->sendWhatsapp()`              | `Bunce::sendWhatsapp()` |
+| `messaging.list()`                 | `Messaging->list()`                      | `Bunce::getMessages()` |
+| `messaging.get()`                  | `Messaging->get()`                       | `Bunce::getMessage()` |
+| `segments.create()`                | `Segments->create()`                     | `Bunce::createSegment()` |
+| `segments.list()`                  | `Segments->list()`                       | `Bunce::getSegments()` |
+| `segments.get()`                   | `Segments->get()`                        | `Bunce::getSegment()` |
+| `segments.update()`                | `Segments->update()`                     | `Bunce::updateSegment()` |
+| `segments.addCustomers()`          | `Segments->addCustomers()`               | `Bunce::addSegmentCustomers()` |
+| `segments.addAllCustomers()`       | `Segments->addAllCustomers()`            | `Bunce::addAllSegmentCustomers()` |
+| `segments.removeCustomers()`       | `Segments->removeCustomers()`            | `Bunce::removeSegmentCustomers()` |
+| -                                  | `Attributes->create()`                   | `Bunce::createAttribute()` |
+| -                                  | `Attributes->list()`                     | `Bunce::getAttributes()` |
+| -                                  | `Attributes->update()`                   | `Bunce::updateAttribute()` |
+| -                                  | `Attributes->delete()`                   | `Bunce::deleteAttribute()` |
+| -                                  | `Attributes->setCustomerValues()`        | `Bunce::setCustomerAttributeValues()` |
+| -                                  | `Broadcasts->sendEmail()`                | `Bunce::sendBroadcastEmail()` |
+| -                                  | `Broadcasts->sendSms()`                  | `Bunce::sendBroadcastSms()` |
+| -                                  | `Broadcasts->sendPushNotification()`     | `Bunce::sendBroadcastPushNotification()` |
+| -                                  | `Broadcasts->sendWhatsapp()`             | `Bunce::sendBroadcastWhatsapp()` |
+| -                                  | `Broadcasts->list()`                     | `Bunce::getBroadcasts()` |
+| -                                  | `Broadcasts->get()`                      | `Bunce::getBroadcast()` |
+| -                                  | `Broadcasts->listLogs()`                 | `Bunce::getBroadcastLogs()` |
+
+Three things differ from the other SDKs:
+
+- The facade methods return typed resources (`Customer`, `Segment`, a `CursorPage` of `Template`, and so on), `bool` or a `BulkResult`. They do not return raw arrays or raw responses, and the input is a `*Data` object, not an array. Send a request class through `Bunce::send()` when you need the full `BunceApiResponse`.
+- The Node SDK reads and lists templates from `/transactions/templates`, which does not exist. The template routes are `/messaging/transactional/templates` and `/messaging/transactional/templates/{id}`, and this package and the PHP SDK use them.
+- The PHP SDK also parses webhook payloads. This package does not cover webhooks.
 
 ## Contributing
 
