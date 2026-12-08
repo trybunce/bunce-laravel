@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bunce\Laravel;
 
 use Bunce\Laravel\Concerns\ManagesAttributes;
+use Bunce\Laravel\Concerns\ManagesBroadcasts;
 use Bunce\Laravel\Concerns\ManagesCustomers;
 use Bunce\Laravel\Concerns\ManagesEvents;
 use Bunce\Laravel\Concerns\ManagesMessaging;
@@ -18,6 +19,7 @@ use Saloon\Http\Connector;
 class BunceConnector extends Connector
 {
     use ManagesAttributes;
+    use ManagesBroadcasts;
     use ManagesCustomers;
     use ManagesEvents;
     use ManagesMessaging;

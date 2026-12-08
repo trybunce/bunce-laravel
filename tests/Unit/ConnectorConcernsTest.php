@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Concerns\ManagesAttributes;
+use Bunce\Laravel\Concerns\ManagesBroadcasts;
 use Bunce\Laravel\Concerns\ManagesCustomers;
 use Bunce\Laravel\Concerns\ManagesEvents;
 use Bunce\Laravel\Concerns\ManagesMessaging;
@@ -27,4 +28,8 @@ it('uses the ManagesSegments concern', function (): void {
 
 it('uses the ManagesAttributes concern', function (): void {
     expect(class_uses(BunceConnector::class))->toHaveKey(ManagesAttributes::class);
+});
+
+it('uses the ManagesBroadcasts concern', function (): void {
+    expect(class_uses(BunceConnector::class))->toHaveKey(ManagesBroadcasts::class);
 });
