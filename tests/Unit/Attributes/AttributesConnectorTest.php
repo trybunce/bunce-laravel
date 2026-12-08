@@ -208,3 +208,24 @@ it('returns false when the API does not confirm the delete', function (): void {
 
     expect(attributesFacade()->deleteAttribute('attr_1'))->toBeFalse();
 });
+
+it('throws a validation exception when deleteAttribute() is rejected', function (): void {
+    MockClient::global([
+        DeleteAttribute::class => MockResponse::make([
+            'success' => false,
+            'message' => 'The attribute is in use.',
+            'errors' => ['attribute' => ['The attribute is in use.']],
+        ], 422),
+    ]);
+
+    try {
+        attributesFacade()->deleteAttribute('attr_1');
+    } catch (BunceValidationException $exception) {
+        expect($exception->getStatusCode())->toBe(422)
+            ->and($exception->getMessage())->toBe('The attribute is in use.');
+
+        return;
+    }
+
+    throw new RuntimeException('Expected a BunceValidationException.');
+});
