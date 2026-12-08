@@ -145,6 +145,8 @@ Create and manage broadcasts.
 
 <!-- module:broadcasts -->
 
+## Things to know
+
 ## Contributing
 
 Contributions are welcome. Read the [contributing guide](CONTRIBUTING.md) first.
