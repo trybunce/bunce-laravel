@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\DeviceData;
 use Bunce\Laravel\Enums\DeviceType;
+use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Customers\CreateCustomerDevices;
 use Illuminate\Support\Collection;
@@ -91,3 +92,16 @@ it('creates devices through the facade', function (): void {
 
     $mockClient->assertSent(fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getPath() === '/v1/customers/cust_1/devices');
 });
+
+it('throws on a failed createCustomerDevices()', function (): void {
+    MockClient::global([CreateCustomerDevices::class => MockResponse::make([
+        'success' => false,
+        'message' => 'The devices.0.device_type field is invalid.',
+        'errors' => ['devices.0.device_type' => ['The devices.0.device_type field is invalid.']],
+    ], 422)]);
+
+    /** @var BunceConnector $bunce */
+    $bunce = Bunce::getFacadeRoot();
+
+    $bunce->createCustomerDevices('cust_1', new Collection([new DeviceData('palm', 'token-1')]));
+})->throws(BunceValidationException::class);
