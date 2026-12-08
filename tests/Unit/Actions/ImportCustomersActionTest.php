@@ -110,3 +110,29 @@ it('skips a row that has neither an email nor a customer id', function (): void 
         ->and($result->skipReasons)->toBe(['Row 1: the row has neither an email nor a customer ID.', 'Row 2: the row has neither an email nor a customer ID.']);
     $mockClient->assertNothingSent();
 });
+
+it('sends the id column as the customer id', function (): void {
+    ImportableUser::seed([
+        ['name' => 'Ada Lovelace', 'email' => 'ada@example.test', 'phone' => '1', 'external_id' => 'usr_1'],
+        ['name' => 'Alan Turing', 'email' => null, 'phone' => '2', 'external_id' => 'usr_2'],
+        ['name' => 'Grace Hopper', 'email' => null, 'phone' => '3', 'external_id' => null],
+    ]);
+    $mockClient = MockClient::global([BulkCreateCustomers::class => MockResponse::make(bulkCreated())]);
+
+    $result = (new ImportCustomersAction(new BunceConnector))->execute(ImportableUser::class, idColumn: 'external_id');
+
+    expect($result->imported)->toBe(2)
+        ->and($result->skipped)->toBe(1);
+    $mockClient->assertSent(fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"customers":[{"customer_id":"usr_1","email":"ada@example.test","first_name":"Ada","last_name":"Lovelace","phone_no":"1"},{"customer_id":"usr_2","first_name":"Alan","last_name":"Turing","phone_no":"2"}]}');
+});
+
+it('sends no customer id without an id column', function (): void {
+    ImportableUser::seed([
+        ['name' => 'Ada Lovelace', 'email' => 'ada@example.test', 'phone' => '1', 'external_id' => 'usr_1'],
+    ]);
+    $mockClient = MockClient::global([BulkCreateCustomers::class => MockResponse::make(bulkCreated())]);
+
+    (new ImportCustomersAction(new BunceConnector))->execute(ImportableUser::class);
+
+    $mockClient->assertSent(fn (Request $request, Response $response): bool => ! str_contains((string) $response->getPsrRequest()->getBody(), 'customer_id'));
+});

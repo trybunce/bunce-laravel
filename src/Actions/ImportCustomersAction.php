@@ -27,16 +27,17 @@ class ImportCustomersAction
         string $emailColumn = 'email',
         string $nameColumn = 'name',
         string $phoneColumn = 'phone',
+        ?string $idColumn = null,
     ): ImportCustomersResult {
         $imported = 0;
         $skipped = 0;
         $skipReasons = [];
 
-        $model::query()->chunkById($chunkSize, function (Collection $rows) use (&$imported, &$skipped, &$skipReasons, $emailColumn, $nameColumn, $phoneColumn): void {
+        $model::query()->chunkById($chunkSize, function (Collection $rows) use (&$imported, &$skipped, &$skipReasons, $emailColumn, $nameColumn, $phoneColumn, $idColumn): void {
             $customers = [];
 
             foreach ($rows as $row) {
-                $customer = $this->customerFrom($row, $emailColumn, $nameColumn, $phoneColumn);
+                $customer = $this->customerFrom($row, $emailColumn, $nameColumn, $phoneColumn, $idColumn);
 
                 if (is_string($customer)) {
                     $skipped++;
@@ -62,7 +63,7 @@ class ImportCustomersAction
     /**
      * The customer for a row, or the reason why the row is skipped.
      */
-    private function customerFrom(Model $row, string $emailColumn, string $nameColumn, string $phoneColumn): CreateCustomerData|string
+    private function customerFrom(Model $row, string $emailColumn, string $nameColumn, string $phoneColumn, ?string $idColumn): CreateCustomerData|string
     {
         $name = $this->text($row->getAttribute($nameColumn));
         $phone = $this->text($row->getAttribute($phoneColumn));
@@ -84,8 +85,9 @@ class ImportCustomersAction
         }
 
         $email = $this->text($row->getAttribute($emailColumn));
+        $customerId = $idColumn === null ? '' : $this->text($row->getAttribute($idColumn));
 
-        if ($email === '') {
+        if ($email === '' && $customerId === '') {
             return sprintf('Row %s: the row has neither an email nor a customer ID.', $this->label($row));
         }
 
@@ -93,7 +95,8 @@ class ImportCustomersAction
             firstName: $firstName,
             lastName: $lastName,
             phoneNo: $phone,
-            email: $email,
+            customerId: $customerId === '' ? null : $customerId,
+            email: $email === '' ? null : $email,
         );
     }
 
