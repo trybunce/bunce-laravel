@@ -338,6 +338,18 @@ if ($page->hasNextPage) {
 }
 ```
 
+#### getEvent()
+
+```php
+use Bunce\Laravel\Facades\Bunce;
+
+$event = Bunce::getEvent('9bb6212d-42f4-446d-8a9c-0436d276ec04');
+
+foreach ($event->parameters as $parameter) {
+    $parameter->name; // string
+}
+```
+
 ### Messaging
 
 Send transactional messages and manage templates.
