@@ -5,15 +5,19 @@ declare(strict_types=1);
 namespace Bunce\Laravel\Requests\Customers;
 
 use Bunce\Laravel\DataTransferObjects\Customers\CreateCustomerData;
+use Bunce\Laravel\Requests\Customers\Concerns\ReadsBunceResponse;
+use Bunce\Laravel\Resources\Customers\Customer;
 use Illuminate\Support\Collection;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Request;
+use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
 
 class BulkCreateCustomers extends Request implements HasBody
 {
     use HasJsonBody;
+    use ReadsBunceResponse;
 
     protected Method $method = Method::POST;
 
@@ -39,5 +43,16 @@ class BulkCreateCustomers extends Request implements HasBody
                 array_map(fn (CreateCustomerData $customer): array => $customer->toArray(), $this->customers->all()),
             ),
         ];
+    }
+
+    /**
+     * @return list<Customer>
+     */
+    public function createDtoFromResponse(Response $response): array
+    {
+        return array_map(
+            fn (array $row): Customer => Customer::fromArray($row),
+            $this->bunceResponse($response)->dataList(),
+        );
     }
 }

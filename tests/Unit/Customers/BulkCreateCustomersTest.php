@@ -39,3 +39,36 @@ it('sends a keyed collection as a json list', function (): void {
 
     $mockClient->assertSent(fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"customers":[{"customer_id":"cust_1","first_name":"Ada","last_name":"Lovelace","phone_no":"1"}]}');
 });
+
+it('maps the response to a list of Customer', function (): void {
+    $mockClient = new MockClient([BulkCreateCustomers::class => MockResponse::make([
+        'success' => true,
+        'message' => 'Customers created successfully.',
+        'data' => [
+            ['customer_id' => 'cust_1', 'first_name' => 'Ada', 'last_name' => 'Lovelace', 'email' => null, 'phone_no' => '1'],
+            ['customer_id' => 'cust_2', 'first_name' => 'Alan', 'last_name' => 'Turing', 'email' => 'alan@example.com', 'phone_no' => '2'],
+        ],
+    ])]);
+    $connector = new BunceConnector;
+    $connector->withMockClient($mockClient);
+
+    $request = new BulkCreateCustomers(new Collection([new CreateCustomerData(firstName: 'Ada', lastName: 'Lovelace', phoneNo: '1', customerId: 'cust_1')]));
+    $customers = $request->createDtoFromResponse($connector->send($request));
+
+    expect($customers)->toHaveCount(2)
+        ->and($customers[0]->customerId)->toBe('cust_1')
+        ->and($customers[0]->email)->toBeNull()
+        ->and($customers[1]->customerId)->toBe('cust_2')
+        ->and($customers[1]->email)->toBe('alan@example.com');
+});
+
+it('maps an empty response to an empty list', function (): void {
+    $mockClient = new MockClient([BulkCreateCustomers::class => MockResponse::make(['success' => true, 'message' => 'Customers created.', 'data' => []])]);
+    $connector = new BunceConnector;
+    $connector->withMockClient($mockClient);
+
+    $request = new BulkCreateCustomers(new Collection([new CreateCustomerData(firstName: 'Ada', lastName: 'Lovelace', phoneNo: '1', customerId: 'cust_1')]));
+    $customers = $request->createDtoFromResponse($connector->send($request));
+
+    expect($customers)->toBe([]);
+});
