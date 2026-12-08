@@ -118,3 +118,13 @@ it('maps a 502 html body to BunceServerException', function (): void {
         ->and($exception->getResponseBody())->toBeNull()
         ->and($exception->getRawBody())->toBe($html);
 });
+
+it('maps a 503 empty body to BunceServerException', function (): void {
+    $exception = failedBunceRequest(MockResponse::make('', 503));
+
+    expect($exception::class)->toBe(BunceServerException::class)
+        ->and($exception->getStatusCode())->toBe(503)
+        ->and($exception->getMessage())->toBe('The Bunce API request failed with status 503.')
+        ->and($exception->getErrors())->toBe([])
+        ->and($exception->getRawBody())->toBe('');
+});
