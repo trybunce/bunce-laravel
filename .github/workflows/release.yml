@@ -1,0 +1,134 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, without the v prefix (for example 0.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  # Runs Composer and the dev dependencies with a read-only token that is not kept in the checkout.
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ github.event.inputs.version }}
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - name: Validate version format
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The version must look like 1.2.3, without a v prefix."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Record the verified commit
+        id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+          tools: composer
+
+      - name: Select Laravel 12
+        run: composer require "illuminate/support:^12.0" --no-update --no-interaction
+
+      - name: Install dependencies
+        run: composer update --no-interaction --no-progress --prefer-dist
+
+      - name: Check version against BunceConnector::VERSION
+        run: |
+          declared="$(php -r 'require "vendor/autoload.php"; echo \Bunce\Laravel\BunceConnector::VERSION;')"
+          if [ "$declared" != "$VERSION" ]; then
+            echo "::error::BunceConnector::VERSION is $declared but the release input is $VERSION. Update src/BunceConnector.php first."
+            exit 1
+          fi
+
+      - name: Run tests
+        run: composer test
+
+      - name: Run static analysis
+        run: composer analyse
+
+      - name: Check code style
+        run: composer lint
+
+  # Holds the write token. It never runs Composer or any dev dependency.
+  release:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ github.event.inputs.version }}
+      VERIFIED_SHA: ${{ needs.verify.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+          fetch-depth: 0
+
+      - name: Check the commit is still on main
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$VERIFIED_SHA" origin/main; then
+            echo "::error::The verified commit $VERIFIED_SHA is no longer on main."
+            exit 1
+          fi
+
+      - name: Check the tag does not exist
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/v${VERSION}" >/dev/null 2>&1; then
+            echo "::error::Tag v${VERSION} already exists."
+            exit 1
+          fi
+
+      - name: Generate release notes
+        run: |
+          node .github/scripts/generate-release-notes.js --self-check
+          node .github/scripts/generate-release-notes.js "$VERSION" > "$RUNNER_TEMP/release-notes.md"
+
+      - name: Tag the release
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "v${VERSION}" -m "Release v${VERSION}" "$VERIFIED_SHA"
+          git push origin "refs/tags/v${VERSION}"
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: v${{ env.VERSION }}
+          body_path: ${{ runner.temp }}/release-notes.md
+          draft: false
+          prerelease: false
+
+      - name: Notify Packagist
+        env:
+          PACKAGIST_USERNAME: ${{ secrets.PACKAGIST_USERNAME }}
+          PACKAGIST_TOKEN: ${{ secrets.PACKAGIST_TOKEN }}
+        run: |
+          curl --fail --silent --show-error --request POST \
+            --header 'Content-Type: application/json' \
+            --data '{"repository":{"url":"https://github.com/trybunce/bunce-laravel"}}' \
+            "https://packagist.org/api/update-package?username=${PACKAGIST_USERNAME}&apiToken=${PACKAGIST_TOKEN}" \
+            > /dev/null

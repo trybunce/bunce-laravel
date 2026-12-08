@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bunce\Laravel\Requests\Segments;
+
+use Bunce\Laravel\DataTransferObjects\Segments\UpdateSegmentData;
+use Bunce\Laravel\Resources\Segments\Segment;
+use Bunce\Laravel\Responses\BunceApiResponse;
+use Bunce\Laravel\Support\PathSegment;
+use Saloon\Contracts\Body\HasBody;
+use Saloon\Enums\Method;
+use Saloon\Http\Request;
+use Saloon\Http\Response;
+use Saloon\Traits\Body\HasJsonBody;
+
+/**
+ * Updates a segment (PATCH /segments/{id}).
+ */
+class UpdateSegment extends Request implements HasBody
+{
+    use HasJsonBody;
+
+    protected Method $method = Method::PATCH;
+
+    public function __construct(
+        private readonly string $segmentId,
+        private readonly UpdateSegmentData $data,
+    ) {}
+
+    public function resolveEndpoint(): string
+    {
+        return '/segments/'.PathSegment::encode($this->segmentId, 'segment ID');
+    }
+
+    public function createDtoFromResponse(Response $response): Segment
+    {
+        return Segment::fromArray(BunceApiResponse::from($response)->dataObject());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function defaultBody(): array
+    {
+        return $this->data->toArray();
+    }
+}

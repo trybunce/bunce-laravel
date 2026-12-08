@@ -4,6 +4,8 @@ includes:
 parameters:
     level: max
     phpVersion: 80200
+    configDirectories:
+        - config
     paths:
         - src
         - config

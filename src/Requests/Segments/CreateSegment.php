@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bunce\Laravel\Requests\Segments;
+
+use Bunce\Laravel\DataTransferObjects\Segments\CreateSegmentData;
+use Bunce\Laravel\Resources\Segments\Segment;
+use Bunce\Laravel\Responses\BunceApiResponse;
+use Saloon\Contracts\Body\HasBody;
+use Saloon\Enums\Method;
+use Saloon\Http\Request;
+use Saloon\Http\Response;
+use Saloon\Traits\Body\HasJsonBody;
+
+/**
+ * Creates a segment (POST /segments).
+ */
+class CreateSegment extends Request implements HasBody
+{
+    use HasJsonBody;
+
+    protected Method $method = Method::POST;
+
+    public function __construct(
+        private readonly CreateSegmentData $data,
+    ) {}
+
+    public function resolveEndpoint(): string
+    {
+        return '/segments';
+    }
+
+    public function createDtoFromResponse(Response $response): Segment
+    {
+        return Segment::fromArray(BunceApiResponse::from($response)->dataObject());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function defaultBody(): array
+    {
+        return $this->data->toArray();
+    }
+}
