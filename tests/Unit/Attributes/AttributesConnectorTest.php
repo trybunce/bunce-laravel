@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Attributes\CreateAttributeData;
 use Bunce\Laravel\Enums\AttributeDataType;
+use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Attributes\CreateAttribute;
 use Bunce\Laravel\Resources\Attributes\Attribute;
@@ -43,4 +44,26 @@ it('creates an attribute through the facade', function (): void {
         ->and($attribute->dataType)->toBe(AttributeDataType::TIMESTAMP);
 
     MockClient::getGlobal()?->assertSentCount(1);
+});
+
+it('throws a validation exception when createAttribute() is rejected', function (): void {
+    MockClient::global([
+        CreateAttribute::class => MockResponse::make([
+            'success' => false,
+            'message' => 'The data type field is invalid.',
+            'errors' => ['data_type' => ['The selected data type is invalid.']],
+        ], 422),
+    ]);
+
+    try {
+        attributesFacade()->createAttribute(new CreateAttributeData('Plan', 'colour'));
+    } catch (BunceValidationException $exception) {
+        expect($exception->getStatusCode())->toBe(422)
+            ->and($exception->getMessage())->toBe('The data type field is invalid.')
+            ->and($exception->getErrors())->toBe(['data_type' => ['The selected data type is invalid.']]);
+
+        return;
+    }
+
+    throw new RuntimeException('Expected a BunceValidationException.');
 });
