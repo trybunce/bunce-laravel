@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\CreateCustomerData;
+use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Customers\BulkCreateCustomers;
 use Illuminate\Support\Collection;
 use Saloon\Enums\Method;
@@ -71,4 +72,26 @@ it('maps an empty response to an empty list', function (): void {
     $customers = $request->createDtoFromResponse($connector->send($request));
 
     expect($customers)->toBe([]);
+});
+
+it('creates customers in bulk through the facade', function (): void {
+    $mockClient = MockClient::global([BulkCreateCustomers::class => MockResponse::make([
+        'success' => true,
+        'message' => 'Customers created successfully.',
+        'data' => [['customer_id' => 'cust_1', 'first_name' => 'Ada'], ['customer_id' => 'cust_2', 'first_name' => 'Alan']],
+    ])]);
+
+    /** @var BunceConnector $bunce */
+    $bunce = Bunce::getFacadeRoot();
+
+    $customers = $bunce->bulkCreateCustomers(new Collection([
+        new CreateCustomerData(firstName: 'Ada', lastName: 'Lovelace', phoneNo: '1', customerId: 'cust_1'),
+        new CreateCustomerData(firstName: 'Alan', lastName: 'Turing', phoneNo: '2', customerId: 'cust_2'),
+    ]));
+
+    expect($customers)->toHaveCount(2)
+        ->and($customers[0]->customerId)->toBe('cust_1')
+        ->and($customers[1]->firstName)->toBe('Alan');
+
+    $mockClient->assertSentCount(1);
 });
