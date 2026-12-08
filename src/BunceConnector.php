@@ -20,6 +20,8 @@ class BunceConnector extends Connector
             return self::DEFAULT_BASE_URL;
         }
 
-        return rtrim($baseUrl, '/');
+        $baseUrl = rtrim($baseUrl, '/');
+
+        return preg_match('#/v\d+$#', $baseUrl) === 1 ? $baseUrl : $baseUrl.'/v1';
     }
 }

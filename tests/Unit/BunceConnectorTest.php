@@ -34,3 +34,16 @@ it('strips trailing slashes from the base url', function (string $configured): v
     'one slash' => 'https://eu.bunce.so/v1/',
     'many slashes' => 'https://eu.bunce.so/v1///',
 ]);
+
+it('appends /v1 when the base url has no version', function (string $configured, string $expected): void {
+    config()->set('bunce.base_url', $configured);
+
+    expect((new BunceConnector)->resolveBaseUrl())->toBe($expected);
+})->with([
+    'bare host' => ['https://api.bunce.so', 'https://api.bunce.so/v1'],
+    'bare host with slash' => ['https://api.bunce.so/', 'https://api.bunce.so/v1'],
+    'path without version' => ['https://example.test/bunce', 'https://example.test/bunce/v1'],
+    'version one' => ['https://api.bunce.so/v1', 'https://api.bunce.so/v1'],
+    'version two' => ['https://api.bunce.so/v2', 'https://api.bunce.so/v2'],
+    'version with slash' => ['https://api.bunce.so/v10/', 'https://api.bunce.so/v10'],
+]);
