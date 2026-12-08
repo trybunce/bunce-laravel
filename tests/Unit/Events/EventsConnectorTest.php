@@ -123,3 +123,21 @@ it('throws a BunceValidationException when getEvents() fails validation', functi
 
     eventsConnector()->getEvents(1000);
 })->throws(BunceValidationException::class, 'Validation failed');
+
+it('sends no query by default from getEvents()', function (): void {
+    MockClient::global([
+        GetEvents::class => MockResponse::make(['success' => true, 'message' => 'ok', 'data' => [], 'meta' => []], 200),
+    ]);
+
+    $page = eventsConnector()->getEvents();
+
+    expect($page)->toHaveCount(0)
+        ->and($page->hasNextPage)->toBeFalse()
+        ->and($page->nextCursor)->toBeNull();
+
+    MockClient::getGlobal()?->assertSent(function (Request $request, Response $response): bool {
+        $uri = $response->getPendingRequest()->getUri();
+
+        return $uri->getPath() === '/v1/events' && $uri->getQuery() === '';
+    });
+});
