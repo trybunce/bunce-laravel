@@ -694,6 +694,25 @@ Manage customer attributes.
 
 <!-- module:attributes -->
 
+#### createAttribute()
+
+Creates an attribute and returns it as an `Attribute`. The data type is an `AttributeDataType` case or its string value.
+
+```php
+use Bunce\Laravel\DataTransferObjects\Attributes\CreateAttributeData;
+use Bunce\Laravel\Enums\AttributeDataType;
+use Bunce\Laravel\Facades\Bunce;
+
+$attribute = Bunce::createAttribute(new CreateAttributeData(
+    name: 'Date of Birth',
+    dataType: AttributeDataType::TIMESTAMP,
+));
+
+$attribute->id;       // ?string
+$attribute->name;     // ?string
+$attribute->dataType; // AttributeDataType|string|null
+```
+
 ### Broadcasts
 
 Create and manage broadcasts.
