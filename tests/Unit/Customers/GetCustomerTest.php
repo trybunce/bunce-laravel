@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
+use Bunce\Laravel\Exceptions\BunceNotFoundException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Customers\GetCustomer;
 use Bunce\Laravel\Resources\Customers\Customer;
@@ -87,3 +88,15 @@ it('gets a customer through the facade', function (): void {
 
     $mockClient->assertSent(fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getPath() === '/v1/customers/cust_1');
 });
+
+it('throws on a failed getCustomer()', function (): void {
+    MockClient::global([GetCustomer::class => MockResponse::make([
+        'success' => false,
+        'message' => 'Customer not found.',
+    ], 404)]);
+
+    /** @var BunceConnector $bunce */
+    $bunce = Bunce::getFacadeRoot();
+
+    $bunce->getCustomer('missing');
+})->throws(BunceNotFoundException::class);
