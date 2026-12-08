@@ -677,6 +677,17 @@ use Bunce\Laravel\Facades\Bunce;
 Bunce::removeSegmentCustomers('9da67caa-b803-4691-a2b6-bdcd58008aaf', ['979832rh2', 'ada@example.com']);
 ```
 
+#### SegmentType
+
+The `type` of a `Segment` is a `Bunce\Laravel\Enums\SegmentType`.
+
+| Case | Value |
+| --- | --- |
+| `SegmentType::AUTOMATIC` | `automatic` |
+| `SegmentType::MANUAL` | `manual` |
+
+A type this SDK does not know yet stays a plain string on `$segment->type`, so compare with `SegmentType::MANUAL === $segment->type`.
+
 ### Attributes
 
 Manage customer attributes.
