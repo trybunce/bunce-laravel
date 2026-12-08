@@ -26,5 +26,14 @@ abstract class TestCase extends Orchestra
     protected function defineEnvironment($app): void
     {
         $app['config']->set('bunce.secret_key', 'sk_test_secret');
+
+        // Testbench 8 (Laravel 10) defaults to mysql, so the database the import tests use is set here.
+        $app['config']->set('database.default', 'sqlite');
+        $app['config']->set('database.connections.sqlite', [
+            'driver' => 'sqlite',
+            'database' => ':memory:',
+            'prefix' => '',
+            'foreign_key_constraints' => true,
+        ]);
     }
 }
