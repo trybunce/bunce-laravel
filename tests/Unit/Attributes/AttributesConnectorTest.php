@@ -274,3 +274,24 @@ it('sets customer attribute values through the facade', function (): void {
             .'{"id":"attr_2","value":"bad","customer_id":"cus_2"}'
             .']}');
 });
+
+it('throws a validation exception when setCustomerAttributeValues() is rejected', function (): void {
+    MockClient::global([
+        SetCustomerAttributeValues::class => MockResponse::make([
+            'success' => false,
+            'message' => 'The attributes field is required.',
+            'errors' => ['attributes' => ['The attributes field is required.']],
+        ], 422),
+    ]);
+
+    try {
+        attributesFacade()->setCustomerAttributeValues(new Collection);
+    } catch (BunceValidationException $exception) {
+        expect($exception->getStatusCode())->toBe(422)
+            ->and($exception->getMessage())->toBe('The attributes field is required.');
+
+        return;
+    }
+
+    throw new RuntimeException('Expected a BunceValidationException.');
+});
