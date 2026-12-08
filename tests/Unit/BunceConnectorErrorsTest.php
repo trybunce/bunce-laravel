@@ -45,3 +45,14 @@ it('maps 404 to BunceNotFoundException', function (): void {
         ->and($exception->getStatusCode())->toBe(404)
         ->and($exception->getMessage())->toBe('The requested URL is invalid');
 });
+
+it('maps 405 to BunceApiException', function (): void {
+    $exception = failedBunceRequest(MockResponse::make(
+        ['message' => 'The GET method is not supported for route customers. Supported methods: POST.'],
+        405,
+    ));
+
+    expect($exception::class)->toBe(BunceApiException::class)
+        ->and($exception->getStatusCode())->toBe(405)
+        ->and($exception->getMessage())->toBe('The GET method is not supported for route customers. Supported methods: POST.');
+});
