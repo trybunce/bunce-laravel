@@ -36,9 +36,33 @@ class ImportCustomersCommand extends Command
             return self::FAILURE;
         }
 
-        $result = (new ImportCustomersAction($connector))->execute($model, $chunk);
+        $columns = [];
+
+        foreach (['email', 'name', 'phone'] as $field) {
+            $column = $this->stringOption($field.'-column');
+
+            if ($column === '') {
+                $this->components->error('The --'.$field.'-column option needs a column name.');
+
+                return self::FAILURE;
+            }
+
+            $columns[$field] = $column;
+        }
+
+        $idColumn = $this->stringOption('id-column');
+
+        $result = (new ImportCustomersAction($connector))->execute(
+            $model,
+            $chunk,
+            emailColumn: $columns['email'],
+            nameColumn: $columns['name'],
+            phoneColumn: $columns['phone'],
+            idColumn: $idColumn === '' ? null : $idColumn,
+        );
 
         $this->line('Imported: '.$result->imported);
+        $this->line('Skipped: '.$result->skipped);
 
         return self::SUCCESS;
     }

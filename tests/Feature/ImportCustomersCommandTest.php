@@ -99,3 +99,44 @@ it('accepts the largest chunk size', function (): void {
     artisan('bunce:import-customers', ['--model' => ImportableUser::class, '--chunk' => '500'])
         ->assertExitCode(0);
 });
+
+it('reads the columns named by the options', function (): void {
+    ImportableUser::seed([
+        ['name' => 'ada@example.test', 'email' => '+2348100000001', 'phone' => null, 'external_id' => 'Ada Lovelace'],
+    ]);
+    $mockClient = MockClient::global([BulkCreateCustomers::class => MockResponse::make(['success' => true, 'data' => []])]);
+
+    artisan('bunce:import-customers', [
+        '--model' => ImportableUser::class,
+        '--email-column' => 'name',
+        '--name-column' => 'external_id',
+        '--phone-column' => 'email',
+    ])
+        ->expectsOutputToContain('Imported: 1')
+        ->assertExitCode(0);
+
+    $mockClient->assertSent(fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"customers":[{"email":"ada@example.test","first_name":"Ada","last_name":"Lovelace","phone_no":"+2348100000001"}]}');
+});
+
+it('sends the --id-column as the customer ID', function (): void {
+    ImportableUser::seed([
+        ['name' => 'Ada Lovelace', 'email' => null, 'phone' => '1', 'external_id' => 'usr_1'],
+    ]);
+    $mockClient = MockClient::global([BulkCreateCustomers::class => MockResponse::make(['success' => true, 'data' => []])]);
+
+    artisan('bunce:import-customers', ['--model' => ImportableUser::class, '--id-column' => 'external_id'])
+        ->expectsOutputToContain('Imported: 1')
+        ->assertExitCode(0);
+
+    $mockClient->assertSent(fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"customers":[{"customer_id":"usr_1","first_name":"Ada","last_name":"Lovelace","phone_no":"1"}]}');
+});
+
+it('rejects an empty column name', function (string $option): void {
+    $mockClient = MockClient::global([]);
+
+    artisan('bunce:import-customers', ['--model' => ImportableUser::class, $option => '  '])
+        ->expectsOutputToContain('The '.$option.' option needs a column name.')
+        ->assertExitCode(1);
+
+    $mockClient->assertNothingSent();
+})->with(['--email-column', '--name-column', '--phone-column']);
