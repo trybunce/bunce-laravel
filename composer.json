@@ -1,0 +1,23 @@
+{
+    "name": "trybunce/bunce-laravel",
+    "description": "Laravel SDK for the Bunce API",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "bunce",
+        "laravel",
+        "sdk",
+        "api",
+        "customer engagement"
+    ],
+    "homepage": "https://github.com/trybunce/bunce-laravel",
+    "support": {
+        "issues": "https://github.com/trybunce/bunce-laravel/issues",
+        "source": "https://github.com/trybunce/bunce-laravel"
+    },
+    "authors": [
+        {
+            "name": "Damilare Anjorin"
+        }
+    ]
+}
