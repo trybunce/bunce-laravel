@@ -8,10 +8,15 @@ use Bunce\Laravel\Exceptions\BunceAuthenticationException;
 use Bunce\Laravel\Exceptions\BunceNotFoundException;
 use Bunce\Laravel\Exceptions\BunceRateLimitException;
 use Bunce\Laravel\Exceptions\BunceServerException;
+use Bunce\Laravel\Exceptions\BunceTransportException;
 use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Tests\Support\PingRequest;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\TransferException;
+use Saloon\Exceptions\Request\FatalRequestException;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
+use Saloon\Http\PendingRequest;
 
 function failedBunceRequest(MockResponse $mockResponse): BunceApiException
 {
@@ -127,4 +132,51 @@ it('maps a 503 empty body to BunceServerException', function (): void {
         ->and($exception->getMessage())->toBe('The Bunce API request failed with status 503.')
         ->and($exception->getErrors())->toBe([])
         ->and($exception->getRawBody())->toBe('');
+});
+
+it('wraps connection failures in BunceTransportException', function (): void {
+    $connector = new BunceConnector;
+    $connector->withMockClient(new MockClient([
+        MockResponse::make()->throw(fn (PendingRequest $pendingRequest): FatalRequestException => new FatalRequestException(
+            new ConnectException('cURL error 6: Could not resolve host: api.bunce.so', $pendingRequest->createPsrRequest()),
+            $pendingRequest,
+        )),
+    ]));
+
+    $exception = null;
+
+    try {
+        $connector->send(new PingRequest);
+    } catch (BunceTransportException $caught) {
+        $exception = $caught;
+    }
+
+    $previous = $exception?->getPrevious();
+
+    expect($exception)->toBeInstanceOf(BunceTransportException::class)
+        ->and($exception?->getMessage())->toBe('The Bunce API request failed before a complete response was received.')
+        ->and($previous === null ? null : $previous::class)->toBe(RuntimeException::class)
+        ->and($previous?->getMessage())->toBe('GuzzleHttp\Exception\ConnectException: cURL error 6: Could not resolve host: api.bunce.so')
+        ->and($previous?->getPrevious())->toBeNull();
+});
+
+it('wraps a guzzle transfer exception that escapes saloon', function (): void {
+    $connector = new BunceConnector;
+    $connector->withMockClient(new MockClient([
+        MockResponse::make()->throw(new TransferException('Connection reset by peer', 56)),
+    ]));
+
+    $exception = null;
+
+    try {
+        $connector->send(new PingRequest);
+    } catch (BunceTransportException $caught) {
+        $exception = $caught;
+    }
+
+    $previous = $exception?->getPrevious();
+
+    expect($previous === null ? null : $previous::class)->toBe(RuntimeException::class)
+        ->and($previous?->getMessage())->toBe('GuzzleHttp\Exception\TransferException: Connection reset by peer')
+        ->and($previous?->getCode())->toBe(56);
 });

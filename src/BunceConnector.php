@@ -17,11 +17,16 @@ use Bunce\Laravel\Exceptions\BunceConfigurationException;
 use Bunce\Laravel\Exceptions\BunceNotFoundException;
 use Bunce\Laravel\Exceptions\BunceRateLimitException;
 use Bunce\Laravel\Exceptions\BunceServerException;
+use Bunce\Laravel\Exceptions\BunceTransportException;
 use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Exceptions\MissingSecretKeyException;
 use Bunce\Laravel\Responses\BunceApiResponse;
+use GuzzleHttp\Exception\TransferException;
+use Saloon\Exceptions\Request\FatalRequestException;
 use Saloon\Http\Auth\HeaderAuthenticator;
 use Saloon\Http\Connector;
+use Saloon\Http\Faking\MockClient;
+use Saloon\Http\Request;
 use Saloon\Http\Response;
 use Saloon\Traits\Plugins\AlwaysThrowOnErrors;
 use Throwable;
@@ -64,6 +69,28 @@ class BunceConnector extends Connector
         $this->assertSecureBaseUrl($baseUrl);
 
         return preg_match('#/v\d+$#', $baseUrl) === 1 ? $baseUrl : $baseUrl.'/v1';
+    }
+
+    /**
+     * Sends the request and wraps transport failures in a BunceTransportException.
+     *
+     * Saloon's FatalRequestException and Guzzle's exceptions hold the request, and the request holds the
+     * X-Authorization header, so only the class name, message and code of the cause are kept.
+     */
+    public function send(
+        #[\SensitiveParameter] Request $request,
+        #[\SensitiveParameter] ?MockClient $mockClient = null,
+        ?callable $handleRetry = null,
+    ): Response {
+        try {
+            return parent::send($request, $mockClient, $handleRetry);
+        } catch (FatalRequestException $exception) {
+            $cause = $exception->getPrevious() ?? $exception;
+        } catch (TransferException $exception) {
+            $cause = $exception;
+        }
+
+        throw BunceTransportException::fromCause($cause::class, $cause->getMessage(), (int) $cause->getCode());
     }
 
     /**
