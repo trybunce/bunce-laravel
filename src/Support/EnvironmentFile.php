@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Support;
 
+use InvalidArgumentException;
+
 /**
  * Writes variables into a dotenv file.
  */
@@ -19,6 +21,15 @@ class EnvironmentFile
      */
     public function set(string $key, #[\SensitiveParameter] string $value): void
     {
+        if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $key) !== 1) {
+            throw new InvalidArgumentException('The environment variable name is not valid.');
+        }
+
+        // A line break would end the line and let the rest of the value become another variable.
+        if (preg_match('/[\x00-\x1F\x7F]/', $value) === 1) {
+            throw new InvalidArgumentException('The environment variable value must not contain control characters.');
+        }
+
         $contents = is_file($this->path) ? (string) file_get_contents($this->path) : '';
         $line = $key.'='.$this->format($value);
 

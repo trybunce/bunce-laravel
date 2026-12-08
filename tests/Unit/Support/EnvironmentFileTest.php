@@ -61,7 +61,6 @@ it('quotes a value that has a space or a hash', function (string $value, string 
 })->with([
     'space' => ['sk live', 'BUNCE_SECRET_KEY="sk live"'],
     'hash' => ['sk#live', 'BUNCE_SECRET_KEY="sk#live"'],
-    'tab' => ["sk\tlive", "BUNCE_SECRET_KEY=\"sk\tlive\""],
 ]);
 
 it('escapes the characters that dotenv reads inside double quotes', function (): void {
@@ -79,3 +78,28 @@ it('quotes a value that has a quote, a backslash or a dollar sign', function (st
 
     expect(file_get_contents($path))->toStartWith('BUNCE_SECRET_KEY="');
 })->with(["'abc", 'a"b', 'a\\b', 'a$b']);
+
+it('writes a replacement value literally', function (): void {
+    $path = TemporaryDirectory::create().'/.env';
+    file_put_contents($path, "BUNCE_SECRET_KEY=old\n");
+
+    (new EnvironmentFile($path))->set('BUNCE_SECRET_KEY', 'a\\1$1');
+
+    expect(file_get_contents($path))->toBe("BUNCE_SECRET_KEY=\"a\\\\1\\\$1\"\n");
+});
+
+it('rejects a variable name that is not valid', function (string $key): void {
+    $path = TemporaryDirectory::create().'/.env';
+
+    expect(fn () => (new EnvironmentFile($path))->set($key, 'value'))
+        ->toThrow(InvalidArgumentException::class, 'The environment variable name is not valid.')
+        ->and(file_exists($path))->toBeFalse();
+})->with(['empty' => '', 'space' => 'A B', 'equals sign' => 'A=B', 'new line' => "A\nB", 'leading digit' => '1A']);
+
+it('rejects a value with a control character', function (string $value): void {
+    $path = TemporaryDirectory::create().'/.env';
+
+    expect(fn () => (new EnvironmentFile($path))->set('BUNCE_SECRET_KEY', $value))
+        ->toThrow(InvalidArgumentException::class, 'The environment variable value must not contain control characters.')
+        ->and(file_exists($path))->toBeFalse();
+})->with(['new line' => "sk_live\nEVIL=1", 'carriage return' => "sk\rlive", 'nul' => "sk\0live", 'escape' => "sk\x1Blive"]);
