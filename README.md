@@ -222,6 +222,20 @@ $customer->email;
 $customer->devices; // list<Device>
 ```
 
+#### updateCustomer()
+
+Updates a customer by its customer ID. Every field of `UpdateCustomerData` is optional, and the fields you leave out stay unchanged. It returns `true` when the API confirms the update.
+
+```php
+use Bunce\Laravel\DataTransferObjects\Customers\UpdateCustomerData;
+use Bunce\Laravel\Facades\Bunce;
+
+Bunce::updateCustomer('cust_1', new UpdateCustomerData(
+    firstName: 'Ada',
+    phoneNo: '+2348012345678',
+));
+```
+
 ### Events
 
 Trigger events for your customers.
