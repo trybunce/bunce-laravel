@@ -103,3 +103,21 @@ it('rejects a value with a control character', function (string $value): void {
         ->toThrow(InvalidArgumentException::class, 'The environment variable value must not contain control characters.')
         ->and(file_exists($path))->toBeFalse();
 })->with(['new line' => "sk_live\nEVIL=1", 'carriage return' => "sk\rlive", 'nul' => "sk\0live", 'escape' => "sk\x1Blive"]);
+
+it('creates a new file that only its owner can read', function (): void {
+    $path = TemporaryDirectory::create().'/.env';
+
+    (new EnvironmentFile($path))->set('BUNCE_SECRET_KEY', 'sk_live_abc');
+
+    expect(fileperms($path) & 0777)->toBe(0600);
+});
+
+it('keeps the permissions of a file that exists', function (): void {
+    $path = TemporaryDirectory::create().'/.env';
+    file_put_contents($path, "APP_NAME=Example\n");
+    chmod($path, 0644);
+
+    (new EnvironmentFile($path))->set('BUNCE_SECRET_KEY', 'sk_live_abc');
+
+    expect(fileperms($path) & 0777)->toBe(0644);
+});

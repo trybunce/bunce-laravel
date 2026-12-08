@@ -45,7 +45,14 @@ class EnvironmentFile
             $contents .= $line."\n";
         }
 
+        $isNew = ! is_file($this->path);
+
         file_put_contents($this->path, $contents, LOCK_EX);
+
+        // The file holds a secret, so a new one is not readable by other users.
+        if ($isNew) {
+            chmod($this->path, 0600);
+        }
     }
 
     /**
