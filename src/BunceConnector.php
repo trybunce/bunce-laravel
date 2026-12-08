@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel;
 
+use Bunce\Laravel\Concerns\ManagesCustomers;
 use Bunce\Laravel\Exceptions\BunceConfigurationException;
 use Bunce\Laravel\Exceptions\MissingSecretKeyException;
 use Bunce\Laravel\Responses\BunceApiResponse;
@@ -12,6 +13,8 @@ use Saloon\Http\Connector;
 
 class BunceConnector extends Connector
 {
+    use ManagesCustomers;
+
     protected ?string $response = BunceApiResponse::class;
 
     public const VERSION = '0.1.0';
