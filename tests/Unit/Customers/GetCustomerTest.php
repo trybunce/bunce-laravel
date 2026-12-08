@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Exceptions\BunceNotFoundException;
+use Bunce\Laravel\Exceptions\InvalidPathSegmentException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Customers\GetCustomer;
 use Bunce\Laravel\Resources\Customers\Customer;
@@ -100,3 +101,14 @@ it('throws on a failed getCustomer()', function (): void {
 
     $bunce->getCustomer('missing');
 })->throws(BunceNotFoundException::class);
+
+it('rejects unsafe IDs in getCustomer()', function (string $customerId): void {
+    $mockClient = MockClient::global([GetCustomer::class => MockResponse::make(['success' => true, 'message' => 'Customer fetched.', 'data' => []])]);
+
+    /** @var BunceConnector $bunce */
+    $bunce = Bunce::getFacadeRoot();
+
+    expect(fn () => $bunce->getCustomer($customerId))->toThrow(InvalidPathSegmentException::class);
+
+    $mockClient->assertNothingSent();
+})->with(['', 'a/b']);
