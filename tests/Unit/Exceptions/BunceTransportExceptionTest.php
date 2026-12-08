@@ -25,3 +25,23 @@ it('keeps the cause as a plain runtime exception with its class and message', fu
         ->and($previous?->getCode())->toBe(6)
         ->and($previous?->getPrevious())->toBeNull();
 });
+
+it('drops call arguments from the stack trace of the cause', function (): void {
+    $ignoreArgs = ini_get('zend.exception_ignore_args');
+    ini_set('zend.exception_ignore_args', '0');
+
+    try {
+        $wrap = fn (object $request): BunceTransportException => BunceTransportException::fromCause('GuzzleHttp\Exception\ConnectException', 'Failed.', 0);
+
+        $previous = $wrap(new ArrayObject(['X-Authorization' => 'sk_test_argument']))->getPrevious();
+
+        expect($previous)->not->toBeNull()
+            ->and(print_r($previous, true))->not->toContain('sk_test_argument');
+
+        foreach ($previous?->getTrace() ?? [] as $frame) {
+            expect($frame)->not->toHaveKey('args');
+        }
+    } finally {
+        ini_set('zend.exception_ignore_args', $ignoreArgs === false ? '0' : $ignoreArgs);
+    }
+});

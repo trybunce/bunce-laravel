@@ -18,10 +18,10 @@ class BunceTransportException extends BunceException
      */
     public static function fromCause(string $causeClass, string $causeMessage, int $causeCode): self
     {
-        return new self(
-            'The Bunce API request failed before a complete response was received.',
-            0,
-            new RuntimeException($causeClass.': '.$causeMessage, $causeCode),
-        );
+        $cause = new RuntimeException($causeClass.': '.$causeMessage, $causeCode);
+
+        self::dropTraceArguments($cause);
+
+        return new self('The Bunce API request failed before a complete response was received.', 0, $cause);
     }
 }
