@@ -226,3 +226,14 @@ it('sends the message type it is given', function (): void {
 
     expect($payload->messageType)->toBe('marketing');
 });
+
+it('rejects an email with a Reply-To address', function (): void {
+    $email = (new Email)
+        ->from('hello@example.test')
+        ->to('ada@example.test')
+        ->replyTo('support@example.test')
+        ->subject('Question')
+        ->html('<p>Hi</p>');
+
+    (new SentMessagePayloadTransformer)->transform(MailMessages::sent($email), 'transactional');
+})->throws(TransportException::class, 'The Bunce mailer does not support Reply-To addresses.');

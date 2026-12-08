@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Bunce\Laravel\BunceLaravelServiceProvider;
 use Bunce\Laravel\Mail\BunceTransport;
 use Bunce\Laravel\Requests\Messaging\SendEmail;
+use Bunce\Laravel\Tests\Support\ReplyToMail;
 use Bunce\Laravel\Tests\Support\WelcomeMail;
 use Illuminate\Mail\Message;
 use Illuminate\Support\Facades\Mail;
@@ -145,4 +146,25 @@ it('keeps the secret key out of an exception thrown by the mailer', function ():
 
     expect($dump)->toContain('Sender domain is not verified');
     expect($dump)->not->toContain('sk_test_secret');
+});
+
+it('rejects a mailable with a reply-to address before any request', function (): void {
+    config()->set('mail.default', 'bunce');
+    config()->set('mail.from', ['address' => 'hello@example.test', 'name' => 'Example']);
+
+    $mockClient = MockClient::global([
+        SendEmail::class => MockResponse::make(['success' => true, 'data' => null], 200),
+    ]);
+
+    $exception = null;
+
+    try {
+        Mail::to('ada@example.test')->send(new ReplyToMail);
+    } catch (TransportException $caught) {
+        $exception = $caught;
+    }
+
+    expect($exception)->toBeInstanceOf(TransportException::class)
+        ->and($exception?->getMessage())->toBe('The Bunce mailer does not support Reply-To addresses.');
+    $mockClient->assertNothingSent();
 });

@@ -19,7 +19,7 @@ class SentMessagePayloadTransformer
      * @return list<SendEmailData>
      *
      * @throws MailTransportException when the message is not an email, or has no From address, no To address, cc or bcc recipients,
-     *                                attachments, no subject or no body
+     *                                Reply-To addresses, attachments, no subject or no body
      */
     public function transform(SentMessage $message, string $messageType): array
     {
@@ -47,6 +47,10 @@ class SentMessagePayloadTransformer
 
         if ($email->getBcc() !== []) {
             throw new MailTransportException('The Bunce mailer does not support bcc recipients.');
+        }
+
+        if ($email->getReplyTo() !== []) {
+            throw new MailTransportException('The Bunce mailer does not support Reply-To addresses.');
         }
 
         if ($email->getAttachments() !== []) {
