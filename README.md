@@ -175,6 +175,21 @@ $customer = Bunce::createCustomer(new CreateCustomerData(
 $customer->customerId;
 ```
 
+#### bulkCreateCustomers()
+
+Creates several customers in one request and returns a `list` of `Customer`. Pass a collection of `CreateCustomerData`.
+
+```php
+use Bunce\Laravel\DataTransferObjects\Customers\CreateCustomerData;
+use Bunce\Laravel\Facades\Bunce;
+use Illuminate\Support\Collection;
+
+$customers = Bunce::bulkCreateCustomers(new Collection([
+    new CreateCustomerData(firstName: 'Ada', lastName: 'Lovelace', phoneNo: '+2348012345678', customerId: 'cust_1'),
+    new CreateCustomerData(firstName: 'Alan', lastName: 'Turing', phoneNo: '+2348087654321', email: 'alan@example.com'),
+]));
+```
+
 ### Events
 
 Trigger events for your customers.
