@@ -20,7 +20,7 @@ class EnvironmentFile
     public function set(string $key, #[\SensitiveParameter] string $value): void
     {
         $contents = is_file($this->path) ? (string) file_get_contents($this->path) : '';
-        $line = $key.'='.$value;
+        $line = $key.'='.$this->format($value);
 
         $pattern = '/^'.preg_quote($key, '/').'=[^\r\n]*/m';
 
@@ -35,5 +35,18 @@ class EnvironmentFile
         }
 
         file_put_contents($this->path, $contents, LOCK_EX);
+    }
+
+    /**
+     * A value with white space or a hash is quoted, or dotenv would cut it. The characters that dotenv reads inside
+     * quotes (quote, backslash and dollar sign) get quoted too and escaped.
+     */
+    private function format(#[\SensitiveParameter] string $value): string
+    {
+        if (preg_match('/[\s#"\'\\\\$]/', $value) !== 1) {
+            return $value;
+        }
+
+        return '"'.addcslashes($value, '"\\$').'"';
     }
 }
