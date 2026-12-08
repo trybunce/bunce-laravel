@@ -71,6 +71,38 @@ class BunceApiResponse extends Response
     }
 
     /**
+     * The `data` of the envelope as a list of objects. Missing or null data reads as an empty list.
+     *
+     * @return list<array<string, mixed>>
+     *
+     * @throws BunceException when the data is not a list of objects
+     */
+    public function dataList(): array
+    {
+        $data = $this->envelope()['data'] ?? null;
+
+        if ($data === null || $data === []) {
+            return [];
+        }
+
+        if (! is_array($data) || ! array_is_list($data)) {
+            throw new BunceException(sprintf('The Bunce API response data is not a list of objects (HTTP %d).', $this->status()));
+        }
+
+        $items = [];
+
+        foreach ($data as $item) {
+            if (! is_array($item)) {
+                throw new BunceException(sprintf('The Bunce API response data is not a list of objects (HTTP %d).', $this->status()));
+            }
+
+            $items[] = $this->stringKeys($item);
+        }
+
+        return $items;
+    }
+
+    /**
      * The decoded body, or an empty array when the body is empty or not a JSON object or list.
      *
      * @return array<mixed>

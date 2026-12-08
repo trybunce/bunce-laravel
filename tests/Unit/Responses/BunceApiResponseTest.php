@@ -100,3 +100,34 @@ it('rejects data that is not an object', function (string $body): void {
     'string' => '{"success": true, "data": "ok"}',
     'empty body' => '',
 ]);
+
+it('reads a list of objects from the data', function (): void {
+    $response = bunceResponse(MockResponse::make([
+        'success' => true,
+        'data' => [['id' => 'a'], ['id' => 'b']],
+    ]));
+
+    expect($response->dataList())->toBe([['id' => 'a'], ['id' => 'b']]);
+});
+
+it('reads no items when the data is empty or missing', function (string $body): void {
+    expect(bunceResponse(MockResponse::make($body))->dataList())->toBe([]);
+})->with([
+    'empty list' => '{"success": true, "data": []}',
+    'empty object' => '{"success": true, "data": {}}',
+    'null' => '{"success": true, "data": null}',
+    'missing' => '{"success": true}',
+]);
+
+it('rejects data that is not a list of objects', function (string $body): void {
+    $response = bunceResponse(MockResponse::make($body));
+
+    expect(fn (): array => $response->dataList())
+        ->toThrow(BunceException::class, 'The Bunce API response data is not a list of objects (HTTP 200).');
+})->with([
+    'object' => '{"success": true, "data": {"id": "a"}}',
+    'true' => '{"success": true, "data": true}',
+    'string' => '{"success": true, "data": "ok"}',
+    'scalar items' => '{"success": true, "data": [1, 2]}',
+    'mixed items' => '{"success": true, "data": [{"id": "a"}, "b"]}',
+]);
