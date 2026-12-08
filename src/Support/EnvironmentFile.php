@@ -14,16 +14,26 @@ class EnvironmentFile
     ) {}
 
     /**
-     * Sets a variable: appends it to the file, creating the file when it does not exist.
+     * Sets a variable: replaces its line when the file has one, otherwise appends it. The file is created when it does
+     * not exist.
      */
     public function set(string $key, #[\SensitiveParameter] string $value): void
     {
         $contents = is_file($this->path) ? (string) file_get_contents($this->path) : '';
+        $line = $key.'='.$value;
 
-        if ($contents !== '' && ! str_ends_with($contents, "\n")) {
-            $contents .= "\n";
+        $pattern = '/^'.preg_quote($key, '/').'=[^\r\n]*/m';
+
+        if (preg_match($pattern, $contents) === 1) {
+            $contents = (string) preg_replace_callback($pattern, fn (): string => $line, $contents);
+        } else {
+            if ($contents !== '' && ! str_ends_with($contents, "\n")) {
+                $contents .= "\n";
+            }
+
+            $contents .= $line."\n";
         }
 
-        file_put_contents($this->path, $contents.$key.'='.$value."\n", LOCK_EX);
+        file_put_contents($this->path, $contents, LOCK_EX);
     }
 }
