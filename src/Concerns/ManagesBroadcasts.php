@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Bunce\Laravel\Concerns;
 
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastEmailData;
+use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastPushNotificationData;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastSmsData;
 use Bunce\Laravel\Requests\Broadcasts\SendBroadcastEmail;
+use Bunce\Laravel\Requests\Broadcasts\SendBroadcastPushNotification;
 use Bunce\Laravel\Requests\Broadcasts\SendBroadcastSms;
 use Bunce\Laravel\Responses\BunceApiResponse;
 use Saloon\Http\Request;
@@ -30,6 +32,14 @@ trait ManagesBroadcasts
     public function sendBroadcastSms(BroadcastSmsData $data): bool
     {
         return $this->sendBroadcastRequest(new SendBroadcastSms($data));
+    }
+
+    /**
+     * Sends a push notification broadcast. Returns true when the API reports success.
+     */
+    public function sendBroadcastPushNotification(BroadcastPushNotificationData $data): bool
+    {
+        return $this->sendBroadcastRequest(new SendBroadcastPushNotification($data));
     }
 
     private function sendBroadcastRequest(Request $request): bool
