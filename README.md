@@ -369,6 +369,14 @@ $triggered = Bunce::triggerEvent(new TriggerEventData(
 
 Pass `email` instead of `customer` to trigger the event for an email address. The event parameters go in `parameters`.
 
+#### deleteEvent()
+
+```php
+use Bunce\Laravel\Facades\Bunce;
+
+$deleted = Bunce::deleteEvent('9bb6212d-42f4-446d-8a9c-0436d276ec04'); // bool
+```
+
 ### Messaging
 
 Send transactional messages and manage templates.
