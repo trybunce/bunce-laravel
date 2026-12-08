@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Bunce\Laravel\BunceLaravelServiceProvider;
 use Bunce\Laravel\Mail\BunceTransport;
 use Bunce\Laravel\Requests\Messaging\SendEmail;
+use Bunce\Laravel\Tests\Support\WelcomeMail;
 use Illuminate\Mail\Message;
 use Illuminate\Support\Facades\Mail;
 use Saloon\Http\Faking\MockClient;
@@ -65,5 +66,20 @@ it('sends the message type of the mailer config', function (): void {
 
     $mockClient->assertSent(
         fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"sender_email":"hello@example.test","sender_name":"Example","email":"ada@example.test","message_type":"marketing","subject":"Offer","text":"Hi Ada","variables":{}}'
+    );
+});
+
+it('sends a mailable through the default bunce mailer', function (): void {
+    config()->set('mail.default', 'bunce');
+    config()->set('mail.from', ['address' => 'hello@example.test', 'name' => 'Example']);
+
+    $mockClient = MockClient::global([
+        SendEmail::class => MockResponse::make(['success' => true, 'data' => null], 200),
+    ]);
+
+    Mail::to('ada@example.test')->send(new WelcomeMail);
+
+    $mockClient->assertSent(
+        fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"sender_email":"hello@example.test","sender_name":"Example","email":"ada@example.test","message_type":"transactional","subject":"Welcome aboard","html":"<p>Welcome, Ada<\/p>","variables":{}}'
     );
 });
