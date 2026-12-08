@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Requests\Broadcasts;
 
+use Bunce\Laravel\Exceptions\BunceException;
+use Bunce\Laravel\Resources\Broadcasts\Broadcast;
+use Bunce\Laravel\Resources\CursorPage;
+use Bunce\Laravel\Responses\BunceApiResponse;
 use Saloon\Enums\Method;
 use Saloon\Http\Request;
+use Saloon\Http\Response;
 
 class GetBroadcasts extends Request
 {
@@ -19,6 +24,18 @@ class GetBroadcasts extends Request
     public function resolveEndpoint(): string
     {
         return '/broadcast';
+    }
+
+    /**
+     * @return CursorPage<Broadcast>
+     */
+    public function createDtoFromResponse(Response $response): CursorPage
+    {
+        if (! $response instanceof BunceApiResponse) {
+            throw new BunceException('The response was not sent through the Bunce connector.');
+        }
+
+        return CursorPage::fromResponse($response, Broadcast::fromArray(...));
     }
 
     /**
