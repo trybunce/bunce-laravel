@@ -70,3 +70,33 @@ jobs:
 
       - name: Check code style
         run: composer lint
+
+  # Holds the write token. It never runs Composer or any dev dependency.
+  release:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ github.event.inputs.version }}
+      VERIFIED_SHA: ${{ needs.verify.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+          fetch-depth: 0
+
+      - name: Check the commit is still on main
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$VERIFIED_SHA" origin/main; then
+            echo "::error::The verified commit $VERIFIED_SHA is no longer on main."
+            exit 1
+          fi
+
+      - name: Check the tag does not exist
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/v${VERSION}" >/dev/null 2>&1; then
+            echo "::error::Tag v${VERSION} already exists."
+            exit 1
+          fi
