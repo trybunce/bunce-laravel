@@ -6,6 +6,7 @@ use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\CustomerData;
 use Bunce\Laravel\DataTransferObjects\Customers\DeviceData;
 use Bunce\Laravel\Enums\DeviceType;
+use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Segments\AddSegmentCustomers;
 use Illuminate\Support\Collection;
@@ -64,3 +65,18 @@ it('sends the customers as a list when the collection has gaps in its keys', fun
         return (string) $response->getPsrRequest()->getBody() === '{"customers":[{"customer_id":"cus_3"},{"customer_id":"cus_7"}]}';
     });
 });
+
+it('throws a validation exception when the API rejects the customers', function (): void {
+    MockClient::global([
+        AddSegmentCustomers::class => MockResponse::make([
+            'success' => false,
+            'message' => 'The given data was invalid.',
+            'errors' => ['customers.0.email' => ['The customers.0.email must be a valid email address.']],
+        ], 422),
+    ]);
+
+    $bunce = Bunce::getFacadeRoot();
+    assert($bunce instanceof BunceConnector);
+
+    $bunce->addSegmentCustomers('seg_1', collect([new CustomerData(email: 'not-an-email')]));
+})->throws(BunceValidationException::class, 'The given data was invalid.');
