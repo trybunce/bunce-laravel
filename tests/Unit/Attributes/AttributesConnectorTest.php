@@ -259,6 +259,19 @@ it('sets customer attribute values through the facade', function (): void {
             .']}');
 });
 
+it('sets customer attribute values from a collection with string keys', function (): void {
+    MockClient::global([
+        SetCustomerAttributeValues::class => MockResponse::make(['success' => true, 'data' => ['saved' => [], 'errors' => []]]),
+    ]);
+
+    /** @var Collection<string, CustomerAttributeValueData> $values */
+    $values = new Collection(['gold' => new CustomerAttributeValueData(id: 'attr_1', value: 'Gold', customerId: 'cus_1')]);
+
+    Bunce::setCustomerAttributeValues($values);
+
+    MockClient::getGlobal()?->assertSent(fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"attributes":[{"id":"attr_1","value":"Gold","customer_id":"cus_1"}]}');
+});
+
 it('throws a validation exception when setCustomerAttributeValues() is rejected', function (): void {
     MockClient::global([
         SetCustomerAttributeValues::class => MockResponse::make([

@@ -21,7 +21,7 @@ class SetCustomerAttributeValues extends Request implements HasBody
     protected Method $method = Method::POST;
 
     /**
-     * @param  Collection<int, CustomerAttributeValueData>  $values
+     * @param  Collection<array-key, CustomerAttributeValueData>  $values
      */
     public function __construct(
         private readonly Collection $values,

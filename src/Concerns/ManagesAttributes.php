@@ -69,7 +69,7 @@ trait ManagesAttributes
      * Sets attribute values for customers in one request. A row the API rejects comes back in the errors of the
      * result, so check `hasErrors()` after the call.
      *
-     * @param  Collection<int, CustomerAttributeValueData>  $values
+     * @param  Collection<array-key, CustomerAttributeValueData>  $values
      */
     public function setCustomerAttributeValues(Collection $values): BulkResult
     {

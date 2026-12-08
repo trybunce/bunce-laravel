@@ -70,6 +70,20 @@ it('sends a collection with gaps in its keys as a JSON list', function (): void 
     $mockClient->assertSent(fn (Request $request, Response $response): bool => str_starts_with((string) $response->getPsrRequest()->getBody(), '{"attributes":[{"id":"attr_2"'));
 });
 
+it('sends a collection with string keys as a JSON list', function (): void {
+    $mockClient = setCustomerAttributeValuesMock();
+
+    $connector = new BunceConnector;
+    $connector->withMockClient($mockClient);
+
+    /** @var Collection<string, CustomerAttributeValueData> $values */
+    $values = new Collection(['gold' => new CustomerAttributeValueData(id: 'attr_1', value: 'Gold', customerId: 'cus_1')]);
+
+    $connector->send(new SetCustomerAttributeValues($values));
+
+    $mockClient->assertSent(fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"attributes":[{"id":"attr_1","value":"Gold","customer_id":"cus_1"}]}');
+});
+
 it('maps the response to a BulkResult', function (): void {
     $connector = new BunceConnector;
     $connector->withMockClient(setCustomerAttributeValuesMock());

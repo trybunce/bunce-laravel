@@ -70,7 +70,7 @@ trait ManagesSegments
     /**
      * Adds customers to a segment. A customer that does not exist yet is created, and one that exists is updated.
      *
-     * @param  Collection<int, CustomerData>  $customers
+     * @param  Collection<array-key, CustomerData>  $customers
      */
     public function addSegmentCustomers(string $segmentId, Collection $customers): bool
     {
