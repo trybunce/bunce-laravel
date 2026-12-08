@@ -210,3 +210,32 @@ it('prints at most 10 error messages and counts the rest', function (): void {
         ->expectsOutputToContain('and 4 more error messages')
         ->assertExitCode(1);
 });
+
+it('stops with a failure and the message of any other Bunce error', function (): void {
+    ImportableUser::seed(array_map(
+        fn (int $number): array => ['name' => 'User '.$number, 'email' => 'user'.$number.'@example.test', 'phone' => (string) $number],
+        range(1, 4),
+    ));
+    $mockClient = MockClient::global([
+        MockResponse::make(['success' => true, 'data' => []]),
+        MockResponse::make(['success' => false, 'message' => 'Invalid API key.'], 401),
+    ]);
+
+    artisan('bunce:import-customers', ['--model' => ImportableUser::class, '--chunk' => '2'])
+        ->expectsOutputToContain('Imported: 2')
+        ->expectsOutputToContain('The import stopped: Invalid API key.')
+        ->doesntExpectOutputToContain('Stack trace')
+        ->doesntExpectOutputToContain('sk_test_secret')
+        ->assertExitCode(1);
+
+    $mockClient->assertSentCount(2);
+});
+
+it('stops with a failure when the secret key is missing', function (): void {
+    config()->set('bunce.secret_key', null);
+    ImportableUser::seed([['name' => 'Ada Lovelace', 'email' => 'ada@example.test', 'phone' => '1']]);
+
+    artisan('bunce:import-customers', ['--model' => ImportableUser::class])
+        ->expectsOutputToContain('The import stopped: The Bunce secret key is not set.')
+        ->assertExitCode(1);
+});

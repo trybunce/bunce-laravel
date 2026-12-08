@@ -86,7 +86,11 @@ class ImportCustomersCommand extends Command
             $this->components->warn('...and '.($result->skipped - self::MAX_LISTED).' more skipped rows.');
         }
 
-        return $result->failed > 0 ? self::FAILURE : self::SUCCESS;
+        if ($result->stoppedBy !== null) {
+            $this->components->error('The import stopped: '.$result->stoppedBy);
+        }
+
+        return $result->hasFailures() ? self::FAILURE : self::SUCCESS;
     }
 
     /**
