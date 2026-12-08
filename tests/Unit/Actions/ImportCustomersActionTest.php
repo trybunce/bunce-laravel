@@ -65,3 +65,34 @@ it('sends no request when every row is skipped', function (): void {
         ->and($result->skipped)->toBe(1);
     $mockClient->assertNothingSent();
 });
+
+it('skips a row whose name is empty or has no last name', function (): void {
+    ImportableUser::seed([
+        ['name' => null, 'email' => 'a@example.test', 'phone' => '1'],
+        ['name' => '   ', 'email' => 'b@example.test', 'phone' => '1'],
+        ['name' => 'Cher', 'email' => 'c@example.test', 'phone' => '1'],
+        ['name' => 'Ada Lovelace', 'email' => 'ada@example.test', 'phone' => '1'],
+    ]);
+    MockClient::global([BulkCreateCustomers::class => MockResponse::make(bulkCreated())]);
+
+    $result = (new ImportCustomersAction(new BunceConnector))->execute(ImportableUser::class);
+
+    expect($result->imported)->toBe(1)
+        ->and($result->skipped)->toBe(3)
+        ->and($result->skipReasons)->toBe([
+            'Row 1: the name is empty.',
+            'Row 2: the name is empty.',
+            'Row 3: the name needs a first and a last name.',
+        ]);
+});
+
+it('splits the name at the first run of white space', function (): void {
+    ImportableUser::seed([
+        ['name' => "  Ada   King  Lovelace\t", 'email' => 'ada@example.test', 'phone' => '1'],
+    ]);
+    $mockClient = MockClient::global([BulkCreateCustomers::class => MockResponse::make(bulkCreated())]);
+
+    (new ImportCustomersAction(new BunceConnector))->execute(ImportableUser::class);
+
+    $mockClient->assertSent(fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"customers":[{"email":"ada@example.test","first_name":"Ada","last_name":"King  Lovelace","phone_no":"1"}]}');
+});

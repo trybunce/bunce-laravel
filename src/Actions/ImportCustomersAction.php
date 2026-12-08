@@ -65,8 +65,19 @@ class ImportCustomersAction
     private function customerFrom(Model $row, string $emailColumn, string $nameColumn, string $phoneColumn): CreateCustomerData|string
     {
         $name = $this->text($row->getAttribute($nameColumn));
-        [$firstName, $lastName] = explode(' ', $name, 2) + ['', ''];
         $phone = $this->text($row->getAttribute($phoneColumn));
+
+        if ($name === '') {
+            return sprintf('Row %s: the name is empty.', $this->label($row));
+        }
+
+        $parts = preg_split('/\s+/', $name, 2);
+
+        if ($parts === false || count($parts) < 2) {
+            return sprintf('Row %s: the name needs a first and a last name.', $this->label($row));
+        }
+
+        [$firstName, $lastName] = $parts;
 
         if ($phone === '') {
             return sprintf('Row %s: the phone number is empty.', $this->label($row));
