@@ -6,6 +6,7 @@ namespace Bunce\Laravel\Concerns;
 
 use Bunce\Laravel\DataTransferObjects\Segments\CreateSegmentData;
 use Bunce\Laravel\Requests\Segments\CreateSegment;
+use Bunce\Laravel\Requests\Segments\GetSegment;
 use Bunce\Laravel\Requests\Segments\GetSegments;
 use Bunce\Laravel\Resources\Segments\Segment;
 
@@ -32,6 +33,16 @@ trait ManagesSegments
     public function getSegments(?int $page = null, ?int $perPage = null): array
     {
         $request = new GetSegments($page, $perPage);
+
+        return $request->createDtoFromResponse($this->send($request));
+    }
+
+    /**
+     * Gets a segment by its ID.
+     */
+    public function getSegment(string $segmentId): Segment
+    {
+        $request = new GetSegment($segmentId);
 
         return $request->createDtoFromResponse($this->send($request));
     }
