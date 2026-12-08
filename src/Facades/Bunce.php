@@ -50,6 +50,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static \Bunce\Laravel\Resources\CursorPage<\Bunce\Laravel\Resources\Broadcasts\Broadcast> getBroadcasts(?int $perPage = null, ?string $cursor = null)
  * @method static \Bunce\Laravel\Resources\Broadcasts\Broadcast getBroadcast(string $broadcastId)
  * @method static \Bunce\Laravel\Resources\CursorPage<\Bunce\Laravel\Resources\Broadcasts\BroadcastLog> getBroadcastLogs(?\Bunce\Laravel\DataTransferObjects\Broadcasts\GetBroadcastLogsData $query = null)
+ * @method static \Saloon\Http\Response send(\Saloon\Http\Request $request, ?\Saloon\Http\Faking\MockClient $mockClient = null, ?callable $handleRetry = null)
  *
  * @see BunceConnector
  */
