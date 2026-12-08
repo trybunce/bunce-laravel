@@ -1,0 +1,20 @@
+<?php
+
+declare(strict_types=1);
+
+use Bunce\Laravel\Support\PathSegment;
+
+it('encodes reserved characters', function (string $value, string $expected): void {
+    expect(PathSegment::encode($value, 'customer id'))->toBe($expected);
+})->with([
+    'plain id' => ['cus_123-abc.DEF~x', 'cus_123-abc.DEF~x'],
+    'space and at sign' => ['a b@c', 'a%20b%40c'],
+    'question mark and hash' => ['a?b#c', 'a%3Fb%23c'],
+    'percent' => ['100%', '100%25'],
+    'encoded slash stays encoded' => ['a%2Fb', 'a%252Fb'],
+    'plus and ampersand' => ['a+b&c=d', 'a%2Bb%26c%3Dd'],
+    'backslash' => ['a\\b', 'a%5Cb'],
+    'unicode' => ['café', 'caf%C3%A9'],
+    'dots inside a value' => ['a..b', 'a..b'],
+    'three dots' => ['...', '...'],
+]);
