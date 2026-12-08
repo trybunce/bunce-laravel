@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Requests\Attributes;
 
-use Bunce\Laravel\Exceptions\BunceException;
 use Bunce\Laravel\Resources\Attributes\Attribute;
 use Bunce\Laravel\Resources\CursorPage;
 use Bunce\Laravel\Responses\BunceApiResponse;
@@ -31,11 +30,7 @@ class GetAttributes extends Request
      */
     public function createDtoFromResponse(Response $response): CursorPage
     {
-        if (! $response instanceof BunceApiResponse) {
-            throw new BunceException('The response is not a Bunce API response.');
-        }
-
-        return CursorPage::fromResponse($response, fn (array $row): Attribute => Attribute::fromArray($row));
+        return CursorPage::fromResponse(BunceApiResponse::from($response), fn (array $row): Attribute => Attribute::fromArray($row));
     }
 
     /**

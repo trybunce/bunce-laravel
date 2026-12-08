@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bunce\Laravel\Requests\Attributes;
 
 use Bunce\Laravel\DataTransferObjects\Attributes\CustomerAttributeValueData;
-use Bunce\Laravel\Exceptions\BunceException;
 use Bunce\Laravel\Resources\BulkResult;
 use Bunce\Laravel\Responses\BunceApiResponse;
 use Illuminate\Support\Collection;
@@ -35,11 +34,7 @@ class SetCustomerAttributeValues extends Request implements HasBody
 
     public function createDtoFromResponse(Response $response): BulkResult
     {
-        if (! $response instanceof BunceApiResponse) {
-            throw new BunceException('The response is not a Bunce API response.');
-        }
-
-        return BulkResult::fromResponse($response);
+        return BulkResult::fromResponse(BunceApiResponse::from($response));
     }
 
     /**

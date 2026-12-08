@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Bunce\Laravel\Requests\Attributes;
 
 use Bunce\Laravel\DataTransferObjects\Attributes\UpdateAttributeData;
-use Bunce\Laravel\Exceptions\BunceException;
 use Bunce\Laravel\Resources\Attributes\Attribute;
 use Bunce\Laravel\Responses\BunceApiResponse;
 use Bunce\Laravel\Support\PathSegment;
@@ -33,11 +32,7 @@ class UpdateAttribute extends Request implements HasBody
 
     public function createDtoFromResponse(Response $response): Attribute
     {
-        if (! $response instanceof BunceApiResponse) {
-            throw new BunceException('The response is not a Bunce API response.');
-        }
-
-        return Attribute::fromArray($response->dataObject());
+        return Attribute::fromArray(BunceApiResponse::from($response)->dataObject());
     }
 
     /**
