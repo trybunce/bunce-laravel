@@ -22,6 +22,9 @@ use Bunce\Laravel\Resources\Events\Event;
  */
 trait ManagesEvents
 {
+    /**
+     * Creates an event with the parameters its payload can carry.
+     */
     public function createEvent(CreateEventData $data): Event
     {
         $request = new CreateEvent($data);
@@ -30,6 +33,8 @@ trait ManagesEvents
     }
 
     /**
+     * Lists events, one cursor page at a time. Pass the next cursor of a page to read the following page.
+     *
      * @return CursorPage<Event>
      */
     public function getEvents(?int $perPage = null, ?string $cursor = null): CursorPage
@@ -39,6 +44,9 @@ trait ManagesEvents
         return $request->createDtoFromResponse($this->send($request));
     }
 
+    /**
+     * Gets one event by its ID.
+     */
     public function getEvent(string $eventId): Event
     {
         $request = new GetEvent($eventId);
@@ -46,11 +54,17 @@ trait ManagesEvents
         return $request->createDtoFromResponse($this->send($request));
     }
 
+    /**
+     * Triggers an event for a customer, with the values of its parameters. Returns whether the API confirmed it.
+     */
     public function triggerEvent(TriggerEventData $data): bool
     {
         return $this->sendForSuccess(new TriggerEvent($data));
     }
 
+    /**
+     * Deletes an event. Returns whether the API confirmed it.
+     */
     public function deleteEvent(string $eventId): bool
     {
         return $this->sendForSuccess(new DeleteEvent($eventId));

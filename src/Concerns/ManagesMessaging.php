@@ -30,6 +30,9 @@ use Bunce\Laravel\Resources\Messaging\Template;
  */
 trait ManagesMessaging
 {
+    /**
+     * Creates a transactional message template.
+     */
     public function createTemplate(CreateTemplateData $data): Template
     {
         $request = new CreateTemplate($data);
@@ -38,6 +41,8 @@ trait ManagesMessaging
     }
 
     /**
+     * Lists transactional message templates, one cursor page at a time.
+     *
      * @return CursorPage<Template>
      */
     public function getTemplates(?int $perPage = null, ?string $cursor = null): CursorPage
@@ -47,6 +52,9 @@ trait ManagesMessaging
         return $request->createDtoFromResponse($this->send($request));
     }
 
+    /**
+     * Gets one transactional message template by its ID.
+     */
     public function getTemplate(string $templateId): Template
     {
         $request = new GetTemplate($templateId);
@@ -87,6 +95,8 @@ trait ManagesMessaging
     }
 
     /**
+     * Lists sent transactional messages with their delivery counts, one cursor page at a time.
+     *
      * @return CursorPage<Message>
      */
     public function getMessages(?int $perPage = null, ?string $cursor = null): CursorPage
@@ -96,6 +106,9 @@ trait ManagesMessaging
         return $request->createDtoFromResponse($this->send($request));
     }
 
+    /**
+     * Gets one sent transactional message, with its delivery counts, by its ID.
+     */
     public function getMessage(string $messageId): Message
     {
         $request = new GetMessage($messageId);
