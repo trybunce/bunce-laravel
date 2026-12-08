@@ -33,10 +33,14 @@ class BunceTransport extends AbstractTransport
 
         foreach ($payloads as $payload) {
             try {
-                $this->connector->sendEmail($payload);
+                $sent = $this->connector->sendEmail($payload);
             } catch (BunceException $exception) {
                 // Not chained: the previous exceptions can hold the request, and the request holds the secret key.
                 throw new TransportException($exception->getMessage(), $exception->getCode());
+            }
+
+            if (! $sent) {
+                throw new TransportException('The Bunce API did not confirm that the email was sent.');
             }
         }
     }

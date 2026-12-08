@@ -124,3 +124,13 @@ it('wraps a rejected secret key in a TransportException', function (): void {
 
     (new BunceTransport(new BunceConnector))->send($email);
 })->throws(TransportException::class, 'Invalid secret key');
+
+it('throws when the API does not confirm the send', function (): void {
+    MockClient::global([
+        SendEmail::class => MockResponse::make(['success' => false, 'data' => null, 'message' => 'Not queued'], 200),
+    ]);
+
+    $email = (new Email)->from('hello@example.test')->to('ada@example.test')->subject('Welcome')->html('<p>Hi</p>');
+
+    (new BunceTransport(new BunceConnector))->send($email);
+})->throws(TransportException::class, 'The Bunce API did not confirm that the email was sent.');
