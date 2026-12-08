@@ -33,5 +33,10 @@
         "psr-4": {
             "Bunce\\Laravel\\": "src/"
         }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Bunce\\Laravel\\Tests\\": "tests/"
+        }
     }
 }
