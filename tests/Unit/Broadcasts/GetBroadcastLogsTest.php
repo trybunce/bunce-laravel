@@ -73,3 +73,15 @@ it('filters the logs by customer IDs', function (): void {
         return $query === ['customer_ids' => ['c-1', 'c 2@x']];
     });
 });
+
+it('filters the logs by a date range', function (): void {
+    $mockClient = new MockClient([MockResponse::make(['success' => true, 'data' => []])]);
+    $connector = new BunceConnector;
+    $connector->withMockClient($mockClient);
+
+    $connector->send(new GetBroadcastLogs(new GetBroadcastLogsData(from: '2026-11-01', to: '2026-11-30')));
+
+    $mockClient->assertSent(function (GetBroadcastLogs $request, Response $response): bool {
+        return $response->getPsrRequest()->getUri()->getQuery() === 'from=2026-11-01&to=2026-11-30';
+    });
+});
