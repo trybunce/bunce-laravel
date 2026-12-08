@@ -190,6 +190,25 @@ $customers = Bunce::bulkCreateCustomers(new Collection([
 ]));
 ```
 
+#### getCustomers()
+
+Lists customers one page at a time and returns a `CursorPage` of `Customer`. All the filters are optional. `customerIds` and `emails` take a list, and the SDK sends them comma separated.
+
+```php
+use Bunce\Laravel\DataTransferObjects\Customers\GetCustomersData;
+use Bunce\Laravel\Facades\Bunce;
+
+$page = Bunce::getCustomers(new GetCustomersData(perPage: 50, emails: ['ada@example.com']));
+
+foreach ($page as $customer) {
+    $customer->customerId;
+}
+
+if ($page->hasNextPage) {
+    $next = Bunce::getCustomers(new GetCustomersData(cursor: $page->nextCursor));
+}
+```
+
 ### Events
 
 Trigger events for your customers.
