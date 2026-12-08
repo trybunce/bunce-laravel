@@ -6,6 +6,7 @@ use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\UpdateDeviceData;
 use Bunce\Laravel\Enums\DeviceType;
 use Bunce\Laravel\Exceptions\BunceValidationException;
+use Bunce\Laravel\Exceptions\InvalidPathSegmentException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Customers\UpdateCustomerDevice;
 use Bunce\Laravel\Resources\Customers\Device;
@@ -102,3 +103,15 @@ it('throws on a failed updateCustomerDevice()', function (): void {
 
     $bunce->updateCustomerDevice('cust_1', new UpdateDeviceData(currentDeviceToken: ''));
 })->throws(BunceValidationException::class);
+
+it('rejects unsafe IDs in updateCustomerDevice()', function (string $customerId): void {
+    $mockClient = MockClient::global([UpdateCustomerDevice::class => MockResponse::make(['success' => true, 'message' => 'Device updated.', 'data' => []])]);
+
+    /** @var BunceConnector $bunce */
+    $bunce = Bunce::getFacadeRoot();
+
+    expect(fn () => $bunce->updateCustomerDevice($customerId, new UpdateDeviceData(currentDeviceToken: 'old-token')))
+        ->toThrow(InvalidPathSegmentException::class);
+
+    $mockClient->assertNothingSent();
+})->with(['', 'a/b']);
