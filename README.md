@@ -236,6 +236,21 @@ Bunce::updateCustomer('cust_1', new UpdateCustomerData(
 ));
 ```
 
+#### bulkUpdateCustomers()
+
+Updates several customers in one request and returns a `list` of `Customer`. Pass a collection of `BulkUpdateCustomerData`; each item names its customer by customer ID.
+
+```php
+use Bunce\Laravel\DataTransferObjects\Customers\BulkUpdateCustomerData;
+use Bunce\Laravel\Facades\Bunce;
+use Illuminate\Support\Collection;
+
+$customers = Bunce::bulkUpdateCustomers(new Collection([
+    new BulkUpdateCustomerData(customerId: 'cust_1', firstName: 'Ada'),
+    new BulkUpdateCustomerData(customerId: 'cust_2', email: 'alan@example.com'),
+]));
+```
+
 ### Events
 
 Trigger events for your customers.
