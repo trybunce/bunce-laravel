@@ -63,3 +63,20 @@ it('throws a validation exception when the API rejects the page', function (): v
 
     $bunce->getSegments(page: 0);
 })->throws(BunceValidationException::class, 'The given data was invalid.');
+
+it('sends no query by default', function (): void {
+    MockClient::global([
+        GetSegments::class => MockResponse::make(['success' => true, 'message' => 'Segments', 'data' => []]),
+    ]);
+
+    $bunce = Bunce::getFacadeRoot();
+    assert($bunce instanceof BunceConnector);
+
+    expect($bunce->getSegments())->toBe([]);
+
+    MockClient::getGlobal()?->assertSent(function (Request $request, Response $response): bool {
+        $uri = $response->getPsrRequest()->getUri();
+
+        return $uri->getPath() === '/v1/segments' && $uri->getQuery() === '';
+    });
+});
