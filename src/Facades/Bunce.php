@@ -31,6 +31,13 @@ use Illuminate\Support\Facades\Facade;
  * @method static bool sendWhatsapp(\Bunce\Laravel\DataTransferObjects\Messaging\SendWhatsappData $data)
  * @method static \Bunce\Laravel\Resources\CursorPage<\Bunce\Laravel\Resources\Messaging\Message> getMessages(?int $perPage = null, ?string $cursor = null)
  * @method static \Bunce\Laravel\Resources\Messaging\Message getMessage(string $messageId)
+ * @method static \Bunce\Laravel\Resources\Segments\Segment createSegment(\Bunce\Laravel\DataTransferObjects\Segments\CreateSegmentData $data)
+ * @method static list<\Bunce\Laravel\Resources\Segments\Segment> getSegments(?int $page = null, ?int $perPage = null)
+ * @method static \Bunce\Laravel\Resources\Segments\Segment getSegment(string $segmentId)
+ * @method static \Bunce\Laravel\Resources\Segments\Segment updateSegment(string $segmentId, \Bunce\Laravel\DataTransferObjects\Segments\UpdateSegmentData $data)
+ * @method static bool addSegmentCustomers(string $segmentId, \Illuminate\Support\Collection<int, \Bunce\Laravel\DataTransferObjects\Customers\CustomerData> $customers)
+ * @method static bool addAllSegmentCustomers(string $segmentId)
+ * @method static bool removeSegmentCustomers(string $segmentId, list<string> $customers)
  *
  * @see BunceConnector
  */
