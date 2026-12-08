@@ -45,6 +45,7 @@ class BunceConnector extends Connector
         return [
             'Accept' => 'application/json',
             'Content-Type' => 'application/json',
+            'User-Agent' => 'bunce-laravel/'.self::VERSION.' php/'.PHP_VERSION,
         ];
     }
 

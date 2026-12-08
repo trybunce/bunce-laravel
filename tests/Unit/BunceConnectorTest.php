@@ -105,3 +105,12 @@ it('sends json accept and content-type headers', function (): void {
         ->and($psrRequest->getHeaderLine('Accept'))->toBe('application/json')
         ->and($psrRequest->getHeaderLine('Content-Type'))->toBe('application/json');
 });
+
+it('sends a bunce-laravel user agent', function (): void {
+    $connector = new BunceConnector;
+    $connector->withMockClient(new MockClient([MockResponse::make(['success' => true])]));
+
+    $psrRequest = $connector->send(new PingRequest)->getPsrRequest();
+
+    expect($psrRequest->getHeaderLine('User-Agent'))->toBe('bunce-laravel/0.1.0 php/'.PHP_VERSION);
+});
