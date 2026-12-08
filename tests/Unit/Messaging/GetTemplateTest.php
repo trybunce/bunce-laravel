@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Enums\TemplateChannel;
+use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Messaging\GetTemplate;
 use Bunce\Laravel\Resources\Messaging\Template;
 use Saloon\Http\Faking\MockClient;
@@ -54,4 +55,35 @@ it('maps the response to a Template', function (): void {
         ->and($template->channel)->toBe(TemplateChannel::SMS)
         ->and($template->createdAt)->toBe('2025-02-05T20:46:34.000000Z')
         ->and($template->updatedAt)->toBe('2025-02-05T20:46:34.000000Z');
+});
+
+it('gets a template through the facade', function (): void {
+    $mockClient = MockClient::global([
+        GetTemplate::class => MockResponse::make([
+            'success' => true,
+            'data' => [
+                'id' => '01jkbxtnaf8z5e1k39444m3m6a',
+                'subject' => 'Welcome',
+                'message' => 'Hello {{name}}',
+                'channel' => 'email',
+                'created_at' => '2025-02-06T10:00:00.000000Z',
+                'updated_at' => '2025-02-06T10:00:00.000000Z',
+            ],
+        ], 200),
+    ]);
+
+    // The facade has no @method lines until the facade task adds them, so Larastan only accepts the root here.
+    $connector = Bunce::getFacadeRoot();
+
+    assert($connector instanceof BunceConnector);
+
+    $template = $connector->getTemplate('01jkbxtnaf8z5e1k39444m3m6a');
+
+    expect($template->id)->toBe('01jkbxtnaf8z5e1k39444m3m6a')
+        ->and($template->subject)->toBe('Welcome')
+        ->and($template->channel)->toBe(TemplateChannel::EMAIL);
+
+    $mockClient->assertSent(
+        fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getPath() === '/v1/messaging/transactional/templates/01jkbxtnaf8z5e1k39444m3m6a',
+    );
 });
