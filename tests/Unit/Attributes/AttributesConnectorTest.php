@@ -8,9 +8,13 @@ use Bunce\Laravel\Enums\AttributeDataType;
 use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Attributes\CreateAttribute;
+use Bunce\Laravel\Requests\Attributes\GetAttributes;
 use Bunce\Laravel\Resources\Attributes\Attribute;
+use Bunce\Laravel\Resources\CursorPage;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
+use Saloon\Http\Request;
+use Saloon\Http\Response;
 
 /**
  * The connector behind the Bunce facade. The facade forwards every static call to it. Larastan only sees the
@@ -66,4 +70,32 @@ it('throws a validation exception when createAttribute() is rejected', function 
     }
 
     throw new RuntimeException('Expected a BunceValidationException.');
+});
+
+it('gets a page of attributes through the facade', function (): void {
+    MockClient::global([
+        GetAttributes::class => MockResponse::make([
+            'success' => true,
+            'data' => [['id' => 'attr_1', 'name' => 'email', 'data_type' => 'text']],
+            'meta' => [
+                'has_next_page' => true,
+                'has_prev_page' => false,
+                'next_page_cursor' => 'next==',
+                'prev_page_cursor' => null,
+                'per_page' => 1,
+            ],
+        ]),
+    ]);
+
+    $page = attributesFacade()->getAttributes(perPage: 1, cursor: 'start');
+
+    expect($page)->toBeInstanceOf(CursorPage::class)
+        ->and($page->items)->toHaveCount(1)
+        ->and($page->items[0]->id)->toBe('attr_1')
+        ->and($page->items[0]->dataType)->toBe(AttributeDataType::TEXT)
+        ->and($page->hasNextPage)->toBeTrue()
+        ->and($page->nextCursor)->toBe('next==');
+
+    MockClient::getGlobal()?->assertSent(fn (Request $request, Response $response): bool => $request instanceof GetAttributes
+        && $response->getPendingRequest()->getUri()->getQuery() === 'per_page=1&cursor=start');
 });

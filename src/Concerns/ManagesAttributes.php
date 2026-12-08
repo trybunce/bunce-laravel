@@ -6,7 +6,9 @@ namespace Bunce\Laravel\Concerns;
 
 use Bunce\Laravel\DataTransferObjects\Attributes\CreateAttributeData;
 use Bunce\Laravel\Requests\Attributes\CreateAttribute;
+use Bunce\Laravel\Requests\Attributes\GetAttributes;
 use Bunce\Laravel\Resources\Attributes\Attribute;
+use Bunce\Laravel\Resources\CursorPage;
 use Saloon\Http\Connector;
 
 /**
@@ -22,6 +24,18 @@ trait ManagesAttributes
     public function createAttribute(CreateAttributeData $data): Attribute
     {
         $request = new CreateAttribute($data);
+
+        return $request->createDtoFromResponse($this->send($request));
+    }
+
+    /**
+     * Gets one page of attributes. Pass the cursor of the previous page to read the next one.
+     *
+     * @return CursorPage<Attribute>
+     */
+    public function getAttributes(?int $perPage = null, ?string $cursor = null): CursorPage
+    {
+        $request = new GetAttributes($perPage, $cursor);
 
         return $request->createDtoFromResponse($this->send($request));
     }
