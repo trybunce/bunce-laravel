@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
+use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Segments\RemoveSegmentCustomers;
 use Saloon\Http\Faking\MockClient;
@@ -42,3 +43,18 @@ it('returns false when the API does not report success', function (): void {
 
     expect($bunce->removeSegmentCustomers('seg_1', ['cus_1']))->toBeFalse();
 });
+
+it('throws a validation exception when the API rejects the customers', function (): void {
+    MockClient::global([
+        RemoveSegmentCustomers::class => MockResponse::make([
+            'success' => false,
+            'message' => 'The given data was invalid.',
+            'errors' => ['customers' => ['The customers field is required.']],
+        ], 422),
+    ]);
+
+    $bunce = Bunce::getFacadeRoot();
+    assert($bunce instanceof BunceConnector);
+
+    $bunce->removeSegmentCustomers('seg_1', []);
+})->throws(BunceValidationException::class, 'The given data was invalid.');
