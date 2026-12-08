@@ -927,6 +927,31 @@ foreach ($broadcast->links as $link) {
 }
 ```
 
+#### getBroadcastLogs()
+
+Gets the delivery and engagement logs of your broadcasts, newest first, as a `CursorPage` of `BroadcastLog` resources. The API keeps logs for the last 3 months. Every filter of `GetBroadcastLogsData` is optional and they combine with AND. A log's `broadcast` and `customer` are `null` when the record can no longer be resolved.
+
+```php
+use Bunce\Laravel\DataTransferObjects\Broadcasts\GetBroadcastLogsData;
+use Bunce\Laravel\Enums\BroadcastChannel;
+use Bunce\Laravel\Enums\BroadcastLogStatus;
+use Bunce\Laravel\Facades\Bunce;
+
+$page = Bunce::getBroadcastLogs(new GetBroadcastLogsData(
+    statuses: [BroadcastLogStatus::OPENED, BroadcastLogStatus::CLICKED],
+    channel: BroadcastChannel::EMAIL,
+    from: '2026-12-01',
+    to: '2026-12-07',
+    perPage: 50,
+));
+
+foreach ($page as $log) {
+    $log->status;
+    $log->actionAt;
+    $log->customer?->email;
+}
+```
+
 ## Things to know
 
 ## Contributing
