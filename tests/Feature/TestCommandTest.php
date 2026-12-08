@@ -154,3 +154,27 @@ it('prints the message of a failed send without a trace', function (): void {
         ->doesntExpectOutputToContain('.php')
         ->assertExitCode(1);
 });
+
+it('keeps the secret key out of the output of a failed send', function (): void {
+    config()->set('mail.default', 'bunce');
+    config()->set('mail.from.address', 'hello@example.test');
+
+    MockClient::global([
+        SendEmail::class => MockResponse::make(['success' => false, 'message' => 'Invalid key'], 401),
+    ]);
+
+    artisan('bunce:test', ['--no-interaction' => true])
+        ->expectsOutputToContain('Failed to send the test email: Invalid key')
+        ->doesntExpectOutputToContain('sk_test_secret')
+        ->assertExitCode(1);
+});
+
+it('names the missing secret key when the send fails without one', function (): void {
+    config()->set('mail.default', 'bunce');
+    config()->set('mail.from.address', 'hello@example.test');
+    config()->set('bunce.secret_key', null);
+
+    artisan('bunce:test', ['--no-interaction' => true])
+        ->expectsOutputToContain('Failed to send the test email: The Bunce secret key is not set.')
+        ->assertExitCode(1);
+});
