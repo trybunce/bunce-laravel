@@ -11,9 +11,9 @@ use Bunce\Laravel\Exceptions\BunceRateLimitException;
 use Bunce\Laravel\Exceptions\BunceServerException;
 use Bunce\Laravel\Exceptions\BunceTransportException;
 use Bunce\Laravel\Exceptions\BunceValidationException;
+use Bunce\Laravel\Tests\Fixtures\EscapedTransferException;
 use Bunce\Laravel\Tests\Support\PingRequest;
 use GuzzleHttp\Exception\ConnectException;
-use GuzzleHttp\Exception\TransferException;
 use Saloon\Exceptions\Request\FatalRequestException;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
@@ -164,7 +164,7 @@ it('wraps connection failures in BunceTransportException', function (): void {
 it('wraps a guzzle transfer exception that escapes saloon', function (): void {
     $connector = new BunceConnector;
     $connector->withMockClient(new MockClient([
-        MockResponse::make()->throw(new TransferException('Connection reset by peer', 56)),
+        MockResponse::make()->throw(new EscapedTransferException('Connection reset by peer', 56)),
     ]));
 
     $exception = null;
@@ -178,7 +178,7 @@ it('wraps a guzzle transfer exception that escapes saloon', function (): void {
     $previous = $exception?->getPrevious();
 
     expect($previous === null ? null : $previous::class)->toBe(RuntimeException::class)
-        ->and($previous?->getMessage())->toBe('GuzzleHttp\Exception\TransferException: Connection reset by peer')
+        ->and($previous?->getMessage())->toBe('Bunce\Laravel\Tests\Fixtures\EscapedTransferException: Connection reset by peer')
         ->and($previous?->getCode())->toBe(56);
 });
 

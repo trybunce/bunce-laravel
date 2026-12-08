@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Mail\BunceTransport;
 use Bunce\Laravel\Requests\Messaging\SendEmail;
-use GuzzleHttp\Exception\TransferException;
+use Bunce\Laravel\Tests\Fixtures\EscapedTransferException;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Http\Request;
@@ -91,7 +91,7 @@ it('wraps a Bunce API error in a TransportException without chaining it', functi
 
 it('wraps a network failure in a TransportException', function (): void {
     MockClient::global([
-        SendEmail::class => MockResponse::make()->throw(new TransferException('cURL error 6: Could not resolve host', 6)),
+        SendEmail::class => MockResponse::make()->throw(new EscapedTransferException('cURL error 6: Could not resolve host', 6)),
     ]);
 
     $email = (new Email)->from('hello@example.test')->to('ada@example.test')->subject('Welcome')->html('<p>Hi</p>');
