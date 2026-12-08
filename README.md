@@ -221,7 +221,7 @@ The command reads the rows of an Eloquent model in chunks and creates a Bunce cu
 
 Bunce requires a first name, a last name and a phone number, and a customer ID or an email. A row that lacks one of them is skipped, not sent: a name with one word has no last name, so it is skipped. The command prints why for the first 10 skipped rows.
 
-The command prints the number of imported, failed and skipped rows. When Bunce rejects a chunk with a validation error (422), the number of errors counts as failed, the rows of that chunk do not count as imported, their messages are printed, and the import goes on with the next chunk. Any other Bunce error, such as an invalid key or a rate limit, stops the import and is printed. The command exits with a failure when any row failed or the import stopped, and with success when rows were only skipped.
+The command prints the number of imported, failed and skipped rows. When Bunce rejects a chunk with a validation error (422), a list of errors counts as failed (one row per error) and the other rows of the chunk count as imported, because Bunce saved them. When the answer has no list of errors, the whole chunk counts as failed. The messages are printed, and the import goes on with the next chunk. Any other Bunce error, such as an invalid key or a rate limit, stops the import and is printed. The command exits with a failure when any row failed or the import stopped, and with success when rows were only skipped.
 
 The command does the same work as the `Bunce\Laravel\Actions\ImportCustomersAction`, which you can call from your code and which returns an `ImportCustomersResult` with `imported`, `failed`, `skipped`, `errors`, `skipReasons` and `stoppedBy`.
 

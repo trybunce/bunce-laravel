@@ -276,3 +276,28 @@ it('keeps the first 100 error messages and still counts every failure', function
         ->and($result->errors)->toHaveCount(100)
         ->and($result->errors[99])->toBe('Error 100');
 });
+
+it('counts the saved rows of a partly rejected chunk as imported', function (): void {
+    ImportableUser::seed(array_map(
+        fn (int $number): array => ['name' => 'User '.$number, 'email' => 'user'.$number.'@example.test', 'phone' => (string) $number],
+        range(1, 3),
+    ));
+    MockClient::global([MockResponse::make(['status' => false, 'message' => 'Errors encountered while creating. 1 out of 3 customers failed', 'errors' => ['The email of customer 2 is invalid.']], 422)]);
+
+    $result = (new ImportCustomersAction(new BunceConnector))->execute(ImportableUser::class);
+
+    expect($result->imported)->toBe(2)
+        ->and($result->failed)->toBe(1)
+        ->and($result->errors)->toBe(['The email of customer 2 is invalid.']);
+});
+
+it('never counts more failures than the rows of the chunk', function (): void {
+    ImportableUser::seed([['name' => 'Ada Lovelace', 'email' => 'ada@example.test', 'phone' => '1']]);
+    MockClient::global([MockResponse::make(['success' => false, 'message' => 'Validation failed.', 'errors' => ['One.', 'Two.', 'Three.']], 422)]);
+
+    $result = (new ImportCustomersAction(new BunceConnector))->execute(ImportableUser::class);
+
+    expect($result->imported)->toBe(0)
+        ->and($result->failed)->toBe(1)
+        ->and($result->errors)->toBe(['One.', 'Two.', 'Three.']);
+});

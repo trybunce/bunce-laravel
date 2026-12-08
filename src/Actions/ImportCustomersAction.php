@@ -70,9 +70,15 @@ class ImportCustomersAction
             try {
                 $this->connector->bulkCreateCustomers(collect($customers));
             } catch (BunceValidationException $exception) {
-                // The API rejected the batch: its errors say which rows, so they are the failures.
+                // A list of errors names the rows that failed, and Bunce saved the others. Without such a list there is
+                // no way to tell which rows were saved, so the whole chunk counts as failed.
                 $messages = $this->describe($exception);
-                $failed += $exception->getErrors() === [] ? count($customers) : count($exception->getErrors());
+                $errorList = $exception->getErrors();
+                $chunkFailed = $errorList !== [] && array_is_list($errorList)
+                    ? min(count($errorList), count($customers))
+                    : count($customers);
+                $failed += $chunkFailed;
+                $imported += count($customers) - $chunkFailed;
                 array_push($errors, ...array_slice($messages, 0, max(0, self::MAX_MESSAGES - count($errors))));
 
                 return true;
