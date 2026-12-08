@@ -40,6 +40,16 @@ class BunceConnector extends Connector
     }
 
     /**
+     * A dump of the connector can reach a mock client or a log, and both can hold the request headers.
+     *
+     * @return array<string, string>
+     */
+    public function __debugInfo(): array
+    {
+        return ['version' => self::VERSION, 'secretKey' => '[redacted]'];
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function defaultHeaders(): array

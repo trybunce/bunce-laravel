@@ -215,3 +215,27 @@ it('disables redirects so the secret key never reaches another host', function (
     expect($response->getPendingRequest()->config()->get('allow_redirects'))->toBeFalse()
         ->and($response->status())->toBe(302);
 });
+
+it('keeps the secret key out of debug output', function (): void {
+    $connector = new BunceConnector;
+    $connector->withMockClient(new MockClient([MockResponse::make(['success' => true])]));
+    $connector->send(new PingRequest);
+
+    expect(print_r($connector, true))->not->toContain('sk_test_secret')
+        ->and(print_r($connector, true))->toContain('[redacted]');
+
+    ob_start();
+    var_dump($connector);
+
+    expect(ob_get_clean())->not->toContain('sk_test_secret');
+});
+
+it('never stores the secret key on the connector', function (): void {
+    $connector = new BunceConnector;
+
+    expect(var_export($connector, true))->not->toContain('sk_test_secret');
+
+    $connector->getAuthenticator();
+
+    expect(var_export($connector, true))->not->toContain('sk_test_secret');
+});
