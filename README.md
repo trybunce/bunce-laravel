@@ -892,6 +892,26 @@ $sent = Bunce::sendBroadcastWhatsapp(new BroadcastWhatsappData(
 ));
 ```
 
+#### getBroadcasts()
+
+Lists broadcasts and returns a `CursorPage` of `Broadcast` resources. Pass `perPage` and `cursor` to move through the pages. The list leaves `links` empty; `getBroadcast()` returns them.
+
+```php
+use Bunce\Laravel\Facades\Bunce;
+
+$page = Bunce::getBroadcasts(perPage: 20);
+
+foreach ($page as $broadcast) {
+    $broadcast->id;
+    $broadcast->channel; // BroadcastChannel::EMAIL, ...
+    $broadcast->totalSent;
+}
+
+if ($page->hasNextPage) {
+    $next = Bunce::getBroadcasts(cursor: $page->nextCursor);
+}
+```
+
 ## Things to know
 
 ## Contributing
