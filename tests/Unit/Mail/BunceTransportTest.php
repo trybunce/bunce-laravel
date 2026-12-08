@@ -106,3 +106,21 @@ it('wraps a network failure in a TransportException', function (): void {
 
     $this->fail('The transport did not throw.');
 });
+
+it('wraps a missing secret key in a TransportException', function (): void {
+    config()->set('bunce.secret_key', null);
+
+    $email = (new Email)->from('hello@example.test')->to('ada@example.test')->subject('Welcome')->html('<p>Hi</p>');
+
+    (new BunceTransport(new BunceConnector))->send($email);
+})->throws(TransportException::class);
+
+it('wraps a rejected secret key in a TransportException', function (): void {
+    MockClient::global([
+        SendEmail::class => MockResponse::make(['success' => false, 'message' => 'Invalid secret key'], 401),
+    ]);
+
+    $email = (new Email)->from('hello@example.test')->to('ada@example.test')->subject('Welcome')->html('<p>Hi</p>');
+
+    (new BunceTransport(new BunceConnector))->send($email);
+})->throws(TransportException::class, 'Invalid secret key');
