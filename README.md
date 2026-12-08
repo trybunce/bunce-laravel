@@ -629,6 +629,20 @@ $segment = Bunce::getSegment('9da67caa-b803-4691-a2b6-bdcd58008aaf');
 $segment->customersCount; // ?int, only set when you get one segment
 ```
 
+#### updateSegment()
+
+Updates the name or the description of a segment and returns the updated `Segment`. A field you leave out stays unchanged.
+
+```php
+use Bunce\Laravel\DataTransferObjects\Segments\UpdateSegmentData;
+use Bunce\Laravel\Facades\Bunce;
+
+$segment = Bunce::updateSegment(
+    '9da67caa-b803-4691-a2b6-bdcd58008aaf',
+    new UpdateSegmentData(name: 'Loyal customers'),
+);
+```
+
 ### Attributes
 
 Manage customer attributes.
