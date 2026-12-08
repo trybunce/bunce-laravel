@@ -28,3 +28,16 @@ it('converts every field to the API shape', function (): void {
         ],
     ]);
 });
+
+it('drops null fields', function (): void {
+    expect((new CustomerData(email: 'ada@example.test'))->toArray())->toBe(['email' => 'ada@example.test'])
+        ->and((new CustomerData(customerId: 'cus_1', phoneNo: '+2348012345678'))->toArray())
+        ->toBe(['customer_id' => 'cus_1', 'phone_no' => '+2348012345678'])
+        ->and((new CustomerData)->toArray())->toBe([]);
+});
+
+it('keeps fields that are empty but not null', function (): void {
+    $customer = new CustomerData(firstName: '', lastName: '0', devices: []);
+
+    expect($customer->toArray())->toBe(['first_name' => '', 'last_name' => '0', 'devices' => []]);
+});
