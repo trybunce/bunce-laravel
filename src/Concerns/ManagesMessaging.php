@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Bunce\Laravel\Concerns;
 
+use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Messaging\CreateTemplateData;
 use Bunce\Laravel\DataTransferObjects\Messaging\SendEmailData;
 use Bunce\Laravel\DataTransferObjects\Messaging\SendPushNotificationData;
@@ -21,10 +22,11 @@ use Bunce\Laravel\Requests\Messaging\SendWhatsapp;
 use Bunce\Laravel\Resources\CursorPage;
 use Bunce\Laravel\Resources\Messaging\Message;
 use Bunce\Laravel\Resources\Messaging\Template;
-use Bunce\Laravel\Responses\BunceApiResponse;
 
 /**
  * Connector methods for the messaging module: send transactional messages and manage templates.
+ *
+ * @phpstan-require-extends BunceConnector
  */
 trait ManagesMessaging
 {
@@ -57,9 +59,7 @@ trait ManagesMessaging
      */
     public function sendEmail(SendEmailData $data): bool
     {
-        $response = $this->send(new SendEmail($data));
-
-        return $response instanceof BunceApiResponse && $response->success();
+        return $this->sendForSuccess(new SendEmail($data));
     }
 
     /**
@@ -67,9 +67,7 @@ trait ManagesMessaging
      */
     public function sendSms(SendSmsData $data): bool
     {
-        $response = $this->send(new SendSms($data));
-
-        return $response instanceof BunceApiResponse && $response->success();
+        return $this->sendForSuccess(new SendSms($data));
     }
 
     /**
@@ -77,9 +75,7 @@ trait ManagesMessaging
      */
     public function sendPushNotification(SendPushNotificationData $data): bool
     {
-        $response = $this->send(new SendPushNotification($data));
-
-        return $response instanceof BunceApiResponse && $response->success();
+        return $this->sendForSuccess(new SendPushNotification($data));
     }
 
     /**
@@ -87,9 +83,7 @@ trait ManagesMessaging
      */
     public function sendWhatsapp(SendWhatsappData $data): bool
     {
-        $response = $this->send(new SendWhatsapp($data));
-
-        return $response instanceof BunceApiResponse && $response->success();
+        return $this->sendForSuccess(new SendWhatsapp($data));
     }
 
     /**

@@ -26,8 +26,6 @@ class GetMessage extends Request
 
     public function createDtoFromResponse(Response $response): Message
     {
-        assert($response instanceof BunceApiResponse);
-
-        return Message::fromArray($response->dataObject());
+        return Message::fromArray(BunceApiResponse::from($response)->dataObject());
     }
 }
