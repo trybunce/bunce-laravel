@@ -100,3 +100,8 @@ jobs:
             echo "::error::Tag v${VERSION} already exists."
             exit 1
           fi
+
+      - name: Generate release notes
+        run: |
+          node .github/scripts/generate-release-notes.js --self-check
+          node .github/scripts/generate-release-notes.js "$VERSION" > "$RUNNER_TEMP/release-notes.md"
