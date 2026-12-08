@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Enums\MessageChannel;
+use Bunce\Laravel\Exceptions\BunceNotFoundException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Messaging\GetMessage;
 use Bunce\Laravel\Resources\Messaging\Message;
@@ -102,4 +103,21 @@ it('gets a message through the facade', function (): void {
     $mockClient->assertSent(
         fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getPath() === '/v1/messaging/transactional/9c030d4e-b773-4492-8321-aa247abfdc0b',
     );
+});
+
+it('throws a not found exception when the message does not exist', function (): void {
+    MockClient::global([
+        GetMessage::class => MockResponse::make(['success' => false, 'message' => 'Transactional message not found'], 404),
+    ]);
+
+    try {
+        (new BunceConnector)->getMessage('9c030d4e-b773-4492-8321-aa247abfdc0b');
+    } catch (BunceNotFoundException $exception) {
+        expect($exception->getStatusCode())->toBe(404)
+            ->and($exception->getMessage())->toBe('Transactional message not found');
+
+        return;
+    }
+
+    throw new RuntimeException('Expected a BunceNotFoundException.');
 });
