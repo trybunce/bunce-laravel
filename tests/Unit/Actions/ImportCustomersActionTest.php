@@ -244,3 +244,35 @@ it('stops when the secret key is missing', function (): void {
     expect($result->imported)->toBe(0)
         ->and($result->stoppedBy)->toContain('BUNCE_SECRET_KEY');
 });
+
+it('keeps the first 100 messages and still counts every row', function (): void {
+    ImportableUser::seed(array_map(
+        fn (int $number): array => ['name' => 'User '.$number, 'email' => 'user'.$number.'@example.test', 'phone' => null],
+        range(1, 130),
+    ));
+    MockClient::global([]);
+
+    $result = (new ImportCustomersAction(new BunceConnector))->execute(ImportableUser::class);
+
+    expect($result->skipped)->toBe(130)
+        ->and($result->skipReasons)->toHaveCount(100)
+        ->and($result->skipReasons[99])->toBe('Row 100: the phone number is empty.');
+});
+
+it('keeps the first 100 error messages and still counts every failure', function (): void {
+    ImportableUser::seed(array_map(
+        fn (int $number): array => ['name' => 'User '.$number, 'email' => 'user'.$number.'@example.test', 'phone' => (string) $number],
+        range(1, 130),
+    ));
+    MockClient::global([MockResponse::make([
+        'success' => false,
+        'message' => 'Validation failed.',
+        'errors' => array_map(fn (int $number): string => 'Error '.$number, range(1, 130)),
+    ], 422)]);
+
+    $result = (new ImportCustomersAction(new BunceConnector))->execute(ImportableUser::class);
+
+    expect($result->failed)->toBe(130)
+        ->and($result->errors)->toHaveCount(100)
+        ->and($result->errors[99])->toBe('Error 100');
+});

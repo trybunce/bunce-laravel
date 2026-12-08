@@ -16,6 +16,12 @@ use Illuminate\Database\Eloquent\Model;
  */
 class ImportCustomersAction
 {
+    /**
+     * The result keeps this many skip reasons and this many error messages. The counts stay exact, so a big import
+     * does not fill the memory with messages.
+     */
+    public const MAX_MESSAGES = 100;
+
     public function __construct(
         private readonly BunceConnector $connector,
     ) {}
@@ -46,7 +52,10 @@ class ImportCustomersAction
 
                 if (is_string($customer)) {
                     $skipped++;
-                    $skipReasons[] = $customer;
+
+                    if (count($skipReasons) < self::MAX_MESSAGES) {
+                        $skipReasons[] = $customer;
+                    }
 
                     continue;
                 }
@@ -64,7 +73,7 @@ class ImportCustomersAction
                 // The API rejected the batch: its errors say which rows, so they are the failures.
                 $messages = $this->describe($exception);
                 $failed += $exception->getErrors() === [] ? count($customers) : count($exception->getErrors());
-                array_push($errors, ...$messages);
+                array_push($errors, ...array_slice($messages, 0, max(0, self::MAX_MESSAGES - count($errors))));
 
                 return true;
             } catch (BunceException $exception) {
