@@ -350,6 +350,25 @@ foreach ($event->parameters as $parameter) {
 }
 ```
 
+#### triggerEvent()
+
+```php
+use Bunce\Laravel\DataTransferObjects\Customers\CustomerData;
+use Bunce\Laravel\DataTransferObjects\Events\TriggerEventData;
+use Bunce\Laravel\Facades\Bunce;
+
+$triggered = Bunce::triggerEvent(new TriggerEventData(
+    eventId: '9bb6215c-e2b1-4e51-abff-3a96ca185088',
+    customer: new CustomerData(customerId: '7745648734', email: 'johndoe@example.com'),
+    parameters: [
+        'amount' => 20,
+        'date_purchased' => '2012-09-03T14:30:00Z', // timestamps are UTC, YYYY-MM-DDTHH:MM:SSZ
+    ],
+)); // bool
+```
+
+Pass `email` instead of `customer` to trigger the event for an email address. The event parameters go in `parameters`.
+
 ### Messaging
 
 Send transactional messages and manage templates.
