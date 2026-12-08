@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\CustomerData;
 use Bunce\Laravel\DataTransferObjects\Messaging\SendSmsData;
+use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Messaging\SendSms;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
@@ -45,4 +46,30 @@ it('sends empty variables as an empty JSON object', function (): void {
     $mockClient->assertSent(
         fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"sender_id":"Example","email":"ada@example.test","subject":"Hi","message":"Hello","variables":{}}',
     );
+});
+
+it('sends an sms through the facade', function (): void {
+    $mockClient = MockClient::global([
+        SendSms::class => MockResponse::make(['success' => true, 'data' => null, 'message' => 'SMS message sent successfully'], 200),
+    ]);
+
+    // The facade has no @method lines until the facade task adds them, so Larastan only accepts the root here.
+    $connector = Bunce::getFacadeRoot();
+
+    assert($connector instanceof BunceConnector);
+
+    $sent = $connector->sendSms(new SendSmsData(senderId: 'Example', subject: 'Hi', message: 'Hello', phoneNo: '+2348012345678'));
+
+    expect($sent)->toBeTrue();
+
+    $mockClient->assertSentCount(1, SendSms::class);
+});
+
+it('returns false when the response does not confirm the sms', function (): void {
+    MockClient::global([
+        SendSms::class => MockResponse::make(['success' => false, 'message' => 'Not sent'], 200),
+    ]);
+
+    expect((new BunceConnector)->sendSms(new SendSmsData(senderId: 'Example', subject: 'Hi', message: 'Hello', phoneNo: '+2348012345678')))
+        ->toBeFalse();
 });
