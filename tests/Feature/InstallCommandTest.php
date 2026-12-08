@@ -164,3 +164,22 @@ it('fails with a clear message when the .env file cannot be written', function (
         ->doesntExpectOutputToContain('sk_test_abc')
         ->assertExitCode(1);
 });
+
+it('sets MAIL_MAILER=bunce with --mailer', function (): void {
+    file_put_contents(app()->environmentFilePath(), "MAIL_MAILER=log\n");
+
+    artisan('bunce:install', ['--key' => 'sk_test_abc', '--mailer' => true, '--no-interaction' => true])
+        ->expectsOutputToContain('Saved MAIL_MAILER=bunce to .env.')
+        ->assertExitCode(0);
+
+    expect((string) file_get_contents(app()->environmentFilePath()))->toBe("MAIL_MAILER=bunce\nBUNCE_SECRET_KEY=sk_test_abc\n");
+});
+
+it('does not touch MAIL_MAILER without --mailer when it runs without interaction', function (): void {
+    file_put_contents(app()->environmentFilePath(), "MAIL_MAILER=log\n");
+
+    artisan('bunce:install', ['--key' => 'sk_test_abc', '--no-interaction' => true])
+        ->assertExitCode(0);
+
+    expect((string) file_get_contents(app()->environmentFilePath()))->toBe("MAIL_MAILER=log\nBUNCE_SECRET_KEY=sk_test_abc\n");
+});

@@ -32,6 +32,10 @@ class InstallCommand extends Command
             return self::FAILURE;
         }
 
+        if ($this->option('mailer') === true && ! $this->writeMailer()) {
+            return self::FAILURE;
+        }
+
         return self::SUCCESS;
     }
 
@@ -84,6 +88,23 @@ class InstallCommand extends Command
             required: true,
             validate: fn (string $value): ?string => $this->secretKeyError(trim($value)),
         ));
+    }
+
+    private function writeMailer(): bool
+    {
+        $path = $this->laravel->environmentFilePath();
+
+        try {
+            (new EnvironmentFile($path))->set('MAIL_MAILER', 'bunce');
+        } catch (RuntimeException $exception) {
+            $this->components->error($exception->getMessage().' Set MAIL_MAILER=bunce in your environment yourself.');
+
+            return false;
+        }
+
+        $this->components->info('Saved MAIL_MAILER=bunce to '.basename($path).'.');
+
+        return true;
     }
 
     private function secretKeyError(#[\SensitiveParameter] string $key): ?string
