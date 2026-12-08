@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
+use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Segments\AddAllSegmentCustomers;
 use Saloon\Http\Faking\MockClient;
@@ -41,3 +42,14 @@ it('returns false when the API does not report success', function (): void {
 
     expect($bunce->addAllSegmentCustomers('seg_1'))->toBeFalse();
 });
+
+it('throws a validation exception when the API rejects the request', function (): void {
+    MockClient::global([
+        AddAllSegmentCustomers::class => MockResponse::make(['success' => false, 'message' => 'The given data was invalid.'], 422),
+    ]);
+
+    $bunce = Bunce::getFacadeRoot();
+    assert($bunce instanceof BunceConnector);
+
+    $bunce->addAllSegmentCustomers('seg_1');
+})->throws(BunceValidationException::class, 'The given data was invalid.');
