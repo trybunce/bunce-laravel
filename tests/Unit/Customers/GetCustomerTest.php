@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
+use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Customers\GetCustomer;
+use Bunce\Laravel\Resources\Customers\Customer;
 use Saloon\Enums\Method;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
@@ -65,4 +67,23 @@ it('maps the response to a Customer', function (): void {
         ->and($customer->providers)->toBeNull()
         ->and($customer->lastInteraction)->toBeNull()
         ->and($customer->devices)->toBe([]);
+});
+
+it('gets a customer through the facade', function (): void {
+    $mockClient = MockClient::global([GetCustomer::class => MockResponse::make([
+        'success' => true,
+        'message' => 'Customer fetched successfully.',
+        'data' => ['customer_id' => 'cust_1', 'first_name' => 'Ada'],
+    ])]);
+
+    /** @var BunceConnector $bunce */
+    $bunce = Bunce::getFacadeRoot();
+
+    $customer = $bunce->getCustomer('cust_1');
+
+    expect($customer)->toBeInstanceOf(Customer::class)
+        ->and($customer->customerId)->toBe('cust_1')
+        ->and($customer->firstName)->toBe('Ada');
+
+    $mockClient->assertSent(fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getPath() === '/v1/customers/cust_1');
 });

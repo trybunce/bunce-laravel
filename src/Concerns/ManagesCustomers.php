@@ -8,6 +8,7 @@ use Bunce\Laravel\DataTransferObjects\Customers\CreateCustomerData;
 use Bunce\Laravel\DataTransferObjects\Customers\GetCustomersData;
 use Bunce\Laravel\Requests\Customers\BulkCreateCustomers;
 use Bunce\Laravel\Requests\Customers\CreateCustomer;
+use Bunce\Laravel\Requests\Customers\GetCustomer;
 use Bunce\Laravel\Requests\Customers\GetCustomers;
 use Bunce\Laravel\Resources\CursorPage;
 use Bunce\Laravel\Resources\Customers\Customer;
@@ -49,6 +50,16 @@ trait ManagesCustomers
     public function getCustomers(?GetCustomersData $query = null): CursorPage
     {
         $request = new GetCustomers($query);
+
+        return $request->createDtoFromResponse($this->send($request));
+    }
+
+    /**
+     * Gets one customer by its customer ID.
+     */
+    public function getCustomer(string $customerId): Customer
+    {
+        $request = new GetCustomer($customerId);
 
         return $request->createDtoFromResponse($this->send($request));
     }
