@@ -9,6 +9,7 @@ use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Http\Request;
 use Saloon\Http\Response;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\Transport\AbstractTransport;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
@@ -65,4 +66,23 @@ it('sends one request per To address in order', function (): void {
     }, $mockClient->getRecordedResponses());
 
     expect($recipients)->toBe(['ada@example.test', 'grace@example.test']);
+});
+
+it('wraps a Bunce API error in a TransportException without chaining it', function (): void {
+    MockClient::global([
+        SendEmail::class => MockResponse::make(['success' => false, 'message' => 'Sender domain is not verified', 'errors' => ['sender_email' => 'unverified']], 422),
+    ]);
+
+    $email = (new Email)->from('hello@example.test')->to('ada@example.test')->subject('Welcome')->html('<p>Hi</p>');
+
+    try {
+        (new BunceTransport(new BunceConnector))->send($email);
+    } catch (TransportException $exception) {
+        expect($exception->getMessage())->toBe('Sender domain is not verified')
+            ->and($exception->getPrevious())->toBeNull();
+
+        return;
+    }
+
+    $this->fail('The transport did not throw.');
 });
