@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Enums\SegmentType;
+use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Segments\GetSegments;
 use Bunce\Laravel\Resources\Segments\Segment;
@@ -47,3 +48,18 @@ it('lists the segments of a page through the facade root', function (): void {
         return $response->getPsrRequest()->getUri()->getQuery() === 'page=2&per_page=10';
     });
 });
+
+it('throws a validation exception when the API rejects the page', function (): void {
+    MockClient::global([
+        GetSegments::class => MockResponse::make([
+            'success' => false,
+            'message' => 'The given data was invalid.',
+            'errors' => ['page' => ['The page must be at least 1.']],
+        ], 422),
+    ]);
+
+    $bunce = Bunce::getFacadeRoot();
+    assert($bunce instanceof BunceConnector);
+
+    $bunce->getSegments(page: 0);
+})->throws(BunceValidationException::class, 'The given data was invalid.');
