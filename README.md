@@ -416,6 +416,24 @@ $template->id;
 $template->channel; // TemplateChannel::SMS
 ```
 
+#### getTemplates()
+
+Returns one page of templates as a `CursorPage` of `Template` objects. Pass `perPage` and `cursor` to move through the pages.
+
+```php
+use Bunce\Laravel\Facades\Bunce;
+
+$page = Bunce::getTemplates(perPage: 20);
+
+foreach ($page as $template) {
+    $template->subject;
+}
+
+if ($page->hasNextPage) {
+    $next = Bunce::getTemplates(perPage: 20, cursor: $page->nextCursor);
+}
+```
+
 ### Segments
 
 List segments and manage the customers in them.
