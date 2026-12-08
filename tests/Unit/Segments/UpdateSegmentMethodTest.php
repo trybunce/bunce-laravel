@@ -6,6 +6,7 @@ use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Segments\UpdateSegmentData;
 use Bunce\Laravel\Enums\SegmentType;
 use Bunce\Laravel\Exceptions\BunceValidationException;
+use Bunce\Laravel\Exceptions\InvalidPathSegmentException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Segments\UpdateSegment;
 use Bunce\Laravel\Resources\Segments\Segment;
@@ -65,3 +66,17 @@ it('throws a validation exception when the API rejects the update', function ():
 
     $bunce->updateSegment('seg_1', new UpdateSegmentData(name: 'VIPs'));
 })->throws(BunceValidationException::class, 'The given data was invalid.');
+
+it('rejects unsafe segment IDs before it sends a request', function (string $segmentId): void {
+    $mockClient = MockClient::global([
+        UpdateSegment::class => MockResponse::make(['success' => true, 'data' => []]),
+    ]);
+
+    $bunce = Bunce::getFacadeRoot();
+    assert($bunce instanceof BunceConnector);
+
+    expect(fn () => $bunce->updateSegment($segmentId, new UpdateSegmentData(name: 'VIPs')))
+        ->toThrow(InvalidPathSegmentException::class);
+
+    $mockClient->assertNothingSent();
+})->with(['empty' => '', 'blank' => ' ', 'dot' => '.', 'double dot' => '..', 'slash' => 'a/b']);
