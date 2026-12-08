@@ -9,6 +9,7 @@ use Bunce\Laravel\Enums\EventParameterType;
 use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Events\CreateEvent;
+use Bunce\Laravel\Requests\Events\GetEvent;
 use Bunce\Laravel\Requests\Events\GetEvents;
 use Bunce\Laravel\Resources\CursorPage;
 use Bunce\Laravel\Resources\Events\Event;
@@ -140,4 +141,30 @@ it('sends no query by default from getEvents()', function (): void {
 
         return $uri->getPath() === '/v1/events' && $uri->getQuery() === '';
     });
+});
+
+it('gets one event through getEvent()', function (): void {
+    MockClient::global([
+        GetEvent::class => MockResponse::make([
+            'success' => true,
+            'message' => 'Event fetched successfully',
+            'data' => [
+                'id' => 'e-1',
+                'name' => 'Signed up',
+                'description' => 'A user signed up',
+                'parameters' => [['name' => 'plan', 'type' => 'text', 'required' => true]],
+                'created_at' => '2024-04-02T13:43:49.000000Z',
+            ],
+        ], 200),
+    ]);
+
+    $event = eventsConnector()->getEvent('e-1');
+
+    expect($event)->toBeInstanceOf(Event::class)
+        ->and($event->id)->toBe('e-1')
+        ->and($event->parameters[0]->type)->toBe(EventParameterType::TEXT);
+
+    MockClient::getGlobal()?->assertSent(
+        fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getPath() === '/v1/events/e-1',
+    );
 });

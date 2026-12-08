@@ -6,6 +6,7 @@ namespace Bunce\Laravel\Concerns;
 
 use Bunce\Laravel\DataTransferObjects\Events\CreateEventData;
 use Bunce\Laravel\Requests\Events\CreateEvent;
+use Bunce\Laravel\Requests\Events\GetEvent;
 use Bunce\Laravel\Requests\Events\GetEvents;
 use Bunce\Laravel\Resources\CursorPage;
 use Bunce\Laravel\Resources\Events\Event;
@@ -28,6 +29,13 @@ trait ManagesEvents
     public function getEvents(?int $perPage = null, ?string $cursor = null): CursorPage
     {
         $request = new GetEvents($perPage, $cursor);
+
+        return $request->createDtoFromResponse($this->send($request));
+    }
+
+    public function getEvent(string $eventId): Event
+    {
+        $request = new GetEvent($eventId);
 
         return $request->createDtoFromResponse($this->send($request));
     }
