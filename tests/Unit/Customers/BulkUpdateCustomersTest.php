@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\BulkUpdateCustomerData;
+use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Customers\BulkUpdateCustomers;
 use Illuminate\Support\Collection;
@@ -81,3 +82,16 @@ it('updates customers in bulk through the facade', function (): void {
 
     $mockClient->assertSentCount(1);
 });
+
+it('throws on a failed bulkUpdateCustomers()', function (): void {
+    MockClient::global([BulkUpdateCustomers::class => MockResponse::make([
+        'success' => false,
+        'message' => 'The customers.0.email field must be a valid email address.',
+        'errors' => ['customers.0.email' => ['The customers.0.email field must be a valid email address.']],
+    ], 422)]);
+
+    /** @var BunceConnector $bunce */
+    $bunce = Bunce::getFacadeRoot();
+
+    $bunce->bulkUpdateCustomers(new Collection([new BulkUpdateCustomerData(customerId: 'cust_1', email: 'nope')]));
+})->throws(BunceValidationException::class);
