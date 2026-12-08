@@ -820,6 +820,30 @@ $sent = Bunce::sendBroadcastEmail(new BroadcastEmailData(
 ));
 ```
 
+#### sendBroadcastSms()
+
+Sends an SMS broadcast and returns `true` when the API reports success. `trackLinks` and `includeUnsubscribeLink` are required by the API.
+
+```php
+use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastData;
+use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastRecipientsData;
+use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastSmsData;
+use Bunce\Laravel\Enums\RecipientType;
+use Bunce\Laravel\Enums\ScheduleType;
+use Bunce\Laravel\Facades\Bunce;
+
+$sent = Bunce::sendBroadcastSms(new BroadcastSmsData(
+    broadcast: new BroadcastData(
+        subject: 'Delivery update',
+        message: 'Your order ships today.',
+        scheduleType: ScheduleType::SEND_NOW,
+        recipients: new BroadcastRecipientsData(RecipientType::SEGMENT, segments: ['segment-id']),
+    ),
+    trackLinks: true,
+    includeUnsubscribeLink: false,
+));
+```
+
 ## Things to know
 
 ## Contributing
