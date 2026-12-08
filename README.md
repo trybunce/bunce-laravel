@@ -186,7 +186,6 @@ php artisan bunce:install --key="$BUNCE_SECRET_KEY" --mailer --no-test --no-inte
 
 A value with a space, a `#`, a quote, a backslash or a `$` is written in double quotes. When the `.env` file cannot be written, the command says so and exits with a failure, so you can add the variable yourself. When the test email fails, the key and mailer are saved, and the command exits with a failure.
 
-
 ### bunce:test
 
 ```bash
@@ -199,7 +198,6 @@ The command sends a test email through the `bunce` mailer. It fails with a messa
 The recipient is the `--to` address. Without `--to`, an interactive run asks for it (the from address is the default), and a run without interaction uses the from address. The address must be a valid email address.
 
 On success the command prints the recipient. When the send fails, for example because the sender domain is not verified in Bunce, it prints the message of the error, never a stack trace or the secret key, and exits with a failure.
-
 
 ### bunce:import-customers
 
@@ -224,7 +222,6 @@ Bunce requires a first name, a last name and a phone number, and a customer ID o
 The command prints the number of imported, failed and skipped rows. When Bunce rejects a chunk with a validation error (422), a list of errors counts as failed (one row per error) and the other rows of the chunk count as imported, because Bunce saved them. When the answer has no list of errors, the whole chunk counts as failed. The messages are printed, and the import goes on with the next chunk. Any other Bunce error, such as an invalid key or a rate limit, stops the import and is printed. The command exits with a failure when any row failed or the import stopped, and with success when rows were only skipped.
 
 The command does the same work as the `Bunce\Laravel\Actions\ImportCustomersAction`, which you can call from your code and which returns an `ImportCustomersResult` with `imported`, `failed`, `skipped`, `errors`, `skipReasons` and `stoppedBy`.
-
 
 ## Usage
 
