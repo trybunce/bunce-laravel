@@ -68,10 +68,7 @@ it('updates customers in bulk through the facade', function (): void {
         'data' => [['customer_id' => 'cust_1', 'first_name' => 'Ada'], ['customer_id' => 'cust_2', 'first_name' => 'Alan']],
     ])]);
 
-    /** @var BunceConnector $bunce */
-    $bunce = Bunce::getFacadeRoot();
-
-    $customers = $bunce->bulkUpdateCustomers(new Collection([
+    $customers = Bunce::bulkUpdateCustomers(new Collection([
         new BulkUpdateCustomerData(customerId: 'cust_1', firstName: 'Ada'),
         new BulkUpdateCustomerData(customerId: 'cust_2', firstName: 'Alan'),
     ]));
@@ -90,8 +87,5 @@ it('throws on a failed bulkUpdateCustomers()', function (): void {
         'errors' => ['customers.0.email' => ['The customers.0.email field must be a valid email address.']],
     ], 422)]);
 
-    /** @var BunceConnector $bunce */
-    $bunce = Bunce::getFacadeRoot();
-
-    $bunce->bulkUpdateCustomers(new Collection([new BulkUpdateCustomerData(customerId: 'cust_1', email: 'nope')]));
+    Bunce::bulkUpdateCustomers(new Collection([new BulkUpdateCustomerData(customerId: 'cust_1', email: 'nope')]));
 })->throws(BunceValidationException::class);

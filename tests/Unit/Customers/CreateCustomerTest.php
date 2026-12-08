@@ -111,10 +111,7 @@ it('creates a customer through the facade', function (): void {
         'data' => ['customer_id' => 'cust_1', 'first_name' => 'Ada', 'email' => 'ada@example.com'],
     ])]);
 
-    /** @var BunceConnector $bunce */
-    $bunce = Bunce::getFacadeRoot();
-
-    $customer = $bunce->createCustomer(new CreateCustomerData(firstName: 'Ada', lastName: 'Lovelace', phoneNo: '1', customerId: 'cust_1'));
+    $customer = Bunce::createCustomer(new CreateCustomerData(firstName: 'Ada', lastName: 'Lovelace', phoneNo: '1', customerId: 'cust_1'));
 
     expect($customer)->toBeInstanceOf(Customer::class)
         ->and($customer->customerId)->toBe('cust_1')
@@ -130,8 +127,5 @@ it('throws on a failed createCustomer()', function (): void {
         'errors' => ['email' => ['The email field must be a valid email address.']],
     ], 422)]);
 
-    /** @var BunceConnector $bunce */
-    $bunce = Bunce::getFacadeRoot();
-
-    $bunce->createCustomer(new CreateCustomerData(firstName: 'Ada', lastName: 'Lovelace', phoneNo: '1', email: 'nope'));
+    Bunce::createCustomer(new CreateCustomerData(firstName: 'Ada', lastName: 'Lovelace', phoneNo: '1', email: 'nope'));
 })->throws(BunceValidationException::class);

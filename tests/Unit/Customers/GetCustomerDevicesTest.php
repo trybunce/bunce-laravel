@@ -75,10 +75,7 @@ it('gets the devices of a customer through the facade', function (): void {
         'data' => [['device_id' => 'dev_1', 'device_type' => 'ios', 'token' => 'token-1', 'created_at' => '2023-12-17T08:45:52Z']],
     ])]);
 
-    /** @var BunceConnector $bunce */
-    $bunce = Bunce::getFacadeRoot();
-
-    $devices = $bunce->getCustomerDevices('cust_1');
+    $devices = Bunce::getCustomerDevices('cust_1');
 
     expect($devices)->toHaveCount(1)
         ->and($devices[0]->deviceId)->toBe('dev_1')
@@ -93,19 +90,13 @@ it('throws on a failed getCustomerDevices()', function (): void {
         'message' => 'Customer not found.',
     ], 404)]);
 
-    /** @var BunceConnector $bunce */
-    $bunce = Bunce::getFacadeRoot();
-
-    $bunce->getCustomerDevices('missing');
+    Bunce::getCustomerDevices('missing');
 })->throws(BunceNotFoundException::class);
 
 it('rejects unsafe IDs in getCustomerDevices()', function (string $customerId): void {
     $mockClient = MockClient::global([GetCustomerDevices::class => MockResponse::make(['success' => true, 'message' => 'Devices fetched.', 'data' => []])]);
 
-    /** @var BunceConnector $bunce */
-    $bunce = Bunce::getFacadeRoot();
-
-    expect(fn () => $bunce->getCustomerDevices($customerId))->toThrow(InvalidPathSegmentException::class);
+    expect(fn () => Bunce::getCustomerDevices($customerId))->toThrow(InvalidPathSegmentException::class);
 
     $mockClient->assertNothingSent();
 })->with(['', 'a/b']);

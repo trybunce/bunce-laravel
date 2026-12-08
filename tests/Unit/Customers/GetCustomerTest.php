@@ -78,10 +78,7 @@ it('gets a customer through the facade', function (): void {
         'data' => ['customer_id' => 'cust_1', 'first_name' => 'Ada'],
     ])]);
 
-    /** @var BunceConnector $bunce */
-    $bunce = Bunce::getFacadeRoot();
-
-    $customer = $bunce->getCustomer('cust_1');
+    $customer = Bunce::getCustomer('cust_1');
 
     expect($customer)->toBeInstanceOf(Customer::class)
         ->and($customer->customerId)->toBe('cust_1')
@@ -96,19 +93,13 @@ it('throws on a failed getCustomer()', function (): void {
         'message' => 'Customer not found.',
     ], 404)]);
 
-    /** @var BunceConnector $bunce */
-    $bunce = Bunce::getFacadeRoot();
-
-    $bunce->getCustomer('missing');
+    Bunce::getCustomer('missing');
 })->throws(BunceNotFoundException::class);
 
 it('rejects unsafe IDs in getCustomer()', function (string $customerId): void {
     $mockClient = MockClient::global([GetCustomer::class => MockResponse::make(['success' => true, 'message' => 'Customer fetched.', 'data' => []])]);
 
-    /** @var BunceConnector $bunce */
-    $bunce = Bunce::getFacadeRoot();
-
-    expect(fn () => $bunce->getCustomer($customerId))->toThrow(InvalidPathSegmentException::class);
+    expect(fn () => Bunce::getCustomer($customerId))->toThrow(InvalidPathSegmentException::class);
 
     $mockClient->assertNothingSent();
 })->with(['', 'a/b']);

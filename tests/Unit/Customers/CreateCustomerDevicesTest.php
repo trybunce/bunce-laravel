@@ -82,10 +82,7 @@ it('creates devices through the facade', function (): void {
         'data' => [['device_id' => 'dev_1', 'device_type' => 'ios', 'token' => 'token-1', 'created_at' => '2023-12-17T08:45:52Z']],
     ])]);
 
-    /** @var BunceConnector $bunce */
-    $bunce = Bunce::getFacadeRoot();
-
-    $devices = $bunce->createCustomerDevices('cust_1', new Collection([new DeviceData(DeviceType::IOS, 'token-1')]));
+    $devices = Bunce::createCustomerDevices('cust_1', new Collection([new DeviceData(DeviceType::IOS, 'token-1')]));
 
     expect($devices)->toHaveCount(1)
         ->and($devices[0]->deviceId)->toBe('dev_1')
@@ -101,19 +98,13 @@ it('throws on a failed createCustomerDevices()', function (): void {
         'errors' => ['devices.0.device_type' => ['The devices.0.device_type field is invalid.']],
     ], 422)]);
 
-    /** @var BunceConnector $bunce */
-    $bunce = Bunce::getFacadeRoot();
-
-    $bunce->createCustomerDevices('cust_1', new Collection([new DeviceData('palm', 'token-1')]));
+    Bunce::createCustomerDevices('cust_1', new Collection([new DeviceData('palm', 'token-1')]));
 })->throws(BunceValidationException::class);
 
 it('rejects unsafe IDs in createCustomerDevices()', function (string $customerId): void {
     $mockClient = MockClient::global([CreateCustomerDevices::class => MockResponse::make(['success' => true, 'message' => 'Devices created.', 'data' => []])]);
 
-    /** @var BunceConnector $bunce */
-    $bunce = Bunce::getFacadeRoot();
-
-    expect(fn () => $bunce->createCustomerDevices($customerId, new Collection([new DeviceData(DeviceType::IOS, 'token-1')])))
+    expect(fn () => Bunce::createCustomerDevices($customerId, new Collection([new DeviceData(DeviceType::IOS, 'token-1')])))
         ->toThrow(InvalidPathSegmentException::class);
 
     $mockClient->assertNothingSent();

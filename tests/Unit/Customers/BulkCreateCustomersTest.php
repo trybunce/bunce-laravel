@@ -82,10 +82,7 @@ it('creates customers in bulk through the facade', function (): void {
         'data' => [['customer_id' => 'cust_1', 'first_name' => 'Ada'], ['customer_id' => 'cust_2', 'first_name' => 'Alan']],
     ])]);
 
-    /** @var BunceConnector $bunce */
-    $bunce = Bunce::getFacadeRoot();
-
-    $customers = $bunce->bulkCreateCustomers(new Collection([
+    $customers = Bunce::bulkCreateCustomers(new Collection([
         new CreateCustomerData(firstName: 'Ada', lastName: 'Lovelace', phoneNo: '1', customerId: 'cust_1'),
         new CreateCustomerData(firstName: 'Alan', lastName: 'Turing', phoneNo: '2', customerId: 'cust_2'),
     ]));
@@ -104,8 +101,5 @@ it('throws on a failed bulkCreateCustomers()', function (): void {
         'errors' => ['customers.0.first_name is required'],
     ], 422)]);
 
-    /** @var BunceConnector $bunce */
-    $bunce = Bunce::getFacadeRoot();
-
-    $bunce->bulkCreateCustomers(new Collection([new CreateCustomerData(firstName: '', lastName: 'Lovelace', phoneNo: '1', customerId: 'cust_1')]));
+    Bunce::bulkCreateCustomers(new Collection([new CreateCustomerData(firstName: '', lastName: 'Lovelace', phoneNo: '1', customerId: 'cust_1')]));
 })->throws(BunceValidationException::class);

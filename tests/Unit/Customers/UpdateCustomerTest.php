@@ -57,10 +57,7 @@ it('encodes the customer ID in the path', function (): void {
 it('updates a customer through the facade', function (): void {
     $mockClient = MockClient::global([UpdateCustomer::class => MockResponse::make(['success' => true, 'message' => 'Customer updated successfully'])]);
 
-    /** @var BunceConnector $bunce */
-    $bunce = Bunce::getFacadeRoot();
-
-    expect($bunce->updateCustomer('cust_1', new UpdateCustomerData(firstName: 'Ada')))->toBeTrue();
+    expect(Bunce::updateCustomer('cust_1', new UpdateCustomerData(firstName: 'Ada')))->toBeTrue();
 
     $mockClient->assertSent(fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getPath() === '/v1/customers/cust_1'
         && (string) $response->getPsrRequest()->getBody() === '{"first_name":"Ada"}');
@@ -69,10 +66,7 @@ it('updates a customer through the facade', function (): void {
 it('returns false when the envelope does not say success', function (): void {
     MockClient::global([UpdateCustomer::class => MockResponse::make(['success' => false, 'message' => 'Nothing changed.'])]);
 
-    /** @var BunceConnector $bunce */
-    $bunce = Bunce::getFacadeRoot();
-
-    expect($bunce->updateCustomer('cust_1', new UpdateCustomerData(firstName: 'Ada')))->toBeFalse();
+    expect(Bunce::updateCustomer('cust_1', new UpdateCustomerData(firstName: 'Ada')))->toBeFalse();
 });
 
 it('throws on a failed updateCustomer()', function (): void {
@@ -82,19 +76,13 @@ it('throws on a failed updateCustomer()', function (): void {
         'errors' => ['email' => ['The email field must be a valid email address.']],
     ], 422)]);
 
-    /** @var BunceConnector $bunce */
-    $bunce = Bunce::getFacadeRoot();
-
-    $bunce->updateCustomer('cust_1', new UpdateCustomerData(email: 'nope'));
+    Bunce::updateCustomer('cust_1', new UpdateCustomerData(email: 'nope'));
 })->throws(BunceValidationException::class);
 
 it('rejects unsafe IDs in updateCustomer()', function (string $customerId): void {
     $mockClient = MockClient::global([UpdateCustomer::class => MockResponse::make(['success' => true, 'message' => 'Customer updated successfully'])]);
 
-    /** @var BunceConnector $bunce */
-    $bunce = Bunce::getFacadeRoot();
-
-    expect(fn () => $bunce->updateCustomer($customerId, new UpdateCustomerData(firstName: 'Ada')))->toThrow(InvalidPathSegmentException::class);
+    expect(fn () => Bunce::updateCustomer($customerId, new UpdateCustomerData(firstName: 'Ada')))->toThrow(InvalidPathSegmentException::class);
 
     $mockClient->assertNothingSent();
 })->with(['', 'a/b']);

@@ -106,10 +106,7 @@ it('lists customers through the facade', function (): void {
         ],
     ])]);
 
-    /** @var BunceConnector $bunce */
-    $bunce = Bunce::getFacadeRoot();
-
-    $page = $bunce->getCustomers(new GetCustomersData(perPage: 15, emails: ['ada@example.com', 'alan@example.com']));
+    $page = Bunce::getCustomers(new GetCustomersData(perPage: 15, emails: ['ada@example.com', 'alan@example.com']));
 
     expect($page)->toBeInstanceOf(CursorPage::class)
         ->and($page)->toHaveCount(1)
@@ -125,10 +122,7 @@ it('sends no query by default from getCustomers()', function (): void {
         'data' => ['data' => [], 'meta' => []],
     ])]);
 
-    /** @var BunceConnector $bunce */
-    $bunce = Bunce::getFacadeRoot();
-
-    $bunce->getCustomers();
+    Bunce::getCustomers();
 
     $mockClient->assertSent(fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getPath() === '/v1/customers'
         && $response->getPendingRequest()->getUri()->getQuery() === '');
@@ -141,8 +135,5 @@ it('throws on a failed getCustomers()', function (): void {
         'errors' => ['per_page' => ['The per page field must not be greater than 100.']],
     ], 422)]);
 
-    /** @var BunceConnector $bunce */
-    $bunce = Bunce::getFacadeRoot();
-
-    $bunce->getCustomers(new GetCustomersData(perPage: 1000));
+    Bunce::getCustomers(new GetCustomersData(perPage: 1000));
 })->throws(BunceValidationException::class);

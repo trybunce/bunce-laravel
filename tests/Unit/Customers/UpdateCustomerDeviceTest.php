@@ -78,10 +78,7 @@ it('updates a device through the facade', function (): void {
         'data' => ['device_id' => 'dev_1', 'device_type' => 'android', 'token' => 'new-token', 'created_at' => '2023-12-17T08:45:52Z'],
     ])]);
 
-    /** @var BunceConnector $bunce */
-    $bunce = Bunce::getFacadeRoot();
-
-    $device = $bunce->updateCustomerDevice('cust_1', new UpdateDeviceData(currentDeviceToken: 'old-token', deviceType: DeviceType::ANDROID, deviceToken: 'new-token'));
+    $device = Bunce::updateCustomerDevice('cust_1', new UpdateDeviceData(currentDeviceToken: 'old-token', deviceType: DeviceType::ANDROID, deviceToken: 'new-token'));
 
     expect($device)->toBeInstanceOf(Device::class)
         ->and($device->deviceId)->toBe('dev_1')
@@ -98,19 +95,13 @@ it('throws on a failed updateCustomerDevice()', function (): void {
         'errors' => ['current_device_token' => ['The current device token field is required.']],
     ], 422)]);
 
-    /** @var BunceConnector $bunce */
-    $bunce = Bunce::getFacadeRoot();
-
-    $bunce->updateCustomerDevice('cust_1', new UpdateDeviceData(currentDeviceToken: ''));
+    Bunce::updateCustomerDevice('cust_1', new UpdateDeviceData(currentDeviceToken: ''));
 })->throws(BunceValidationException::class);
 
 it('rejects unsafe IDs in updateCustomerDevice()', function (string $customerId): void {
     $mockClient = MockClient::global([UpdateCustomerDevice::class => MockResponse::make(['success' => true, 'message' => 'Device updated.', 'data' => []])]);
 
-    /** @var BunceConnector $bunce */
-    $bunce = Bunce::getFacadeRoot();
-
-    expect(fn () => $bunce->updateCustomerDevice($customerId, new UpdateDeviceData(currentDeviceToken: 'old-token')))
+    expect(fn () => Bunce::updateCustomerDevice($customerId, new UpdateDeviceData(currentDeviceToken: 'old-token')))
         ->toThrow(InvalidPathSegmentException::class);
 
     $mockClient->assertNothingSent();
