@@ -30,7 +30,13 @@ class ImportCustomersCommand extends Command
             return self::FAILURE;
         }
 
-        $result = (new ImportCustomersAction($connector))->execute($model);
+        $chunk = $this->chunkSize();
+
+        if ($chunk === null) {
+            return self::FAILURE;
+        }
+
+        $result = (new ImportCustomersAction($connector))->execute($model, $chunk);
 
         $this->line('Imported: '.$result->imported);
 
@@ -57,6 +63,19 @@ class ImportCustomersCommand extends Command
         }
 
         return $name;
+    }
+
+    private function chunkSize(): ?int
+    {
+        $chunk = $this->stringOption('chunk');
+
+        if (preg_match('/^[0-9]{1,3}$/', $chunk) !== 1 || (int) $chunk < 1 || (int) $chunk > 500) {
+            $this->components->error('The chunk size must be a whole number from 1 to 500.');
+
+            return null;
+        }
+
+        return (int) $chunk;
     }
 
     private function stringOption(string $name): string

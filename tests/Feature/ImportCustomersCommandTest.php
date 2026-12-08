@@ -65,3 +65,37 @@ it('accepts a model name with a leading backslash', function (): void {
         ->expectsOutputToContain('Imported: 1')
         ->assertExitCode(0);
 });
+
+it('rejects a chunk size outside 1 to 500', function (string $chunk): void {
+    $mockClient = MockClient::global([]);
+
+    artisan('bunce:import-customers', ['--model' => ImportableUser::class, '--chunk' => $chunk])
+        ->expectsOutputToContain('The chunk size must be a whole number from 1 to 500.')
+        ->assertExitCode(1);
+
+    $mockClient->assertNothingSent();
+})->with(['zero' => '0', 'too big' => '501', 'negative' => '-5', 'text' => 'many', 'decimal' => '2.5', 'empty' => '']);
+
+it('sends one request per chunk of the --chunk size', function (): void {
+    ImportableUser::seed(array_map(
+        fn (int $number): array => ['name' => 'User '.$number, 'email' => 'user'.$number.'@example.test', 'phone' => (string) $number],
+        range(1, 5),
+    ));
+    $mockClient = MockClient::global([
+        BulkCreateCustomers::class => MockResponse::make(['success' => true, 'data' => []]),
+    ]);
+
+    artisan('bunce:import-customers', ['--model' => ImportableUser::class, '--chunk' => '2'])
+        ->expectsOutputToContain('Imported: 5')
+        ->assertExitCode(0);
+
+    $mockClient->assertSentCount(3);
+});
+
+it('accepts the largest chunk size', function (): void {
+    ImportableUser::seed([['name' => 'Ada Lovelace', 'email' => 'ada@example.test', 'phone' => '1']]);
+    MockClient::global([BulkCreateCustomers::class => MockResponse::make(['success' => true, 'data' => []])]);
+
+    artisan('bunce:import-customers', ['--model' => ImportableUser::class, '--chunk' => '500'])
+        ->assertExitCode(0);
+});
