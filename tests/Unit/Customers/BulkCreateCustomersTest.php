@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\CreateCustomerData;
+use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Customers\BulkCreateCustomers;
 use Illuminate\Support\Collection;
@@ -95,3 +96,16 @@ it('creates customers in bulk through the facade', function (): void {
 
     $mockClient->assertSentCount(1);
 });
+
+it('throws on a failed bulkCreateCustomers()', function (): void {
+    MockClient::global([BulkCreateCustomers::class => MockResponse::make([
+        'status' => false,
+        'message' => 'Validation failed.',
+        'errors' => ['customers.0.first_name is required'],
+    ], 422)]);
+
+    /** @var BunceConnector $bunce */
+    $bunce = Bunce::getFacadeRoot();
+
+    $bunce->bulkCreateCustomers(new Collection([new CreateCustomerData(firstName: '', lastName: 'Lovelace', phoneNo: '1', customerId: 'cust_1')]));
+})->throws(BunceValidationException::class);
