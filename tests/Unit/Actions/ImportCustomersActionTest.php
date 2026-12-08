@@ -96,3 +96,17 @@ it('splits the name at the first run of white space', function (): void {
 
     $mockClient->assertSent(fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"customers":[{"email":"ada@example.test","first_name":"Ada","last_name":"King  Lovelace","phone_no":"1"}]}');
 });
+
+it('skips a row that has neither an email nor a customer id', function (): void {
+    ImportableUser::seed([
+        ['name' => 'Ada Lovelace', 'email' => null, 'phone' => '1'],
+        ['name' => 'Alan Turing', 'email' => '', 'phone' => '1'],
+    ]);
+    $mockClient = MockClient::global([]);
+
+    $result = (new ImportCustomersAction(new BunceConnector))->execute(ImportableUser::class);
+
+    expect($result->skipped)->toBe(2)
+        ->and($result->skipReasons)->toBe(['Row 1: the row has neither an email nor a customer ID.', 'Row 2: the row has neither an email nor a customer ID.']);
+    $mockClient->assertNothingSent();
+});

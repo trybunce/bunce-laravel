@@ -83,11 +83,17 @@ class ImportCustomersAction
             return sprintf('Row %s: the phone number is empty.', $this->label($row));
         }
 
+        $email = $this->text($row->getAttribute($emailColumn));
+
+        if ($email === '') {
+            return sprintf('Row %s: the row has neither an email nor a customer ID.', $this->label($row));
+        }
+
         return new CreateCustomerData(
             firstName: $firstName,
             lastName: $lastName,
             phoneNo: $phone,
-            email: $this->text($row->getAttribute($emailColumn)),
+            email: $email,
         );
     }
 
