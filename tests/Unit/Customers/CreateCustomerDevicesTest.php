@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\DeviceData;
 use Bunce\Laravel\Enums\DeviceType;
+use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Customers\CreateCustomerDevices;
 use Illuminate\Support\Collection;
 use Saloon\Enums\Method;
@@ -70,4 +71,23 @@ it('maps an empty response to an empty list', function (): void {
     $request = new CreateCustomerDevices('cust_1', new Collection([new DeviceData(DeviceType::IOS, 'token-1')]));
 
     expect($request->createDtoFromResponse($connector->send($request)))->toBe([]);
+});
+
+it('creates devices through the facade', function (): void {
+    $mockClient = MockClient::global([CreateCustomerDevices::class => MockResponse::make([
+        'success' => true,
+        'message' => 'Devices created successfully.',
+        'data' => [['device_id' => 'dev_1', 'device_type' => 'ios', 'token' => 'token-1', 'created_at' => '2023-12-17T08:45:52Z']],
+    ])]);
+
+    /** @var BunceConnector $bunce */
+    $bunce = Bunce::getFacadeRoot();
+
+    $devices = $bunce->createCustomerDevices('cust_1', new Collection([new DeviceData(DeviceType::IOS, 'token-1')]));
+
+    expect($devices)->toHaveCount(1)
+        ->and($devices[0]->deviceId)->toBe('dev_1')
+        ->and($devices[0]->token)->toBe('token-1');
+
+    $mockClient->assertSent(fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getPath() === '/v1/customers/cust_1/devices');
 });

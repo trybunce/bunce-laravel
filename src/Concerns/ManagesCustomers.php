@@ -6,16 +6,19 @@ namespace Bunce\Laravel\Concerns;
 
 use Bunce\Laravel\DataTransferObjects\Customers\BulkUpdateCustomerData;
 use Bunce\Laravel\DataTransferObjects\Customers\CreateCustomerData;
+use Bunce\Laravel\DataTransferObjects\Customers\DeviceData;
 use Bunce\Laravel\DataTransferObjects\Customers\GetCustomersData;
 use Bunce\Laravel\DataTransferObjects\Customers\UpdateCustomerData;
 use Bunce\Laravel\Requests\Customers\BulkCreateCustomers;
 use Bunce\Laravel\Requests\Customers\BulkUpdateCustomers;
 use Bunce\Laravel\Requests\Customers\CreateCustomer;
+use Bunce\Laravel\Requests\Customers\CreateCustomerDevices;
 use Bunce\Laravel\Requests\Customers\GetCustomer;
 use Bunce\Laravel\Requests\Customers\GetCustomers;
 use Bunce\Laravel\Requests\Customers\UpdateCustomer;
 use Bunce\Laravel\Resources\CursorPage;
 use Bunce\Laravel\Resources\Customers\Customer;
+use Bunce\Laravel\Resources\Customers\Device;
 use Bunce\Laravel\Responses\BunceApiResponse;
 use Illuminate\Support\Collection;
 
@@ -88,6 +91,19 @@ trait ManagesCustomers
     public function bulkUpdateCustomers(Collection $customers): array
     {
         $request = new BulkUpdateCustomers($customers);
+
+        return $request->createDtoFromResponse($this->send($request));
+    }
+
+    /**
+     * Adds devices (push tokens) to a customer.
+     *
+     * @param  Collection<array-key, DeviceData>  $devices
+     * @return list<Device>
+     */
+    public function createCustomerDevices(string $customerId, Collection $devices): array
+    {
+        $request = new CreateCustomerDevices($customerId, $devices);
 
         return $request->createDtoFromResponse($this->send($request));
     }
