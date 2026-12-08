@@ -519,6 +519,25 @@ $sent = Bunce::sendWhatsapp(new SendWhatsappData(
 ));
 ```
 
+#### getMessages()
+
+Returns one page of transactional messages as a `CursorPage` of `Message` objects. Each message has its `MessageChannel` and its delivery counts (`totalSent`, `totalDelivered`, `totalFailed`, `totalComplained`, `totalBounced`).
+
+```php
+use Bunce\Laravel\Facades\Bunce;
+
+$page = Bunce::getMessages(perPage: 20);
+
+foreach ($page as $message) {
+    $message->channel;
+    $message->totalDelivered;
+}
+
+if ($page->hasNextPage) {
+    $next = Bunce::getMessages(perPage: 20, cursor: $page->nextCursor);
+}
+```
+
 ### Segments
 
 List segments and manage the customers in them.
