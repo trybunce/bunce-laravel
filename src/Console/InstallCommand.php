@@ -75,7 +75,11 @@ class InstallCommand extends Command
             return null;
         }
 
-        return trim(password(label: 'Enter your Bunce secret key', required: true));
+        return trim(password(
+            label: 'Enter your Bunce secret key',
+            required: true,
+            validate: fn (string $value): ?string => $this->secretKeyError(trim($value)),
+        ));
     }
 
     private function secretKeyError(#[\SensitiveParameter] string $key): ?string

@@ -139,3 +139,18 @@ it('trims the --key option', function (): void {
 
     expect((string) file_get_contents(app()->environmentFilePath()))->toContain("BUNCE_SECRET_KEY=sk_test_abc\n");
 });
+
+it('rejects an invalid answer to the secret key prompt', function (string $answer, string $message): void {
+    file_put_contents(app()->environmentFilePath(), "APP_NAME=Example\n");
+
+    artisan('bunce:install')
+        ->expectsQuestion('Enter your Bunce secret key', $answer)
+        ->expectsOutputToContain($message)
+        ->assertExitCode(1);
+
+    expect((string) file_get_contents(app()->environmentFilePath()))->toBe("APP_NAME=Example\n");
+})->with([
+    'empty' => ['', 'Required.'],
+    'blank' => ['   ', 'The secret key is required.'],
+    'control character' => ["sk\x07key", 'The secret key must not contain control characters.'],
+]);
