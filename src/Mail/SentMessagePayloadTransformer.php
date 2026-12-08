@@ -18,7 +18,7 @@ class SentMessagePayloadTransformer
     /**
      * @return list<SendEmailData>
      *
-     * @throws TransportException when the message is not an email or has no subject
+     * @throws TransportException when the message is not an email has cc recipients or has no subject
      */
     public function transform(SentMessage $message, string $messageType): array
     {
@@ -29,6 +29,10 @@ class SentMessagePayloadTransformer
         }
 
         $email = MessageConverter::toEmail($original);
+
+        if ($email->getCc() !== []) {
+            throw new TransportException('The Bunce mailer does not support cc recipients.');
+        }
 
         $subject = $email->getSubject() ?? '';
 

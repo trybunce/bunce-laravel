@@ -108,3 +108,14 @@ it('rejects an email without a subject', function (?string $subject): void {
 
     (new SentMessagePayloadTransformer)->transform(MailMessages::sent($email), 'transactional');
 })->with([[null], [''], ['   ']])->throws(TransportException::class, 'The Bunce mailer needs a subject.');
+
+it('rejects an email with cc recipients', function (): void {
+    $email = (new Email)
+        ->from('hello@example.test')
+        ->to('ada@example.test')
+        ->cc('grace@example.test')
+        ->subject('Welcome')
+        ->html('<p>Hi</p>');
+
+    (new SentMessagePayloadTransformer)->transform(MailMessages::sent($email), 'transactional');
+})->throws(TransportException::class, 'The Bunce mailer does not support cc recipients.');
