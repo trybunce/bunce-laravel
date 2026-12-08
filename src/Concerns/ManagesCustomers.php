@@ -6,12 +6,15 @@ namespace Bunce\Laravel\Concerns;
 
 use Bunce\Laravel\DataTransferObjects\Customers\CreateCustomerData;
 use Bunce\Laravel\DataTransferObjects\Customers\GetCustomersData;
+use Bunce\Laravel\DataTransferObjects\Customers\UpdateCustomerData;
 use Bunce\Laravel\Requests\Customers\BulkCreateCustomers;
 use Bunce\Laravel\Requests\Customers\CreateCustomer;
 use Bunce\Laravel\Requests\Customers\GetCustomer;
 use Bunce\Laravel\Requests\Customers\GetCustomers;
+use Bunce\Laravel\Requests\Customers\UpdateCustomer;
 use Bunce\Laravel\Resources\CursorPage;
 use Bunce\Laravel\Resources\Customers\Customer;
+use Bunce\Laravel\Responses\BunceApiResponse;
 use Illuminate\Support\Collection;
 
 /**
@@ -62,5 +65,15 @@ trait ManagesCustomers
         $request = new GetCustomer($customerId);
 
         return $request->createDtoFromResponse($this->send($request));
+    }
+
+    /**
+     * Updates a customer. Returns whether the API confirmed the update.
+     */
+    public function updateCustomer(string $customerId, UpdateCustomerData $data): bool
+    {
+        $response = $this->send(new UpdateCustomer($customerId, $data));
+
+        return $response instanceof BunceApiResponse && $response->success();
     }
 }

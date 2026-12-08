@@ -6,6 +6,7 @@ use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\DeviceData;
 use Bunce\Laravel\DataTransferObjects\Customers\UpdateCustomerData;
 use Bunce\Laravel\Enums\DeviceType;
+use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Customers\UpdateCustomer;
 use Saloon\Enums\Method;
 use Saloon\Http\Faking\MockClient;
@@ -49,4 +50,25 @@ it('encodes the customer ID in the path', function (): void {
     $connector->send(new UpdateCustomer('a b@c', new UpdateCustomerData(firstName: 'Ada')));
 
     $mockClient->assertSent(fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getPath() === '/v1/customers/a%20b%40c');
+});
+
+it('updates a customer through the facade', function (): void {
+    $mockClient = MockClient::global([UpdateCustomer::class => MockResponse::make(['success' => true, 'message' => 'Customer updated successfully'])]);
+
+    /** @var BunceConnector $bunce */
+    $bunce = Bunce::getFacadeRoot();
+
+    expect($bunce->updateCustomer('cust_1', new UpdateCustomerData(firstName: 'Ada')))->toBeTrue();
+
+    $mockClient->assertSent(fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getPath() === '/v1/customers/cust_1'
+        && (string) $response->getPsrRequest()->getBody() === '{"first_name":"Ada"}');
+});
+
+it('returns false when the envelope does not say success', function (): void {
+    MockClient::global([UpdateCustomer::class => MockResponse::make(['success' => false, 'message' => 'Nothing changed.'])]);
+
+    /** @var BunceConnector $bunce */
+    $bunce = Bunce::getFacadeRoot();
+
+    expect($bunce->updateCustomer('cust_1', new UpdateCustomerData(firstName: 'Ada')))->toBeFalse();
 });
