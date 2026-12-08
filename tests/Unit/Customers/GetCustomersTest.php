@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\GetCustomersData;
+use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Customers\GetCustomers;
 use Bunce\Laravel\Resources\CursorPage;
@@ -132,3 +133,16 @@ it('sends no query by default from getCustomers()', function (): void {
     $mockClient->assertSent(fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getPath() === '/v1/customers'
         && $response->getPendingRequest()->getUri()->getQuery() === '');
 });
+
+it('throws on a failed getCustomers()', function (): void {
+    MockClient::global([GetCustomers::class => MockResponse::make([
+        'success' => false,
+        'message' => 'The per page field must not be greater than 100.',
+        'errors' => ['per_page' => ['The per page field must not be greater than 100.']],
+    ], 422)]);
+
+    /** @var BunceConnector $bunce */
+    $bunce = Bunce::getFacadeRoot();
+
+    $bunce->getCustomers(new GetCustomersData(perPage: 1000));
+})->throws(BunceValidationException::class);
