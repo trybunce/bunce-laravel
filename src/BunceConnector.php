@@ -6,6 +6,7 @@ namespace Bunce\Laravel;
 
 use Bunce\Laravel\Concerns\ManagesCustomers;
 use Bunce\Laravel\Concerns\ManagesEvents;
+use Bunce\Laravel\Concerns\ManagesMessaging;
 use Bunce\Laravel\Exceptions\BunceConfigurationException;
 use Bunce\Laravel\Exceptions\MissingSecretKeyException;
 use Bunce\Laravel\Responses\BunceApiResponse;
@@ -16,6 +17,7 @@ class BunceConnector extends Connector
 {
     use ManagesCustomers;
     use ManagesEvents;
+    use ManagesMessaging;
 
     protected ?string $response = BunceApiResponse::class;
 
