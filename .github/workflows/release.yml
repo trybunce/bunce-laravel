@@ -112,3 +112,12 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "v${VERSION}" -m "Release v${VERSION}" "$VERIFIED_SHA"
           git push origin "refs/tags/v${VERSION}"
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: v${{ env.VERSION }}
+          body_path: ${{ runner.temp }}/release-notes.md
+          draft: false
+          prerelease: false
