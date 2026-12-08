@@ -209,6 +209,19 @@ if ($page->hasNextPage) {
 }
 ```
 
+#### getCustomer()
+
+Gets one customer by its customer ID and returns a `Customer`. It throws a `BunceNotFoundException` when there is no such customer.
+
+```php
+use Bunce\Laravel\Facades\Bunce;
+
+$customer = Bunce::getCustomer('cust_1');
+
+$customer->email;
+$customer->devices; // list<Device>
+```
+
 ### Events
 
 Trigger events for your customers.
