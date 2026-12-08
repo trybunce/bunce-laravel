@@ -34,13 +34,22 @@ class CursorPage
      */
     public static function fromResponse(BunceApiResponse $response, callable $map): self
     {
-        $items = [];
+        $payload = $response->data();
 
-        foreach ($response->dataList() as $row) {
-            $items[] = $map($row);
+        // GET /customers nests the list: {"data": {"data": [...], "meta": {...}}}.
+        if (is_array($payload) && ! array_is_list($payload) && (array_key_exists('data', $payload) || array_key_exists('meta', $payload))) {
+            $rows = self::rows($payload['data'] ?? [], $response);
+            $meta = $payload['meta'] ?? null;
+        } else {
+            $rows = $response->dataList();
+            $meta = $response->json('meta');
         }
 
-        $meta = $response->json('meta');
+        $items = [];
+
+        foreach ($rows as $row) {
+            $items[] = $map($row);
+        }
 
         if (! is_array($meta)) {
             throw new BunceException('The Bunce API response has no pagination meta.');
@@ -54,5 +63,33 @@ class CursorPage
             is_string($meta['prev_page_cursor'] ?? null) ? $meta['prev_page_cursor'] : null,
             is_int($meta['per_page'] ?? null) ? $meta['per_page'] : null,
         );
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private static function rows(mixed $rows, BunceApiResponse $response): array
+    {
+        if (! is_array($rows) || ! array_is_list($rows)) {
+            throw new BunceException(sprintf('The Bunce API response data is not a list of objects (HTTP %d).', $response->status()));
+        }
+
+        $objects = [];
+
+        foreach ($rows as $row) {
+            if (! is_array($row)) {
+                throw new BunceException(sprintf('The Bunce API response data is not a list of objects (HTTP %d).', $response->status()));
+            }
+
+            $keyed = [];
+
+            foreach ($row as $key => $value) {
+                $keyed[(string) $key] = $value;
+            }
+
+            $objects[] = $keyed;
+        }
+
+        return $objects;
     }
 }

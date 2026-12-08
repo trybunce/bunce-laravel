@@ -48,3 +48,45 @@ it('builds a page from top-level meta', function (): void {
         ->and($page->prevCursor)->toBeNull()
         ->and($page->perPage)->toBe(2);
 });
+
+it('reads the nested customers list shape', function (): void {
+    $response = cursorPageResponse([
+        'success' => true,
+        'message' => 'Customers fetched.',
+        'data' => [
+            'data' => [['id' => 'c1'], ['id' => 'c2'], ['id' => 'c3']],
+            'meta' => [
+                'has_next_page' => false,
+                'has_prev_page' => true,
+                'next_page_cursor' => null,
+                'prev_page_cursor' => 'cursor-prev',
+                'per_page' => 3,
+            ],
+        ],
+    ]);
+
+    $page = CursorPage::fromResponse($response, fn (array $row): mixed => $row['id']);
+
+    expect($page->items)->toBe(['c1', 'c2', 'c3'])
+        ->and($page->hasNextPage)->toBeFalse()
+        ->and($page->hasPrevPage)->toBeTrue()
+        ->and($page->nextCursor)->toBeNull()
+        ->and($page->prevCursor)->toBe('cursor-prev')
+        ->and($page->perPage)->toBe(3);
+});
+
+it('passes every nested row to the mapper as an array', function (): void {
+    $response = cursorPageResponse([
+        'success' => true,
+        'data' => ['data' => [['id' => 'c1', 'email' => 'a@b.test']], 'meta' => ['per_page' => 1]],
+    ]);
+
+    $rows = [];
+    CursorPage::fromResponse($response, function (array $row) use (&$rows): string {
+        $rows[] = $row;
+
+        return 'mapped';
+    });
+
+    expect($rows)->toBe([['id' => 'c1', 'email' => 'a@b.test']]);
+});
