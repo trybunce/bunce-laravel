@@ -377,6 +377,20 @@ use Bunce\Laravel\Facades\Bunce;
 $deleted = Bunce::deleteEvent('9bb6212d-42f4-446d-8a9c-0436d276ec04'); // bool
 ```
 
+#### EventParameterType
+
+The type of an event parameter, for `EventParameterData`. When you trigger the event, the value of a timestamp parameter must be `YYYY-MM-DDTHH:MM:SSZ` (UTC), or the API skips it.
+
+```php
+use Bunce\Laravel\Enums\EventParameterType;
+
+EventParameterType::TEXT;      // 'text'
+EventParameterType::NUMERIC;   // 'numeric'
+EventParameterType::TIMESTAMP; // 'timestamp'
+```
+
+`EventParameterData` also accepts a plain string for a type the enum does not list.
+
 ### Messaging
 
 Send transactional messages and manage templates.
