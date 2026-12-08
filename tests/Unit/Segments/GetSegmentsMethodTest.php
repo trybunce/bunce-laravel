@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Enums\SegmentType;
 use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
@@ -32,11 +31,7 @@ it('lists the segments of a page through the facade root', function (): void {
         ]),
     ]);
 
-    // The facade has no @method lines yet (Task 12), so the root is narrowed for PHPStan.
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    $segments = $bunce->getSegments(page: 2, perPage: 10);
+    $segments = Bunce::getSegments(page: 2, perPage: 10);
 
     expect($segments)->toHaveCount(1)
         ->and($segments[0])->toBeInstanceOf(Segment::class)
@@ -58,10 +53,7 @@ it('throws a validation exception when the API rejects the page', function (): v
         ], 422),
     ]);
 
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    $bunce->getSegments(page: 0);
+    Bunce::getSegments(page: 0);
 })->throws(BunceValidationException::class, 'The given data was invalid.');
 
 it('sends no query by default', function (): void {
@@ -69,10 +61,7 @@ it('sends no query by default', function (): void {
         GetSegments::class => MockResponse::make(['success' => true, 'message' => 'Segments', 'data' => []]),
     ]);
 
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    expect($bunce->getSegments())->toBe([]);
+    expect(Bunce::getSegments())->toBe([]);
 
     MockClient::getGlobal()?->assertSent(function (Request $request, Response $response): bool {
         $uri = $response->getPsrRequest()->getUri();

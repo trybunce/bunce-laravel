@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Segments\CreateSegmentData;
 use Bunce\Laravel\Enums\SegmentType;
 use Bunce\Laravel\Exceptions\BunceValidationException;
@@ -31,11 +30,7 @@ it('creates a segment through the facade root', function (): void {
         ], 201),
     ]);
 
-    // The facade has no @method lines yet (Task 12), so the root is narrowed for PHPStan.
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    $segment = $bunce->createSegment(new CreateSegmentData(
+    $segment = Bunce::createSegment(new CreateSegmentData(
         name: 'My Test Segment',
         description: 'API Test Segment',
         addAllCustomers: true,
@@ -62,8 +57,5 @@ it('throws a validation exception when the API rejects the segment', function ()
         ], 422),
     ]);
 
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    $bunce->createSegment(new CreateSegmentData(name: ''));
+    Bunce::createSegment(new CreateSegmentData(name: ''));
 })->throws(BunceValidationException::class, 'The given data was invalid.');

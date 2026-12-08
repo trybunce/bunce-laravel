@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Segments\UpdateSegmentData;
 use Bunce\Laravel\Enums\SegmentType;
 use Bunce\Laravel\Exceptions\BunceValidationException;
@@ -32,11 +31,7 @@ it('updates a segment through the facade root', function (): void {
         ]),
     ]);
 
-    // The facade has no @method lines yet (Task 12), so the root is narrowed for PHPStan.
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    $segment = $bunce->updateSegment(
+    $segment = Bunce::updateSegment(
         '9da67caa-b803-4691-a2b6-bdcd58008aaf',
         new UpdateSegmentData(name: 'New Segment Name', description: 'Updated Segment Description'),
     );
@@ -61,10 +56,7 @@ it('throws a validation exception when the API rejects the update', function ():
         ], 422),
     ]);
 
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    $bunce->updateSegment('seg_1', new UpdateSegmentData(name: 'VIPs'));
+    Bunce::updateSegment('seg_1', new UpdateSegmentData(name: 'VIPs'));
 })->throws(BunceValidationException::class, 'The given data was invalid.');
 
 it('rejects unsafe segment IDs before it sends a request', function (string $segmentId): void {
@@ -72,10 +64,7 @@ it('rejects unsafe segment IDs before it sends a request', function (string $seg
         UpdateSegment::class => MockResponse::make(['success' => true, 'data' => []]),
     ]);
 
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    expect(fn () => $bunce->updateSegment($segmentId, new UpdateSegmentData(name: 'VIPs')))
+    expect(fn () => Bunce::updateSegment($segmentId, new UpdateSegmentData(name: 'VIPs')))
         ->toThrow(InvalidPathSegmentException::class);
 
     $mockClient->assertNothingSent();

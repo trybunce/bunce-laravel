@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Enums\SegmentType;
 use Bunce\Laravel\Exceptions\BunceNotFoundException;
 use Bunce\Laravel\Exceptions\InvalidPathSegmentException;
@@ -32,11 +31,7 @@ it('gets a segment through the facade root', function (): void {
         ]),
     ]);
 
-    // The facade has no @method lines yet (Task 12), so the root is narrowed for PHPStan.
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    $segment = $bunce->getSegment('9da67caa-b803-4691-a2b6-bdcd58008aaf');
+    $segment = Bunce::getSegment('9da67caa-b803-4691-a2b6-bdcd58008aaf');
 
     expect($segment)->toBeInstanceOf(Segment::class)
         ->and($segment->name)->toBe('My Test Segment')
@@ -54,10 +49,7 @@ it('throws a not found exception when the segment does not exist', function (): 
         GetSegment::class => MockResponse::make(['success' => false, 'message' => 'Segment not found'], 404),
     ]);
 
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    $bunce->getSegment('missing');
+    Bunce::getSegment('missing');
 })->throws(BunceNotFoundException::class, 'Segment not found');
 
 it('rejects unsafe segment IDs before it sends a request', function (string $segmentId): void {
@@ -65,10 +57,7 @@ it('rejects unsafe segment IDs before it sends a request', function (string $seg
         GetSegment::class => MockResponse::make(['success' => true, 'data' => []]),
     ]);
 
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    expect(fn () => $bunce->getSegment($segmentId))->toThrow(InvalidPathSegmentException::class);
+    expect(fn () => Bunce::getSegment($segmentId))->toThrow(InvalidPathSegmentException::class);
 
     $mockClient->assertNothingSent();
 })->with(['empty' => '', 'blank' => ' ', 'dot' => '.', 'double dot' => '..', 'slash' => 'a/b']);

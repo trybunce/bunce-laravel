@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\CustomerData;
 use Bunce\Laravel\DataTransferObjects\Customers\DeviceData;
 use Bunce\Laravel\Enums\DeviceType;
@@ -25,11 +24,7 @@ it('adds customers to a segment through the facade root', function (): void {
         ]),
     ]);
 
-    // The facade has no @method lines yet (Task 12), so the root is narrowed for PHPStan.
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    $added = $bunce->addSegmentCustomers('9da67caa-b803-4691-a2b6-bdcd58008aaf', collect([
+    $added = Bunce::addSegmentCustomers('9da67caa-b803-4691-a2b6-bdcd58008aaf', collect([
         new CustomerData(
             email: 'abdul@gmail.com',
             firstName: 'Abdul',
@@ -51,16 +46,13 @@ it('sends the customers as a list when the collection has gaps in its keys', fun
         AddSegmentCustomers::class => MockResponse::make(['success' => true, 'data' => null]),
     ]);
 
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
     /** @var Collection<int, CustomerData> $customers */
     $customers = collect([
         3 => new CustomerData(customerId: 'cus_3'),
         7 => new CustomerData(customerId: 'cus_7'),
     ]);
 
-    $bunce->addSegmentCustomers('seg_1', $customers);
+    Bunce::addSegmentCustomers('seg_1', $customers);
 
     MockClient::getGlobal()?->assertSent(function (Request $request, Response $response): bool {
         return (string) $response->getPsrRequest()->getBody() === '{"customers":[{"customer_id":"cus_3"},{"customer_id":"cus_7"}]}';
@@ -76,10 +68,7 @@ it('throws a validation exception when the API rejects the customers', function 
         ], 422),
     ]);
 
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    $bunce->addSegmentCustomers('seg_1', collect([new CustomerData(email: 'not-an-email')]));
+    Bunce::addSegmentCustomers('seg_1', collect([new CustomerData(email: 'not-an-email')]));
 })->throws(BunceValidationException::class, 'The given data was invalid.');
 
 it('rejects unsafe segment IDs before it sends a request', function (string $segmentId): void {
@@ -87,10 +76,7 @@ it('rejects unsafe segment IDs before it sends a request', function (string $seg
         AddSegmentCustomers::class => MockResponse::make(['success' => true, 'data' => null]),
     ]);
 
-    $bunce = Bunce::getFacadeRoot();
-    assert($bunce instanceof BunceConnector);
-
-    expect(fn () => $bunce->addSegmentCustomers($segmentId, collect([new CustomerData(customerId: 'cus_1')])))
+    expect(fn () => Bunce::addSegmentCustomers($segmentId, collect([new CustomerData(customerId: 'cus_1')])))
         ->toThrow(InvalidPathSegmentException::class);
 
     $mockClient->assertNothingSent();
