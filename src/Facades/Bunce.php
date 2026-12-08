@@ -22,6 +22,15 @@ use Illuminate\Support\Facades\Facade;
  * @method static \Bunce\Laravel\Resources\Events\Event getEvent(string $eventId)
  * @method static bool triggerEvent(\Bunce\Laravel\DataTransferObjects\Events\TriggerEventData $data)
  * @method static bool deleteEvent(string $eventId)
+ * @method static \Bunce\Laravel\Resources\Messaging\Template createTemplate(\Bunce\Laravel\DataTransferObjects\Messaging\CreateTemplateData $data)
+ * @method static \Bunce\Laravel\Resources\CursorPage<\Bunce\Laravel\Resources\Messaging\Template> getTemplates(?int $perPage = null, ?string $cursor = null)
+ * @method static \Bunce\Laravel\Resources\Messaging\Template getTemplate(string $templateId)
+ * @method static bool sendEmail(\Bunce\Laravel\DataTransferObjects\Messaging\SendEmailData $data)
+ * @method static bool sendSms(\Bunce\Laravel\DataTransferObjects\Messaging\SendSmsData $data)
+ * @method static bool sendPushNotification(\Bunce\Laravel\DataTransferObjects\Messaging\SendPushNotificationData $data)
+ * @method static bool sendWhatsapp(\Bunce\Laravel\DataTransferObjects\Messaging\SendWhatsappData $data)
+ * @method static \Bunce\Laravel\Resources\CursorPage<\Bunce\Laravel\Resources\Messaging\Message> getMessages(?int $perPage = null, ?string $cursor = null)
+ * @method static \Bunce\Laravel\Resources\Messaging\Message getMessage(string $messageId)
  *
  * @see BunceConnector
  */
