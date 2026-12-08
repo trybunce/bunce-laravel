@@ -59,3 +59,17 @@ it('filters the logs by statuses', function (): void {
         return $query === ['statuses' => ['sent', 'opened']];
     });
 });
+
+it('filters the logs by customer IDs', function (): void {
+    $mockClient = new MockClient([MockResponse::make(['success' => true, 'data' => []])]);
+    $connector = new BunceConnector;
+    $connector->withMockClient($mockClient);
+
+    $connector->send(new GetBroadcastLogs(new GetBroadcastLogsData(customerIds: ['c-1', 'c 2@x'])));
+
+    $mockClient->assertSent(function (GetBroadcastLogs $request, Response $response): bool {
+        parse_str($response->getPsrRequest()->getUri()->getQuery(), $query);
+
+        return $query === ['customer_ids' => ['c-1', 'c 2@x']];
+    });
+});
