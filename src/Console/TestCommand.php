@@ -30,9 +30,12 @@ class TestCommand extends Command
             return self::FAILURE;
         }
 
-        $this->sendTestEmail($from);
+        $to = $this->option('to');
+        $recipient = is_string($to) && $to !== '' ? $to : $from;
 
-        $this->components->info('Test email sent to '.$from.'.');
+        $this->sendTestEmail($recipient);
+
+        $this->components->info('Test email sent to '.$recipient.'.');
 
         return self::SUCCESS;
     }

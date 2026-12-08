@@ -50,3 +50,22 @@ it('sends a test email to the from address', function (): void {
             && is_string($body['text']);
     });
 });
+
+it('sends the test email to the --to address', function (): void {
+    config()->set('mail.default', 'bunce');
+    config()->set('mail.from', ['address' => 'hello@example.test', 'name' => 'Example']);
+
+    $mockClient = MockClient::global([
+        SendEmail::class => MockResponse::make(['success' => true, 'data' => null], 200),
+    ]);
+
+    artisan('bunce:test', ['--to' => 'ada@example.test'])
+        ->expectsOutputToContain('Test email sent to ada@example.test')
+        ->assertExitCode(0);
+
+    $mockClient->assertSent(function (Request $request, Response $response): bool {
+        $body = json_decode((string) $response->getPsrRequest()->getBody(), true);
+
+        return is_array($body) && $body['sender_email'] === 'hello@example.test' && $body['email'] === 'ada@example.test';
+    });
+});
