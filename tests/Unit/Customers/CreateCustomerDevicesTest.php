@@ -6,6 +6,7 @@ use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\DeviceData;
 use Bunce\Laravel\Enums\DeviceType;
 use Bunce\Laravel\Exceptions\BunceValidationException;
+use Bunce\Laravel\Exceptions\InvalidPathSegmentException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Customers\CreateCustomerDevices;
 use Illuminate\Support\Collection;
@@ -105,3 +106,15 @@ it('throws on a failed createCustomerDevices()', function (): void {
 
     $bunce->createCustomerDevices('cust_1', new Collection([new DeviceData('palm', 'token-1')]));
 })->throws(BunceValidationException::class);
+
+it('rejects unsafe IDs in createCustomerDevices()', function (string $customerId): void {
+    $mockClient = MockClient::global([CreateCustomerDevices::class => MockResponse::make(['success' => true, 'message' => 'Devices created.', 'data' => []])]);
+
+    /** @var BunceConnector $bunce */
+    $bunce = Bunce::getFacadeRoot();
+
+    expect(fn () => $bunce->createCustomerDevices($customerId, new Collection([new DeviceData(DeviceType::IOS, 'token-1')])))
+        ->toThrow(InvalidPathSegmentException::class);
+
+    $mockClient->assertNothingSent();
+})->with(['', 'a/b']);
