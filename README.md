@@ -617,6 +617,18 @@ foreach ($segments as $segment) {
 }
 ```
 
+#### getSegment()
+
+Gets one segment by its ID. A segment that does not exist throws a `BunceNotFoundException`.
+
+```php
+use Bunce\Laravel\Facades\Bunce;
+
+$segment = Bunce::getSegment('9da67caa-b803-4691-a2b6-bdcd58008aaf');
+
+$segment->customersCount; // ?int, only set when you get one segment
+```
+
 ### Attributes
 
 Manage customer attributes.
