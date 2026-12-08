@@ -25,3 +25,12 @@ it('falls back to the default base url when the config is empty', function (): v
 
     expect((new BunceConnector)->resolveBaseUrl())->toBe('https://api.bunce.so/v1');
 });
+
+it('strips trailing slashes from the base url', function (string $configured): void {
+    config()->set('bunce.base_url', $configured);
+
+    expect((new BunceConnector)->resolveBaseUrl())->toBe('https://eu.bunce.so/v1');
+})->with([
+    'one slash' => 'https://eu.bunce.so/v1/',
+    'many slashes' => 'https://eu.bunce.so/v1///',
+]);

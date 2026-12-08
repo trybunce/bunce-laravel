@@ -20,6 +20,6 @@ class BunceConnector extends Connector
             return self::DEFAULT_BASE_URL;
         }
 
-        return $baseUrl;
+        return rtrim($baseUrl, '/');
     }
 }
