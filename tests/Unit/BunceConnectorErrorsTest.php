@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Exceptions\BunceApiException;
 use Bunce\Laravel\Exceptions\BunceAuthenticationException;
+use Bunce\Laravel\Exceptions\BunceException;
 use Bunce\Laravel\Exceptions\BunceNotFoundException;
 use Bunce\Laravel\Exceptions\BunceRateLimitException;
 use Bunce\Laravel\Exceptions\BunceServerException;
@@ -180,3 +181,37 @@ it('wraps a guzzle transfer exception that escapes saloon', function (): void {
         ->and($previous?->getMessage())->toBe('GuzzleHttp\Exception\TransferException: Connection reset by peer')
         ->and($previous?->getCode())->toBe(56);
 });
+
+it('keeps the secret key out of every exception', function (MockResponse $mockResponse): void {
+    $ignoreArgs = ini_get('zend.exception_ignore_args');
+    ini_set('zend.exception_ignore_args', '0');
+
+    try {
+        $connector = new BunceConnector;
+        $connector->withMockClient(new MockClient([$mockResponse]));
+
+        $exception = null;
+
+        try {
+            $connector->send(new PingRequest);
+        } catch (BunceException $caught) {
+            $exception = $caught;
+        }
+
+        expect($exception)->not->toBeNull()
+            ->and(print_r($exception, true))->not->toContain('sk_test_secret')
+            ->and($exception?->getTraceAsString())->not->toContain('sk_test_secret')
+            ->and(print_r($exception?->getPrevious(), true))->not->toContain('sk_test_secret');
+    } finally {
+        ini_set('zend.exception_ignore_args', $ignoreArgs === false ? '0' : $ignoreArgs);
+    }
+})->with([
+    'a 401 api error' => [MockResponse::make(['success' => false, 'message' => 'Invalid secret key.'], 401)],
+    'a 500 api error' => [MockResponse::make(['success' => false, 'message' => 'Something went wrong.'], 500)],
+    'a connection failure' => [
+        MockResponse::make()->throw(fn (PendingRequest $pendingRequest): FatalRequestException => new FatalRequestException(
+            new ConnectException('cURL error 7: Failed to connect to api.bunce.so', $pendingRequest->createPsrRequest()),
+            $pendingRequest,
+        )),
+    ],
+]);
