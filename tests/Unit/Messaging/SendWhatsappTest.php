@@ -53,12 +53,7 @@ it('sends a whatsapp message through the facade', function (): void {
         SendWhatsapp::class => MockResponse::make(['success' => true, 'data' => null, 'message' => 'Whatsapp message sent successfully'], 200),
     ]);
 
-    // The facade has no @method lines until the facade task adds them, so Larastan only accepts the root here.
-    $connector = Bunce::getFacadeRoot();
-
-    assert($connector instanceof BunceConnector);
-
-    $sent = $connector->sendWhatsapp(new SendWhatsappData(whatsappTemplateId: 'wa_tpl_1', phoneNo: '+2348012345678'));
+    $sent = Bunce::sendWhatsapp(new SendWhatsappData(whatsappTemplateId: 'wa_tpl_1', phoneNo: '+2348012345678'));
 
     expect($sent)->toBeTrue();
 

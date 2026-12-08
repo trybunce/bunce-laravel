@@ -44,12 +44,7 @@ it('sends a push notification through the facade', function (): void {
         SendPushNotification::class => MockResponse::make(['success' => true, 'data' => null, 'message' => 'Push notification sent successfully'], 200),
     ]);
 
-    // The facade has no @method lines until the facade task adds them, so Larastan only accepts the root here.
-    $connector = Bunce::getFacadeRoot();
-
-    assert($connector instanceof BunceConnector);
-
-    $sent = $connector->sendPushNotification(new SendPushNotificationData(title: 'Hi', message: 'Hello', customerId: 'cus_1'));
+    $sent = Bunce::sendPushNotification(new SendPushNotificationData(title: 'Hi', message: 'Hello', customerId: 'cus_1'));
 
     expect($sent)->toBeTrue();
 

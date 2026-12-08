@@ -36,8 +36,8 @@ it('leaves a null page option out of the query', function (): void {
     ]);
 
     $connector = new BunceConnector;
-    $connector->send(new GetMessages(perPage: 5));
-    $connector->send(new GetMessages(cursor: 'next'));
+    Bunce::send(new GetMessages(perPage: 5));
+    Bunce::send(new GetMessages(cursor: 'next'));
 
     $queries = array_map(
         fn (Response $response): string => $response->getPendingRequest()->getUri()->getQuery(),
@@ -148,12 +148,7 @@ it('lists messages through the facade', function (): void {
         ], 200),
     ]);
 
-    // The facade has no @method lines until the facade task adds them, so Larastan only accepts the root here.
-    $connector = Bunce::getFacadeRoot();
-
-    assert($connector instanceof BunceConnector);
-
-    $page = $connector->getMessages(perPage: 1, cursor: 'current');
+    $page = Bunce::getMessages(perPage: 1, cursor: 'current');
 
     expect($page)->toHaveCount(1)
         ->and($page->items[0]->id)->toBe('9c030d4e-b773-4492-8321-aa247abfdc0b')

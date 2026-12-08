@@ -89,12 +89,7 @@ it('gets a message through the facade', function (): void {
         ], 200),
     ]);
 
-    // The facade has no @method lines until the facade task adds them, so Larastan only accepts the root here.
-    $connector = Bunce::getFacadeRoot();
-
-    assert($connector instanceof BunceConnector);
-
-    $message = $connector->getMessage('9c030d4e-b773-4492-8321-aa247abfdc0b');
+    $message = Bunce::getMessage('9c030d4e-b773-4492-8321-aa247abfdc0b');
 
     expect($message->id)->toBe('9c030d4e-b773-4492-8321-aa247abfdc0b')
         ->and($message->channel)->toBe(MessageChannel::SMS)

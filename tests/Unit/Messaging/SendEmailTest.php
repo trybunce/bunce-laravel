@@ -56,12 +56,7 @@ it('sends an email through the facade', function (): void {
         SendEmail::class => MockResponse::make(['success' => true, 'data' => null, 'message' => 'Email message sent successfully'], 200),
     ]);
 
-    // The facade has no @method lines until the facade task adds them, so Larastan only accepts the root here.
-    $connector = Bunce::getFacadeRoot();
-
-    assert($connector instanceof BunceConnector);
-
-    $sent = $connector->sendEmail(new SendEmailData('hello@example.test', 'Example', 'ada@example.test', 'otp', 'Hi', text: 'Hello'));
+    $sent = Bunce::sendEmail(new SendEmailData('hello@example.test', 'Example', 'ada@example.test', 'otp', 'Hi', text: 'Hello'));
 
     expect($sent)->toBeTrue();
 

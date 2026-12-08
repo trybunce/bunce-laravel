@@ -74,12 +74,7 @@ it('gets a template through the facade', function (): void {
         ], 200),
     ]);
 
-    // The facade has no @method lines until the facade task adds them, so Larastan only accepts the root here.
-    $connector = Bunce::getFacadeRoot();
-
-    assert($connector instanceof BunceConnector);
-
-    $template = $connector->getTemplate('01jkbxtnaf8z5e1k39444m3m6a');
+    $template = Bunce::getTemplate('01jkbxtnaf8z5e1k39444m3m6a');
 
     expect($template->id)->toBe('01jkbxtnaf8z5e1k39444m3m6a')
         ->and($template->subject)->toBe('Welcome')

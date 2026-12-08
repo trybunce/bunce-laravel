@@ -36,8 +36,8 @@ it('leaves a null page option out of the query', function (): void {
     ]);
 
     $connector = new BunceConnector;
-    $connector->send(new GetTemplates(perPage: 5));
-    $connector->send(new GetTemplates(cursor: 'next'));
+    Bunce::send(new GetTemplates(perPage: 5));
+    Bunce::send(new GetTemplates(cursor: 'next'));
 
     $queries = array_map(
         fn (Response $response): string => $response->getPendingRequest()->getUri()->getQuery(),
@@ -129,12 +129,7 @@ it('lists templates through the facade', function (): void {
         ], 200),
     ]);
 
-    // The facade has no @method lines until the facade task adds them, so Larastan only accepts the root here.
-    $connector = Bunce::getFacadeRoot();
-
-    assert($connector instanceof BunceConnector);
-
-    $page = $connector->getTemplates(perPage: 1, cursor: 'current');
+    $page = Bunce::getTemplates(perPage: 1, cursor: 'current');
 
     expect($page)->toHaveCount(1)
         ->and($page->items[0]->id)->toBe('01jkbxtnaf8z5e1k39444m3m6a')
