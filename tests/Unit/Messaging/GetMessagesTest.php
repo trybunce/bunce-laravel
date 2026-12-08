@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
+use Bunce\Laravel\Enums\MessageChannel;
 use Bunce\Laravel\Requests\Messaging\GetMessages;
+use Bunce\Laravel\Resources\Messaging\Message;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Http\Request;
@@ -41,4 +43,83 @@ it('leaves a null page option out of the query', function (): void {
     );
 
     expect($queries)->toBe(['per_page=5', 'cursor=next']);
+});
+
+it('maps the response to a page of Message objects', function (): void {
+    MockClient::global([
+        GetMessages::class => MockResponse::make([
+            'success' => true,
+            'data' => [
+                [
+                    'id' => '9c030d4e-b773-4492-8321-aa247abfdc0b',
+                    'channel' => 'email',
+                    'subject' => 'Reset Password OTP',
+                    'title' => '',
+                    'message' => 'Your OTP is 2359',
+                    'message_type' => null,
+                    'created_at' => '2024-05-10 19:27:00',
+                    'total_sent' => 1,
+                    'total_delivered' => 1,
+                    'total_failed' => 0,
+                    'total_complained' => 0,
+                    'total_bounced' => 0,
+                ],
+                [
+                    'id' => '9c0734cf-2288-4a95-a5e8-50ecae912bc9',
+                    'channel' => 'sms',
+                    'subject' => '',
+                    'title' => '',
+                    'message' => 'Your OTP is 8893',
+                    'message_type' => 'otp',
+                    'created_at' => '2024-05-12 21:00:46',
+                    'total_sent' => 1,
+                    'total_delivered' => 0,
+                    'total_failed' => 1,
+                    'total_complained' => 0,
+                    'total_bounced' => 0,
+                ],
+            ],
+            'meta' => [
+                'has_next_page' => true,
+                'has_prev_page' => false,
+                'next_page_cursor' => 'cursor-2',
+                'prev_page_cursor' => null,
+                'per_page' => 2,
+            ],
+            'message' => 'Transactional Messages fetched successfully',
+        ], 200),
+    ]);
+
+    $request = new GetMessages(perPage: 2);
+    $page = $request->createDtoFromResponse((new BunceConnector)->send($request));
+
+    expect($page)->toHaveCount(2)
+        ->and($page->items[0])->toBeInstanceOf(Message::class)
+        ->and($page->items[0]->id)->toBe('9c030d4e-b773-4492-8321-aa247abfdc0b')
+        ->and($page->items[0]->channel)->toBe(MessageChannel::EMAIL)
+        ->and($page->items[0]->messageType)->toBeNull()
+        ->and($page->items[1]->channel)->toBe(MessageChannel::SMS)
+        ->and($page->items[1]->totalFailed)->toBe(1)
+        ->and($page->hasNextPage)->toBeTrue()
+        ->and($page->hasPrevPage)->toBeFalse()
+        ->and($page->nextCursor)->toBe('cursor-2')
+        ->and($page->prevCursor)->toBeNull()
+        ->and($page->perPage)->toBe(2);
+});
+
+it('maps an empty response to an empty page', function (): void {
+    MockClient::global([
+        GetMessages::class => MockResponse::make([
+            'success' => true,
+            'data' => [],
+            'meta' => ['has_next_page' => false, 'has_prev_page' => false, 'next_page_cursor' => null, 'prev_page_cursor' => null, 'per_page' => 20],
+        ], 200),
+    ]);
+
+    $request = new GetMessages;
+    $page = $request->createDtoFromResponse((new BunceConnector)->send($request));
+
+    expect($page)->toHaveCount(0)
+        ->and($page->hasNextPage)->toBeFalse()
+        ->and($page->perPage)->toBe(20);
 });
