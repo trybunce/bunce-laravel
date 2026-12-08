@@ -3,7 +3,11 @@
 declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
+use Bunce\Laravel\Enums\SegmentType;
+use Bunce\Laravel\Exceptions\BunceException;
 use Bunce\Laravel\Requests\Segments\UpdateSegment;
+use Bunce\Laravel\Resources\Segments\Segment;
+use Bunce\Laravel\Tests\Support\PlainConnector;
 use Saloon\Enums\Method;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
@@ -39,3 +43,35 @@ it('encodes the segment ID in the path', function (): void {
         return $response->getPsrRequest()->getUri()->getPath() === '/v1/segments/a%20b%40c';
     });
 });
+
+it('maps the response to a Segment', function (): void {
+    $connector = new BunceConnector;
+    $connector->withMockClient(new MockClient([MockResponse::make([
+        'success' => true,
+        'message' => 'Segment updated successfully',
+        'data' => [
+            'id' => '9da67caa-b803-4691-a2b6-bdcd58008aaf',
+            'name' => 'New Segment Name',
+            'description' => 'Updated Segment Description',
+            'conditions' => null,
+            'type' => 'manual',
+            'all_customers' => 1,
+            'created_at' => '2024-12-05 08:30:16',
+        ],
+    ])]));
+
+    $request = new UpdateSegment('9da67caa-b803-4691-a2b6-bdcd58008aaf', ['name' => 'New Segment Name']);
+    $segment = $request->createDtoFromResponse($connector->send($request));
+
+    expect($segment)->toBeInstanceOf(Segment::class)
+        ->and($segment->name)->toBe('New Segment Name')
+        ->and($segment->description)->toBe('Updated Segment Description')
+        ->and($segment->type)->toBe(SegmentType::MANUAL)
+        ->and($segment->allCustomers)->toBeTrue();
+});
+
+it('refuses a response that did not come from the Bunce connector', function (): void {
+    (new UpdateSegment('seg_1', ['name' => 'VIPs']))->createDtoFromResponse(
+        PlainConnector::respond(['success' => true, 'data' => ['id' => 'seg_1', 'name' => 'VIPs']], 200),
+    );
+})->throws(BunceException::class, 'The response was not sent by the Bunce connector.');
