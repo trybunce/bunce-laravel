@@ -7,6 +7,7 @@ use Bunce\Laravel\DataTransferObjects\Customers\CustomerData;
 use Bunce\Laravel\DataTransferObjects\Customers\DeviceData;
 use Bunce\Laravel\Enums\DeviceType;
 use Bunce\Laravel\Exceptions\BunceValidationException;
+use Bunce\Laravel\Exceptions\InvalidPathSegmentException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Segments\AddSegmentCustomers;
 use Illuminate\Support\Collection;
@@ -80,3 +81,17 @@ it('throws a validation exception when the API rejects the customers', function 
 
     $bunce->addSegmentCustomers('seg_1', collect([new CustomerData(email: 'not-an-email')]));
 })->throws(BunceValidationException::class, 'The given data was invalid.');
+
+it('rejects unsafe segment IDs before it sends a request', function (string $segmentId): void {
+    $mockClient = MockClient::global([
+        AddSegmentCustomers::class => MockResponse::make(['success' => true, 'data' => null]),
+    ]);
+
+    $bunce = Bunce::getFacadeRoot();
+    assert($bunce instanceof BunceConnector);
+
+    expect(fn () => $bunce->addSegmentCustomers($segmentId, collect([new CustomerData(customerId: 'cus_1')])))
+        ->toThrow(InvalidPathSegmentException::class);
+
+    $mockClient->assertNothingSent();
+})->with(['empty' => '', 'blank' => ' ', 'dot' => '.', 'double dot' => '..', 'slash' => 'a/b']);
