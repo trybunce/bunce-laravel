@@ -6,6 +6,7 @@ use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\CreateCustomerData;
 use Bunce\Laravel\DataTransferObjects\Customers\DeviceData;
 use Bunce\Laravel\Enums\DeviceType;
+use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Customers\CreateCustomer;
 use Bunce\Laravel\Resources\Customers\Customer;
@@ -121,3 +122,16 @@ it('creates a customer through the facade', function (): void {
 
     $mockClient->assertSentCount(1);
 });
+
+it('throws on a failed createCustomer()', function (): void {
+    MockClient::global([CreateCustomer::class => MockResponse::make([
+        'success' => false,
+        'message' => 'The email field must be a valid email address.',
+        'errors' => ['email' => ['The email field must be a valid email address.']],
+    ], 422)]);
+
+    /** @var BunceConnector $bunce */
+    $bunce = Bunce::getFacadeRoot();
+
+    $bunce->createCustomer(new CreateCustomerData(firstName: 'Ada', lastName: 'Lovelace', phoneNo: '1', email: 'nope'));
+})->throws(BunceValidationException::class);
