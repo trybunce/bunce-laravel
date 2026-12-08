@@ -447,6 +447,27 @@ $template->subject;
 $template->message;
 ```
 
+#### sendEmail()
+
+Sends a transactional email and returns `true` when the API confirms it. Give at least one of `text`, `html`, `templateId` and `emailTemplateId`, or `SendEmailData` throws an `InvalidArgumentException`. `emailTemplateId` is the ID of an email template and replaces `templateId`, `html` and `text`. Empty `variables` are sent as `{}`.
+
+```php
+use Bunce\Laravel\DataTransferObjects\Customers\CustomerData;
+use Bunce\Laravel\DataTransferObjects\Messaging\SendEmailData;
+use Bunce\Laravel\Facades\Bunce;
+
+$sent = Bunce::sendEmail(new SendEmailData(
+    senderEmail: 'hello@example.com',
+    senderName: 'Example',
+    email: 'ada@example.com',
+    messageType: 'otp',
+    subject: 'Reset Password OTP',
+    text: 'Your OTP is {{otp}}',
+    variables: ['otp' => '0000'],
+    customer: new CustomerData(email: 'ada@example.com', firstName: 'Ada'),
+));
+```
+
 ### Segments
 
 List segments and manage the customers in them.
