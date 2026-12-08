@@ -267,6 +267,19 @@ $devices = Bunce::createCustomerDevices('cust_1', new Collection([
 ]));
 ```
 
+#### getCustomerDevices()
+
+Lists the devices (push tokens) of a customer and returns a `list` of `Device`. It throws a `BunceNotFoundException` when there is no such customer.
+
+```php
+use Bunce\Laravel\Facades\Bunce;
+
+foreach (Bunce::getCustomerDevices('cust_1') as $device) {
+    $device->deviceType;
+    $device->token;
+}
+```
+
 ### Events
 
 Trigger events for your customers.
