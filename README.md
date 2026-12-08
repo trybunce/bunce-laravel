@@ -37,7 +37,7 @@ A strictly typed Laravel client for the Bunce REST API, built on Saloon 4.
 
 - A typed `Bunce` facade and `BunceConnector`, built on Saloon 4, with one request class per Bunce endpoint
 - Typed input objects (`*Data`) and typed response resources (`Customer`, `Segment`, `CursorPage`, `BulkResult` and more), checked by Larastan at level max
-- Typed exceptions for every error status, with the status code, the response body and the retry delay
+- Typed exceptions for the common error statuses (any other error response throws `BunceApiException`), with the status code, the response body and the retry delay
 - A `bunce` mail transport, so `Mail::send()` goes through Bunce
 - Three Artisan commands: `bunce:install`, `bunce:test` and `bunce:import-customers`
 - Customers, events, messaging, segments, attributes and broadcasts
