@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Bunce\Laravel\DataTransferObjects\Events\CreateEventData;
 use Bunce\Laravel\DataTransferObjects\Events\EventParameterData;
 use Bunce\Laravel\Enums\EventParameterType;
+use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Events\CreateEvent;
 use Bunce\Laravel\Resources\Events\Event;
@@ -49,4 +50,25 @@ it('creates an event through createEvent()', function (): void {
         ->and($event->parameters[0]->type)->toBe(EventParameterType::TEXT);
 
     MockClient::getGlobal()?->assertSentCount(1);
+});
+
+it('throws a BunceValidationException when createEvent() fails validation', function (): void {
+    MockClient::global([
+        CreateEvent::class => MockResponse::make([
+            'success' => false,
+            'message' => 'Validation failed',
+            'errors' => ['name' => ['The name field is required.']],
+        ], 422),
+    ]);
+
+    try {
+        eventsViaFacade('createEvent', new CreateEventData('', 'A user signed up', []));
+    } catch (BunceValidationException $exception) {
+        expect($exception->getStatusCode())->toBe(422)
+            ->and($exception->getErrors())->toBe(['name' => ['The name field is required.']]);
+
+        return;
+    }
+
+    throw new RuntimeException('Expected a BunceValidationException.');
 });
