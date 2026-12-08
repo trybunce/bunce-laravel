@@ -136,3 +136,37 @@ it('sends no customer id without an id column', function (): void {
 
     $mockClient->assertSent(fn (Request $request, Response $response): bool => ! str_contains((string) $response->getPsrRequest()->getBody(), 'customer_id'));
 });
+
+it('sends one request per chunk of rows', function (): void {
+    ImportableUser::seed(array_map(
+        fn (int $number): array => ['name' => 'User '.$number, 'email' => 'user'.$number.'@example.test', 'phone' => (string) $number],
+        range(1, 5),
+    ));
+    $mockClient = MockClient::global([BulkCreateCustomers::class => MockResponse::make(bulkCreated())]);
+
+    $result = (new ImportCustomersAction(new BunceConnector))->execute(ImportableUser::class, chunkSize: 2);
+
+    expect($result->imported)->toBe(5);
+    $mockClient->assertSentCount(3);
+    $sizes = array_map(
+        function (Response $response): int {
+            $body = json_decode((string) $response->getPsrRequest()->getBody(), true);
+
+            return is_array($body) && is_array($body['customers'] ?? null) ? count($body['customers']) : -1;
+        },
+        $mockClient->getRecordedResponses(),
+    );
+    expect($sizes)->toBe([2, 2, 1]);
+});
+
+it('reads the columns it is told to read', function (): void {
+    ImportableUser::seed([
+        ['name' => 'ignored', 'email' => 'ignored', 'phone' => 'ignored', 'external_id' => 'ada@example.test'],
+    ]);
+    ImportableUser::query()->update(['name' => 'Ada Lovelace', 'phone' => '+2348100000001']);
+    $mockClient = MockClient::global([BulkCreateCustomers::class => MockResponse::make(bulkCreated())]);
+
+    (new ImportCustomersAction(new BunceConnector))->execute(ImportableUser::class, emailColumn: 'external_id');
+
+    $mockClient->assertSent(fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"customers":[{"email":"ada@example.test","first_name":"Ada","last_name":"Lovelace","phone_no":"+2348100000001"}]}');
+});
