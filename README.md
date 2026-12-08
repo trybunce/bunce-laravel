@@ -866,6 +866,32 @@ $sent = Bunce::sendBroadcastPushNotification(new BroadcastPushNotificationData(
 ));
 ```
 
+#### sendBroadcastWhatsapp()
+
+Sends a WhatsApp broadcast and returns `true` when the API reports success. `whatsappTemplateId` is required by the API.
+
+```php
+use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastData;
+use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastRecipientsData;
+use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastWhatsappData;
+use Bunce\Laravel\DataTransferObjects\Customers\CustomerData;
+use Bunce\Laravel\Enums\RecipientType;
+use Bunce\Laravel\Enums\ScheduleType;
+use Bunce\Laravel\Facades\Bunce;
+
+$sent = Bunce::sendBroadcastWhatsapp(new BroadcastWhatsappData(
+    broadcast: new BroadcastData(
+        subject: 'Order update',
+        message: 'Your order is on its way.',
+        scheduleType: ScheduleType::SEND_NOW,
+        recipients: new BroadcastRecipientsData(RecipientType::CUSTOMER, [
+            new CustomerData(customerId: 'customer-1', phoneNo: '+2348012345678'),
+        ]),
+    ),
+    whatsappTemplateId: '77384334',
+));
+```
+
 ## Things to know
 
 ## Contributing
