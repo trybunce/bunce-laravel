@@ -55,3 +55,32 @@ it('overwrites a config file that exists when the overwrite is confirmed', funct
 
     expect((string) file_get_contents(config_path('bunce.php')))->toContain("'secret_key' => env('BUNCE_SECRET_KEY')");
 });
+
+it('writes the --key option to the .env file without printing it', function (): void {
+    file_put_contents(app()->environmentFilePath(), "APP_NAME=Example\n");
+
+    artisan('bunce:install', ['--key' => 'sk_test_abc123', '--no-interaction' => true])
+        ->expectsOutputToContain('Saved BUNCE_SECRET_KEY to .env.')
+        ->doesntExpectOutputToContain('sk_test_abc123')
+        ->assertExitCode(0);
+
+    expect((string) file_get_contents(app()->environmentFilePath()))->toBe("APP_NAME=Example\nBUNCE_SECRET_KEY=sk_test_abc123\n");
+});
+
+it('creates the .env file when the application has none', function (): void {
+    @unlink(app()->environmentFilePath());
+
+    artisan('bunce:install', ['--key' => 'sk_test_abc123', '--no-interaction' => true])
+        ->assertExitCode(0);
+
+    expect((string) file_get_contents(app()->environmentFilePath()))->toBe("BUNCE_SECRET_KEY=sk_test_abc123\n");
+});
+
+it('replaces the secret key that the .env file already has', function (): void {
+    file_put_contents(app()->environmentFilePath(), "APP_NAME=Example\nBUNCE_SECRET_KEY=sk_test_old\nAPP_ENV=local\n");
+
+    artisan('bunce:install', ['--key' => 'sk_test_new', '--no-interaction' => true])
+        ->assertExitCode(0);
+
+    expect((string) file_get_contents(app()->environmentFilePath()))->toBe("APP_NAME=Example\nBUNCE_SECRET_KEY=sk_test_new\nAPP_ENV=local\n");
+});

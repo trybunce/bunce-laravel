@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bunce\Laravel\Console;
 
 use Bunce\Laravel\BunceLaravelServiceProvider;
+use Bunce\Laravel\Support\EnvironmentFile;
 use Illuminate\Console\Command;
 
 use function Laravel\Prompts\confirm;
@@ -18,6 +19,12 @@ class InstallCommand extends Command
     public function handle(): int
     {
         $this->publishConfig();
+
+        $key = $this->option('key');
+
+        if (is_string($key)) {
+            $this->writeSecretKey(trim($key));
+        }
 
         return self::SUCCESS;
     }
@@ -39,6 +46,15 @@ class InstallCommand extends Command
         ]);
 
         $this->components->info('Published config/bunce.php.');
+    }
+
+    private function writeSecretKey(#[\SensitiveParameter] string $key): void
+    {
+        $path = $this->laravel->environmentFilePath();
+
+        (new EnvironmentFile($path))->set('BUNCE_SECRET_KEY', $key);
+
+        $this->components->info('Saved BUNCE_SECRET_KEY to '.basename($path).'.');
     }
 
     /**
