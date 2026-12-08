@@ -19,6 +19,11 @@ class PathSegment
             throw new InvalidPathSegmentException(sprintf('The %s must not be empty.', $label));
         }
 
+        // The server resolves "." and ".." as dot segments, so they would reach another endpoint.
+        if ($value === '.' || $value === '..') {
+            throw new InvalidPathSegmentException(sprintf('The %s must not be a dot segment.', $label));
+        }
+
         return rawurlencode($value);
     }
 }

@@ -38,3 +38,11 @@ it('names the value in the message', function (): void {
 it('is a bunce exception', function (): void {
     expect(new InvalidPathSegmentException('x'))->toBeInstanceOf(BunceException::class);
 });
+
+it('rejects dot path segments', function (string $value): void {
+    expect(fn (): string => PathSegment::encode($value, 'template id'))
+        ->toThrow(InvalidPathSegmentException::class, 'The template id must not be a dot segment.');
+})->with([
+    'single dot' => ['.'],
+    'double dot' => ['..'],
+]);
