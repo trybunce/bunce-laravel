@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Events\CreateEventData;
 use Bunce\Laravel\DataTransferObjects\Events\EventParameterData;
 use Bunce\Laravel\DataTransferObjects\Events\TriggerEventData;
@@ -23,19 +22,6 @@ use Saloon\Http\Faking\MockResponse;
 use Saloon\Http\Request;
 use Saloon\Http\Response;
 
-/**
- * The connector the facade resolves. The facade documents its methods with @method lines in a later task, so the
- * static analyser cannot resolve a direct Bunce::<method>() call yet.
- */
-function eventsConnector(): BunceConnector
-{
-    $connector = Bunce::getFacadeRoot();
-
-    assert($connector instanceof BunceConnector);
-
-    return $connector;
-}
-
 it('creates an event through createEvent()', function (): void {
     MockClient::global([
         CreateEvent::class => MockResponse::make([
@@ -51,7 +37,7 @@ it('creates an event through createEvent()', function (): void {
         ], 201),
     ]);
 
-    $event = eventsConnector()->createEvent(new CreateEventData(
+    $event = Bunce::createEvent(new CreateEventData(
         'Signed up',
         'A user signed up',
         [new EventParameterData('plan', EventParameterType::TEXT, true)],
@@ -75,7 +61,7 @@ it('throws a BunceValidationException when createEvent() fails validation', func
     ]);
 
     try {
-        eventsConnector()->createEvent(new CreateEventData('', 'A user signed up', []));
+        Bunce::createEvent(new CreateEventData('', 'A user signed up', []));
     } catch (BunceValidationException $exception) {
         expect($exception->getStatusCode())->toBe(422)
             ->and($exception->getErrors())->toBe(['name' => ['The name field is required.']]);
@@ -104,7 +90,7 @@ it('lists events through getEvents()', function (): void {
         ], 200),
     ]);
 
-    $page = eventsConnector()->getEvents(1, 'cursor-1');
+    $page = Bunce::getEvents(1, 'cursor-1');
 
     expect($page)->toBeInstanceOf(CursorPage::class)
         ->and($page)->toHaveCount(1)
@@ -127,7 +113,7 @@ it('throws a BunceValidationException when getEvents() fails validation', functi
         ], 422),
     ]);
 
-    eventsConnector()->getEvents(1000);
+    Bunce::getEvents(1000);
 })->throws(BunceValidationException::class, 'Validation failed');
 
 it('sends no query by default from getEvents()', function (): void {
@@ -135,7 +121,7 @@ it('sends no query by default from getEvents()', function (): void {
         GetEvents::class => MockResponse::make(['success' => true, 'message' => 'ok', 'data' => [], 'meta' => []], 200),
     ]);
 
-    $page = eventsConnector()->getEvents();
+    $page = Bunce::getEvents();
 
     expect($page)->toHaveCount(0)
         ->and($page->hasNextPage)->toBeFalse()
@@ -163,7 +149,7 @@ it('gets one event through getEvent()', function (): void {
         ], 200),
     ]);
 
-    $event = eventsConnector()->getEvent('e-1');
+    $event = Bunce::getEvent('e-1');
 
     expect($event)->toBeInstanceOf(Event::class)
         ->and($event->id)->toBe('e-1')
@@ -179,7 +165,7 @@ it('throws a BunceNotFoundException when getEvent() finds no event', function ()
         GetEvent::class => MockResponse::make(['success' => false, 'message' => 'Event not found'], 404),
     ]);
 
-    eventsConnector()->getEvent('missing');
+    Bunce::getEvent('missing');
 })->throws(BunceNotFoundException::class, 'Event not found');
 
 it('rejects unsafe IDs in getEvent()', function (string $eventId): void {
@@ -188,7 +174,7 @@ it('rejects unsafe IDs in getEvent()', function (string $eventId): void {
     ]);
 
     try {
-        eventsConnector()->getEvent($eventId);
+        Bunce::getEvent($eventId);
     } catch (InvalidPathSegmentException) {
         MockClient::getGlobal()?->assertNothingSent();
 
@@ -203,7 +189,7 @@ it('triggers an event through triggerEvent()', function (): void {
         TriggerEvent::class => MockResponse::make(['success' => true, 'message' => 'Event triggered successfully', 'data' => true], 200),
     ]);
 
-    $triggered = eventsConnector()->triggerEvent(new TriggerEventData('e-1', 'johndoe@example.com', parameters: ['amount' => 20]));
+    $triggered = Bunce::triggerEvent(new TriggerEventData('e-1', 'johndoe@example.com', parameters: ['amount' => 20]));
 
     expect($triggered)->toBeTrue();
 
@@ -217,7 +203,7 @@ it('returns false from triggerEvent() when the API does not confirm the trigger'
         TriggerEvent::class => MockResponse::make(['success' => false, 'message' => 'Not triggered', 'data' => false], 200),
     ]);
 
-    expect(eventsConnector()->triggerEvent(new TriggerEventData('e-1')))->toBeFalse();
+    expect(Bunce::triggerEvent(new TriggerEventData('e-1')))->toBeFalse();
 });
 
 it('throws a BunceValidationException when triggerEvent() fails validation', function (): void {
@@ -229,7 +215,7 @@ it('throws a BunceValidationException when triggerEvent() fails validation', fun
         ], 422),
     ]);
 
-    eventsConnector()->triggerEvent(new TriggerEventData('e-1'));
+    Bunce::triggerEvent(new TriggerEventData('e-1'));
 })->throws(BunceValidationException::class, 'Validation failed');
 
 it('sends an empty payload as {} from triggerEvent()', function (): void {
@@ -237,7 +223,7 @@ it('sends an empty payload as {} from triggerEvent()', function (): void {
         TriggerEvent::class => MockResponse::make(['success' => true, 'message' => 'Event triggered successfully', 'data' => true], 200),
     ]);
 
-    expect(eventsConnector()->triggerEvent(new TriggerEventData('e-1')))->toBeTrue();
+    expect(Bunce::triggerEvent(new TriggerEventData('e-1')))->toBeTrue();
 
     MockClient::getGlobal()?->assertSent(
         fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"event_id":"e-1","payload":{}}',
@@ -249,7 +235,7 @@ it('deletes an event through deleteEvent()', function (): void {
         DeleteEvent::class => MockResponse::make(['success' => true, 'message' => 'Event deleted successfully', 'data' => null], 200),
     ]);
 
-    expect(eventsConnector()->deleteEvent('e-1'))->toBeTrue();
+    expect(Bunce::deleteEvent('e-1'))->toBeTrue();
 
     MockClient::getGlobal()?->assertSent(
         fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"event_id":"e-1"}',
@@ -261,7 +247,7 @@ it('returns false from deleteEvent() when the API does not confirm the delete', 
         DeleteEvent::class => MockResponse::make(['success' => false, 'message' => 'Not deleted', 'data' => null], 200),
     ]);
 
-    expect(eventsConnector()->deleteEvent('e-1'))->toBeFalse();
+    expect(Bunce::deleteEvent('e-1'))->toBeFalse();
 });
 
 it('throws a BunceValidationException when deleteEvent() fails validation', function (): void {
@@ -273,5 +259,5 @@ it('throws a BunceValidationException when deleteEvent() fails validation', func
         ], 422),
     ]);
 
-    eventsConnector()->deleteEvent('missing');
+    Bunce::deleteEvent('missing');
 })->throws(BunceValidationException::class, 'Validation failed');
