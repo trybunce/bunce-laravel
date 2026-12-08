@@ -214,3 +214,15 @@ it('reads a body given as a stream', function (): void {
 
     expect($payload->html)->toBe('<p>Streamed</p>');
 });
+
+it('sends the message type it is given', function (): void {
+    $email = (new Email)
+        ->from('hello@example.test')
+        ->to('ada@example.test')
+        ->subject('Offer')
+        ->html('<p>Hi</p>');
+
+    $payload = (new SentMessagePayloadTransformer)->transform(MailMessages::sent($email), 'marketing')[0];
+
+    expect($payload->messageType)->toBe('marketing');
+});
