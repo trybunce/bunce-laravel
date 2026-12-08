@@ -657,6 +657,16 @@ Bunce::addSegmentCustomers('9da67caa-b803-4691-a2b6-bdcd58008aaf', collect([
 ]));
 ```
 
+#### addAllSegmentCustomers()
+
+Adds every customer to a segment. The request body is an empty JSON object (`{}`). It returns `true` when the API accepts the request.
+
+```php
+use Bunce\Laravel\Facades\Bunce;
+
+Bunce::addAllSegmentCustomers('9da67caa-b803-4691-a2b6-bdcd58008aaf');
+```
+
 ### Attributes
 
 Manage customer attributes.
