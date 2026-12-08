@@ -30,3 +30,17 @@ it('gets /broadcast/logs with the channel, broadcast, page size and cursor', fun
             && $sent->getUri()->getQuery() === 'channel=email&broadcast_id=b-1&per_page=50&cursor=abc';
     });
 });
+
+it('sends no query by default', function (): void {
+    $mockClient = new MockClient([MockResponse::make(['success' => true, 'data' => []])]);
+    $connector = new BunceConnector;
+    $connector->withMockClient($mockClient);
+
+    $connector->send(new GetBroadcastLogs);
+
+    $mockClient->assertSent(function (GetBroadcastLogs $request, Response $response): bool {
+        $uri = $response->getPsrRequest()->getUri();
+
+        return $uri->getPath() === '/v1/broadcast/logs' && $uri->getQuery() === '';
+    });
+});
