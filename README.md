@@ -713,6 +713,24 @@ $attribute->name;     // ?string
 $attribute->dataType; // AttributeDataType|string|null
 ```
 
+#### getAttributes()
+
+Gets one page of attributes as a `CursorPage` of `Attribute`. Pass the `nextCursor` of a page to read the next one.
+
+```php
+use Bunce\Laravel\Facades\Bunce;
+
+$page = Bunce::getAttributes(perPage: 20);
+
+foreach ($page as $attribute) {
+    echo $attribute->name;
+}
+
+if ($page->hasNextPage) {
+    $next = Bunce::getAttributes(perPage: 20, cursor: $page->nextCursor);
+}
+```
+
 ### Broadcasts
 
 Create and manage broadcasts.
