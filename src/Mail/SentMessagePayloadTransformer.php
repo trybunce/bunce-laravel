@@ -60,8 +60,8 @@ class SentMessagePayloadTransformer
             throw new TransportException('The Bunce mailer needs a subject.');
         }
 
-        $html = $email->getHtmlBody();
-        $text = $email->getTextBody();
+        $html = $this->body($email->getHtmlBody());
+        $text = $this->body($email->getTextBody());
 
         $payloads = [];
 
@@ -73,8 +73,8 @@ class SentMessagePayloadTransformer
                     email: $recipient->getAddress(),
                     messageType: $messageType,
                     subject: $subject,
-                    text: is_string($text) ? $text : null,
-                    html: is_string($html) ? $html : null,
+                    text: $text,
+                    html: $html,
                 );
             } catch (InvalidArgumentException) {
                 throw new TransportException('The Bunce mailer needs an html or a text body.');
@@ -82,5 +82,13 @@ class SentMessagePayloadTransformer
         }
 
         return $payloads;
+    }
+
+    /**
+     * @param  resource|string|null  $body
+     */
+    private function body(mixed $body): ?string
+    {
+        return is_string($body) && $body !== '' ? $body : null;
     }
 }

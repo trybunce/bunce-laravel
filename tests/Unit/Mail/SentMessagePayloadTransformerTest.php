@@ -182,3 +182,18 @@ it('rejects an email without a body', function (): void {
 
     (new SentMessagePayloadTransformer)->transform(MailMessages::sent($email), 'transactional');
 })->throws(TransportException::class, 'The Bunce mailer needs an html or a text body.');
+
+it('passes null for an empty part, never an empty string', function (): void {
+    $email = (new Email)
+        ->from('hello@example.test')
+        ->to('ada@example.test')
+        ->subject('Welcome')
+        ->text('')
+        ->html('<p>Hi</p>');
+
+    $payload = (new SentMessagePayloadTransformer)->transform(MailMessages::sent($email), 'transactional')[0];
+
+    expect($payload->text)->toBeNull()
+        ->and($payload->toArray())->not->toHaveKey('text')
+        ->and($payload->toArray()['html'])->toBe('<p>Hi</p>');
+});
