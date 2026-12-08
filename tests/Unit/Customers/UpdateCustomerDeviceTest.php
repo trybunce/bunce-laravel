@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+use Bunce\Laravel\BunceConnector;
+use Bunce\Laravel\DataTransferObjects\Customers\UpdateDeviceData;
+use Bunce\Laravel\Enums\DeviceType;
+use Bunce\Laravel\Requests\Customers\UpdateCustomerDevice;
+use Saloon\Enums\Method;
+use Saloon\Http\Faking\MockClient;
+use Saloon\Http\Faking\MockResponse;
+use Saloon\Http\Request;
+use Saloon\Http\Response;
+
+it('sends the change to PATCH /customers/{id}/devices', function (): void {
+    $mockClient = new MockClient([UpdateCustomerDevice::class => MockResponse::make(['success' => true, 'message' => 'Device updated.', 'data' => []])]);
+    $connector = new BunceConnector;
+    $connector->withMockClient($mockClient);
+
+    $connector->send(new UpdateCustomerDevice('cust_1', new UpdateDeviceData(
+        currentDeviceToken: 'old-token',
+        deviceType: DeviceType::IOS,
+        deviceToken: 'new-token',
+    )));
+
+    $mockClient->assertSent(fn (Request $request, Response $response): bool => $request->getMethod() === Method::PATCH
+        && $response->getPendingRequest()->getUri()->getPath() === '/v1/customers/cust_1/devices'
+        && $response->getPendingRequest()->getUri()->getQuery() === ''
+        && (string) $response->getPsrRequest()->getBody() === '{"current_device_token":"old-token","device_type":"ios","device_token":"new-token"}');
+});
+
+it('sends only the current device token when nothing else changes', function (): void {
+    $mockClient = new MockClient([UpdateCustomerDevice::class => MockResponse::make(['success' => true, 'message' => 'Device updated.', 'data' => []])]);
+    $connector = new BunceConnector;
+    $connector->withMockClient($mockClient);
+
+    $connector->send(new UpdateCustomerDevice('cust_1', new UpdateDeviceData(currentDeviceToken: 'old-token')));
+
+    $mockClient->assertSent(fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"current_device_token":"old-token"}');
+});
+
+it('encodes the customer ID in the path', function (): void {
+    $mockClient = new MockClient([UpdateCustomerDevice::class => MockResponse::make(['success' => true, 'message' => 'Device updated.', 'data' => []])]);
+    $connector = new BunceConnector;
+    $connector->withMockClient($mockClient);
+
+    $connector->send(new UpdateCustomerDevice('a b@c', new UpdateDeviceData(currentDeviceToken: 'old-token')));
+
+    $mockClient->assertSent(fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getPath() === '/v1/customers/a%20b%40c/devices');
+});
