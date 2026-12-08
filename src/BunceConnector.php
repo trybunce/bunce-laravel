@@ -6,11 +6,14 @@ namespace Bunce\Laravel;
 
 use Bunce\Laravel\Exceptions\BunceConfigurationException;
 use Bunce\Laravel\Exceptions\MissingSecretKeyException;
+use Bunce\Laravel\Responses\BunceApiResponse;
 use Saloon\Http\Auth\HeaderAuthenticator;
 use Saloon\Http\Connector;
 
 class BunceConnector extends Connector
 {
+    protected ?string $response = BunceApiResponse::class;
+
     public const VERSION = '0.1.0';
 
     public const DEFAULT_BASE_URL = 'https://api.bunce.so/v1';
