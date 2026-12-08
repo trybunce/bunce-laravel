@@ -23,3 +23,17 @@ it('gets /broadcast with the page size and the cursor', function (): void {
             && $sent->getUri()->getQuery() === 'per_page=50&cursor=abc';
     });
 });
+
+it('sends no query by default', function (): void {
+    $mockClient = new MockClient([MockResponse::make(['success' => true, 'data' => []])]);
+    $connector = new BunceConnector;
+    $connector->withMockClient($mockClient);
+
+    $connector->send(new GetBroadcasts);
+
+    $mockClient->assertSent(function (GetBroadcasts $request, Response $response): bool {
+        $uri = $response->getPsrRequest()->getUri();
+
+        return $uri->getPath() === '/v1/broadcast' && $uri->getQuery() === '';
+    });
+});
