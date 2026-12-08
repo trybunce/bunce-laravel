@@ -5,7 +5,9 @@ declare(strict_types=1);
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\UpdateDeviceData;
 use Bunce\Laravel\Enums\DeviceType;
+use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Customers\UpdateCustomerDevice;
+use Bunce\Laravel\Resources\Customers\Device;
 use Saloon\Enums\Method;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
@@ -65,4 +67,24 @@ it('maps the response to a Device', function (): void {
         ->and($device->deviceType)->toBe('ios')
         ->and($device->token)->toBe('new-token')
         ->and($device->createdAt)->toBe('2023-12-17T08:45:52Z');
+});
+
+it('updates a device through the facade', function (): void {
+    $mockClient = MockClient::global([UpdateCustomerDevice::class => MockResponse::make([
+        'success' => true,
+        'message' => 'Device updated successfully.',
+        'data' => ['device_id' => 'dev_1', 'device_type' => 'android', 'token' => 'new-token', 'created_at' => '2023-12-17T08:45:52Z'],
+    ])]);
+
+    /** @var BunceConnector $bunce */
+    $bunce = Bunce::getFacadeRoot();
+
+    $device = $bunce->updateCustomerDevice('cust_1', new UpdateDeviceData(currentDeviceToken: 'old-token', deviceType: DeviceType::ANDROID, deviceToken: 'new-token'));
+
+    expect($device)->toBeInstanceOf(Device::class)
+        ->and($device->deviceId)->toBe('dev_1')
+        ->and($device->deviceType)->toBe('android')
+        ->and($device->token)->toBe('new-token');
+
+    $mockClient->assertSent(fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"current_device_token":"old-token","device_type":"android","device_token":"new-token"}');
 });

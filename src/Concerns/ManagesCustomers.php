@@ -9,6 +9,7 @@ use Bunce\Laravel\DataTransferObjects\Customers\CreateCustomerData;
 use Bunce\Laravel\DataTransferObjects\Customers\DeviceData;
 use Bunce\Laravel\DataTransferObjects\Customers\GetCustomersData;
 use Bunce\Laravel\DataTransferObjects\Customers\UpdateCustomerData;
+use Bunce\Laravel\DataTransferObjects\Customers\UpdateDeviceData;
 use Bunce\Laravel\Requests\Customers\BulkCreateCustomers;
 use Bunce\Laravel\Requests\Customers\BulkUpdateCustomers;
 use Bunce\Laravel\Requests\Customers\CreateCustomer;
@@ -17,6 +18,7 @@ use Bunce\Laravel\Requests\Customers\GetCustomer;
 use Bunce\Laravel\Requests\Customers\GetCustomerDevices;
 use Bunce\Laravel\Requests\Customers\GetCustomers;
 use Bunce\Laravel\Requests\Customers\UpdateCustomer;
+use Bunce\Laravel\Requests\Customers\UpdateCustomerDevice;
 use Bunce\Laravel\Resources\CursorPage;
 use Bunce\Laravel\Resources\Customers\Customer;
 use Bunce\Laravel\Resources\Customers\Device;
@@ -117,6 +119,16 @@ trait ManagesCustomers
     public function getCustomerDevices(string $customerId): array
     {
         $request = new GetCustomerDevices($customerId);
+
+        return $request->createDtoFromResponse($this->send($request));
+    }
+
+    /**
+     * Changes the type or the token of one device of a customer. The current device token says which device.
+     */
+    public function updateCustomerDevice(string $customerId, UpdateDeviceData $data): Device
+    {
+        $request = new UpdateCustomerDevice($customerId, $data);
 
         return $request->createDtoFromResponse($this->send($request));
     }
