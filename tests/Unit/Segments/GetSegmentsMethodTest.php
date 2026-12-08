@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+use Bunce\Laravel\BunceConnector;
+use Bunce\Laravel\Enums\SegmentType;
+use Bunce\Laravel\Facades\Bunce;
+use Bunce\Laravel\Requests\Segments\GetSegments;
+use Bunce\Laravel\Resources\Segments\Segment;
+use Saloon\Http\Faking\MockClient;
+use Saloon\Http\Faking\MockResponse;
+use Saloon\Http\Request;
+use Saloon\Http\Response;
+
+it('lists the segments of a page through the facade root', function (): void {
+    MockClient::global([
+        GetSegments::class => MockResponse::make([
+            'success' => true,
+            'message' => 'Segments',
+            'data' => [
+                [
+                    'id' => 'seg_1',
+                    'name' => 'VIPs',
+                    'description' => null,
+                    'conditions' => null,
+                    'type' => 'manual',
+                    'all_customers' => 0,
+                    'created_at' => '2024-12-05 08:30:16',
+                ],
+            ],
+        ]),
+    ]);
+
+    // The facade has no @method lines yet (Task 12), so the root is narrowed for PHPStan.
+    $bunce = Bunce::getFacadeRoot();
+    assert($bunce instanceof BunceConnector);
+
+    $segments = $bunce->getSegments(page: 2, perPage: 10);
+
+    expect($segments)->toHaveCount(1)
+        ->and($segments[0])->toBeInstanceOf(Segment::class)
+        ->and($segments[0]->id)->toBe('seg_1')
+        ->and($segments[0]->type)->toBe(SegmentType::MANUAL)
+        ->and($segments[0]->allCustomers)->toBeFalse();
+
+    MockClient::getGlobal()?->assertSent(function (Request $request, Response $response): bool {
+        return $response->getPsrRequest()->getUri()->getQuery() === 'page=2&per_page=10';
+    });
+});
