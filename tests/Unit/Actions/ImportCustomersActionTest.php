@@ -235,6 +235,17 @@ it('stops at any other Bunce error and keeps the counts so far', function (): vo
     $mockClient->assertSentCount(2);
 });
 
+it('stops when a row cannot be encoded as json', function (): void {
+    ImportableUser::seed([['name' => "Ada \xB1", 'email' => 'ada@example.test', 'phone' => '1']]);
+    $mockClient = MockClient::global([BulkCreateCustomers::class => MockResponse::make(bulkCreated())]);
+
+    $result = (new ImportCustomersAction(new BunceConnector))->execute(ImportableUser::class);
+
+    expect($result->imported)->toBe(0)
+        ->and($result->stoppedBy)->toBe('The request body could not be encoded as JSON: Malformed UTF-8 characters, possibly incorrectly encoded');
+    $mockClient->assertNothingSent();
+});
+
 it('stops when the secret key is missing', function (): void {
     config()->set('bunce.secret_key', null);
     ImportableUser::seed([['name' => 'Ada Lovelace', 'email' => 'ada@example.test', 'phone' => '1']]);

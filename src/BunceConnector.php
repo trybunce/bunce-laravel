@@ -14,6 +14,7 @@ use Bunce\Laravel\Exceptions\BunceApiException;
 use Bunce\Laravel\Exceptions\BunceAuthenticationException;
 use Bunce\Laravel\Exceptions\BunceBadRequestException;
 use Bunce\Laravel\Exceptions\BunceConfigurationException;
+use Bunce\Laravel\Exceptions\BunceException;
 use Bunce\Laravel\Exceptions\BunceNotFoundException;
 use Bunce\Laravel\Exceptions\BunceRateLimitException;
 use Bunce\Laravel\Exceptions\BunceServerException;
@@ -22,6 +23,7 @@ use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Exceptions\MissingSecretKeyException;
 use Bunce\Laravel\Responses\BunceApiResponse;
 use GuzzleHttp\Exception\TransferException;
+use JsonException;
 use Saloon\Exceptions\Request\FatalRequestException;
 use Saloon\Http\Auth\HeaderAuthenticator;
 use Saloon\Http\Connector;
@@ -72,7 +74,8 @@ class BunceConnector extends Connector
     }
 
     /**
-     * Sends the request and wraps transport failures in a BunceTransportException.
+     * Sends the request, wraps transport failures in a BunceTransportException and a body that cannot be encoded as
+     * JSON in a BunceException.
      *
      * Saloon's FatalRequestException and Guzzle's exceptions hold the request, and the request holds the
      * X-Authorization header, so only the class name, message and code of the cause are kept.
@@ -88,6 +91,9 @@ class BunceConnector extends Connector
             $cause = $exception->getPrevious() ?? $exception;
         } catch (TransferException $exception) {
             $cause = $exception;
+        } catch (JsonException $exception) {
+            // Saloon encodes the body inside the send, so the trace of the JsonException holds the pending request.
+            throw new BunceException('The request body could not be encoded as JSON: '.$exception->getMessage());
         }
 
         throw BunceTransportException::fromCause($cause::class, $cause->getMessage(), (int) $cause->getCode());

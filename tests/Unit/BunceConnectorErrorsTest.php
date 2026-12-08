@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
+use Bunce\Laravel\DataTransferObjects\Customers\CreateCustomerData;
+use Bunce\Laravel\DataTransferObjects\Events\TriggerEventData;
 use Bunce\Laravel\Exceptions\BunceApiException;
 use Bunce\Laravel\Exceptions\BunceAuthenticationException;
 use Bunce\Laravel\Exceptions\BunceException;
@@ -11,6 +13,8 @@ use Bunce\Laravel\Exceptions\BunceRateLimitException;
 use Bunce\Laravel\Exceptions\BunceServerException;
 use Bunce\Laravel\Exceptions\BunceTransportException;
 use Bunce\Laravel\Exceptions\BunceValidationException;
+use Bunce\Laravel\Requests\Customers\CreateCustomer;
+use Bunce\Laravel\Requests\Events\TriggerEvent;
 use Bunce\Laravel\Tests\Fixtures\EscapedTransferException;
 use Bunce\Laravel\Tests\Support\PingRequest;
 use GuzzleHttp\Exception\ConnectException;
@@ -18,6 +22,7 @@ use Saloon\Exceptions\Request\FatalRequestException;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Http\PendingRequest;
+use Saloon\Http\Request;
 
 function failedBunceRequest(MockResponse $mockResponse): BunceApiException
 {
@@ -213,5 +218,42 @@ it('keeps the secret key out of every exception', function (MockResponse $mockRe
             new ConnectException('cURL error 7: Failed to connect to api.bunce.so', $pendingRequest->createPsrRequest()),
             $pendingRequest,
         )),
+    ],
+]);
+
+it('wraps a request body that cannot be encoded as json without the secret key', function (Request $request, string $reason): void {
+    $ignoreArgs = ini_get('zend.exception_ignore_args');
+    ini_set('zend.exception_ignore_args', '0');
+
+    try {
+        $mockClient = new MockClient([MockResponse::make(['success' => true, 'data' => []])]);
+        $connector = new BunceConnector;
+        $connector->withMockClient($mockClient);
+
+        $exception = null;
+
+        try {
+            $connector->send($request);
+        } catch (BunceException $caught) {
+            $exception = $caught;
+        }
+
+        expect($exception)->toBeInstanceOf(BunceException::class)
+            ->and($exception?->getMessage())->toBe('The request body could not be encoded as JSON: '.$reason)
+            ->and($exception?->getPrevious())->toBeNull()
+            ->and(print_r($exception, true))->not->toContain('sk_test_secret');
+
+        $mockClient->assertNothingSent();
+    } finally {
+        ini_set('zend.exception_ignore_args', $ignoreArgs === false ? '0' : $ignoreArgs);
+    }
+})->with([
+    'invalid utf-8 in a data object' => [
+        fn (): Request => new CreateCustomer(new CreateCustomerData(firstName: "\xB1", lastName: 'Lovelace', phoneNo: '+2348000000000')),
+        'Malformed UTF-8 characters, possibly incorrectly encoded',
+    ],
+    'an infinite event parameter' => [
+        fn (): Request => new TriggerEvent(new TriggerEventData(eventId: 'evt_1', parameters: ['amount' => INF])),
+        'Inf and NaN cannot be JSON encoded',
     ],
 ]);

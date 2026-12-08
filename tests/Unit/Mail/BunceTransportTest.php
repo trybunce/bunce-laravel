@@ -109,6 +109,24 @@ it('wraps a network failure in a TransportException', function (): void {
         ->and($exception?->getPrevious())->toBeNull();
 });
 
+it('wraps a body that cannot be encoded as json in a TransportException', function (): void {
+    $mockClient = MockClient::global([SendEmail::class => MockResponse::make(['success' => true, 'data' => true])]);
+
+    $email = (new Email)->from('hello@example.test')->to('ada@example.test')->subject('Welcome')->html("<p>\xB1</p>");
+
+    $exception = null;
+
+    try {
+        (new BunceTransport(new BunceConnector))->send($email);
+    } catch (TransportException $caught) {
+        $exception = $caught;
+    }
+
+    expect($exception?->getMessage())->toBe('The request body could not be encoded as JSON: Malformed UTF-8 characters, possibly incorrectly encoded')
+        ->and($exception?->getPrevious())->toBeNull();
+    $mockClient->assertNothingSent();
+});
+
 it('wraps a missing secret key in a TransportException', function (): void {
     config()->set('bunce.secret_key', null);
 
