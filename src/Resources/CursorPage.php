@@ -52,6 +52,11 @@ class CursorPage implements Countable, IteratorAggregate
      */
     public static function fromResponse(BunceApiResponse $response, callable $map): self
     {
+        // The message never repeats the body: it is not ours to log, and an HTML page can be large.
+        if (! $response->isJsonObject()) {
+            throw new BunceException(sprintf('The Bunce API response is not a JSON object (HTTP %d).', $response->status()));
+        }
+
         $payload = $response->data();
 
         // GET /customers nests the list: {"data": {"data": [...], "meta": {...}}}.
@@ -60,7 +65,7 @@ class CursorPage implements Countable, IteratorAggregate
             $meta = $payload['meta'] ?? null;
         } else {
             $rows = $response->dataList();
-            $meta = $response->json('meta');
+            $meta = $response->meta();
         }
 
         $items = [];

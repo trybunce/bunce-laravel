@@ -131,3 +131,20 @@ it('rejects data that is not a list of objects', function (string $body): void {
     'scalar items' => '{"success": true, "data": [1, 2]}',
     'mixed items' => '{"success": true, "data": [{"id": "a"}, "b"]}',
 ]);
+
+it('reads the top-level meta of the envelope', function (): void {
+    $response = bunceResponse(MockResponse::make(['success' => true, 'data' => [], 'meta' => ['per_page' => 20]]));
+
+    expect($response->meta())->toBe(['per_page' => 20]);
+});
+
+it('reads an empty meta when the envelope has no meta object', function (string $body): void {
+    expect(bunceResponse(MockResponse::make($body))->meta())->toBe([]);
+})->with([
+    'no meta' => '{"success": true, "data": []}',
+    'null meta' => '{"success": true, "meta": null}',
+    'string meta' => '{"success": true, "meta": "x"}',
+    'list meta' => '{"success": true, "meta": [1, 2]}',
+    'html body' => '<html>Maintenance</html>',
+    'json string body' => '"ok"',
+]);

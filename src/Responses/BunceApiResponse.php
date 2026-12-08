@@ -7,6 +7,7 @@ namespace Bunce\Laravel\Responses;
 use Bunce\Laravel\Exceptions\BunceException;
 use JsonException;
 use Saloon\Http\Response;
+use stdClass;
 
 /**
  * A response that understands the Bunce envelope: {"success": bool, "message": string, "data": ...}.
@@ -100,6 +101,26 @@ class BunceApiResponse extends Response
         }
 
         return $items;
+    }
+
+    /**
+     * The top-level `meta` of the envelope (cursor pagination), or an empty array when it is missing or not an object.
+     *
+     * @return array<string, mixed>
+     */
+    public function meta(): array
+    {
+        $meta = $this->envelope()['meta'] ?? null;
+
+        return is_array($meta) && ! array_is_list($meta) ? $this->stringKeys($meta) : [];
+    }
+
+    /**
+     * Whether the body is a JSON object. Every Bunce envelope is one; a proxy or gateway page is not.
+     */
+    public function isJsonObject(): bool
+    {
+        return json_decode($this->body()) instanceof stdClass;
     }
 
     /**

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
+use Bunce\Laravel\Exceptions\BunceException;
 use Bunce\Laravel\Resources\CursorPage;
 use Bunce\Laravel\Responses\BunceApiResponse;
 use Bunce\Laravel\Tests\Support\PingRequest;
@@ -148,3 +149,21 @@ it('counts and iterates the items of a page', function (): void {
 it('counts an empty page as zero', function (): void {
     expect(count(new CursorPage([], false, false, null, null, null)))->toBe(0);
 });
+
+it('rejects a body that is not a json object', function (string $body): void {
+    $exception = null;
+
+    try {
+        CursorPage::fromResponse(cursorPageResponse($body), fn (array $row): mixed => $row);
+    } catch (BunceException $caught) {
+        $exception = $caught;
+    }
+
+    expect($exception)->toBeInstanceOf(BunceException::class)
+        ->and($exception?->getMessage())->toBe('The Bunce API response is not a JSON object (HTTP 200).');
+})->with([
+    'html' => ['<html><body>Scheduled maintenance</body></html>'],
+    'a json string' => ['"ok"'],
+    'a json list' => ['[{"id": "a"}]'],
+    'empty' => [''],
+]);
