@@ -11,6 +11,9 @@ class BunceLaravelServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__.'/../config/bunce.php', 'bunce');
+
+        $this->app->singleton('bunce', fn (): BunceConnector => new BunceConnector);
+        $this->app->alias('bunce', BunceConnector::class);
     }
 
     public function boot(): void

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\BunceLaravelServiceProvider;
 use Illuminate\Support\ServiceProvider;
 
@@ -22,4 +23,12 @@ it('publishes the config with the bunce-config tag', function (): void {
     expect($paths)->toHaveCount(1)
         ->and(realpath((string) array_key_first($paths)))->toBe(realpath(__DIR__.'/../../config/bunce.php'))
         ->and(array_values($paths))->toBe([config_path('bunce.php')]);
+});
+
+it('binds the connector as a singleton under both names', function (): void {
+    $connector = app(BunceConnector::class);
+
+    expect($connector)->toBeInstanceOf(BunceConnector::class)
+        ->and(app(BunceConnector::class))->toBe($connector)
+        ->and(app()->make('bunce') === $connector)->toBeTrue();
 });
