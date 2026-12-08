@@ -102,3 +102,40 @@ it('does not ask for the recipient when --to is given', function (): void {
         ->doesntExpectOutputToContain('Where should the test email be sent?')
         ->assertExitCode(0);
 });
+
+it('rejects an invalid --to address before it sends', function (): void {
+    config()->set('mail.default', 'bunce');
+    config()->set('mail.from.address', 'hello@example.test');
+
+    $mockClient = MockClient::global([]);
+
+    artisan('bunce:test', ['--to' => 'not-an-address'])
+        ->expectsOutputToContain('is not a valid email address')
+        ->assertExitCode(1);
+
+    $mockClient->assertNothingSent();
+});
+
+it('rejects an invalid answer to the recipient prompt', function (): void {
+    config()->set('mail.default', 'bunce');
+    config()->set('mail.from.address', 'hello@example.test');
+
+    $mockClient = MockClient::global([]);
+
+    // Under test, Laravel stops a prompt at its first invalid answer instead of asking again.
+    artisan('bunce:test')
+        ->expectsQuestion('Where should the test email be sent?', 'nope')
+        ->expectsOutputToContain('The recipient is not a valid email address.')
+        ->assertExitCode(1);
+
+    $mockClient->assertNothingSent();
+});
+
+it('rejects a from address that is not valid when it is the recipient', function (): void {
+    config()->set('mail.default', 'bunce');
+    config()->set('mail.from.address', 'broken');
+
+    artisan('bunce:test', ['--no-interaction' => true])
+        ->expectsOutputToContain('is not a valid email address')
+        ->assertExitCode(1);
+});

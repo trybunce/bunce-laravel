@@ -16,6 +16,8 @@ class TestCommand extends Command
 
     protected $description = 'Send a test email through the Bunce mail transport';
 
+    private const INVALID_RECIPIENT = 'The recipient is not a valid email address.';
+
     public function handle(): int
     {
         if (config('mail.default') !== 'bunce') {
@@ -33,6 +35,12 @@ class TestCommand extends Command
         }
 
         $recipient = $this->recipient($from);
+
+        if (! $this->isEmailAddress($recipient)) {
+            $this->components->error(self::INVALID_RECIPIENT);
+
+            return self::FAILURE;
+        }
 
         $this->sendTestEmail($recipient);
 
@@ -56,7 +64,17 @@ class TestCommand extends Command
             return $from;
         }
 
-        return text(label: 'Where should the test email be sent?', default: $from, required: true);
+        return text(
+            label: 'Where should the test email be sent?',
+            default: $from,
+            required: true,
+            validate: fn (string $value): ?string => $this->isEmailAddress($value) ? null : self::INVALID_RECIPIENT,
+        );
+    }
+
+    private function isEmailAddress(string $value): bool
+    {
+        return filter_var($value, FILTER_VALIDATE_EMAIL) !== false;
     }
 
     private function sendTestEmail(string $recipient): void
