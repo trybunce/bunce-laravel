@@ -170,3 +170,47 @@ it('reads the columns it is told to read', function (): void {
 
     $mockClient->assertSent(fn (Request $request, Response $response): bool => (string) $response->getPsrRequest()->getBody() === '{"customers":[{"email":"ada@example.test","first_name":"Ada","last_name":"Lovelace","phone_no":"+2348100000001"}]}');
 });
+
+it('counts the errors of a rejected chunk as failed and goes on', function (): void {
+    ImportableUser::seed(array_map(
+        fn (int $number): array => ['name' => 'User '.$number, 'email' => 'user'.$number.'@example.test', 'phone' => (string) $number],
+        range(1, 4),
+    ));
+    $mockClient = MockClient::global([
+        MockResponse::make(['status' => false, 'message' => 'Validation failed.', 'errors' => ['The email of customer 1 is invalid.', 'The phone of customer 2 is invalid.']], 422),
+        MockResponse::make(bulkCreated()),
+    ]);
+
+    $result = (new ImportCustomersAction(new BunceConnector))->execute(ImportableUser::class, chunkSize: 2);
+
+    expect($result->imported)->toBe(2)
+        ->and($result->failed)->toBe(2)
+        ->and($result->errors)->toBe(['The email of customer 1 is invalid.', 'The phone of customer 2 is invalid.'])
+        ->and($result->stoppedBy)->toBeNull()
+        ->and($result->hasFailures())->toBeTrue();
+    $mockClient->assertSentCount(2);
+});
+
+it('counts the whole chunk as failed when a 422 names no errors', function (): void {
+    ImportableUser::seed(array_map(
+        fn (int $number): array => ['name' => 'User '.$number, 'email' => 'user'.$number.'@example.test', 'phone' => (string) $number],
+        range(1, 3),
+    ));
+    MockClient::global([MockResponse::make(['success' => false, 'message' => 'Validation failed.'], 422)]);
+
+    $result = (new ImportCustomersAction(new BunceConnector))->execute(ImportableUser::class);
+
+    expect($result->imported)->toBe(0)
+        ->and($result->failed)->toBe(3)
+        ->and($result->errors)->toBe(['Validation failed.']);
+});
+
+it('names the field of a keyed validation error', function (): void {
+    ImportableUser::seed([['name' => 'Ada Lovelace', 'email' => 'ada@example.test', 'phone' => '1']]);
+    MockClient::global([MockResponse::make(['success' => false, 'message' => 'Validation failed.', 'errors' => ['customers.0.email' => ['The email is taken.', 'The email is invalid.']]], 422)]);
+
+    $result = (new ImportCustomersAction(new BunceConnector))->execute(ImportableUser::class);
+
+    expect($result->failed)->toBe(1)
+        ->and($result->errors)->toBe(['customers.0.email: ["The email is taken.","The email is invalid."]']);
+});

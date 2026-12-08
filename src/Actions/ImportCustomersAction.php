@@ -6,6 +6,7 @@ namespace Bunce\Laravel\Actions;
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\CreateCustomerData;
+use Bunce\Laravel\Exceptions\BunceValidationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 
@@ -32,8 +33,10 @@ class ImportCustomersAction
         $imported = 0;
         $skipped = 0;
         $skipReasons = [];
+        $failed = 0;
+        $errors = [];
 
-        $model::query()->chunkById($chunkSize, function (Collection $rows) use (&$imported, &$skipped, &$skipReasons, $emailColumn, $nameColumn, $phoneColumn, $idColumn): void {
+        $model::query()->chunkById($chunkSize, function (Collection $rows) use (&$imported, &$skipped, &$skipReasons, &$failed, &$errors, $emailColumn, $nameColumn, $phoneColumn, $idColumn): void {
             $customers = [];
 
             foreach ($rows as $row) {
@@ -53,11 +56,21 @@ class ImportCustomersAction
                 return;
             }
 
-            $this->connector->bulkCreateCustomers(collect($customers));
+            try {
+                $this->connector->bulkCreateCustomers(collect($customers));
+            } catch (BunceValidationException $exception) {
+                // The API rejected the batch: its errors say which rows, so they are the failures.
+                $messages = $this->describe($exception);
+                $failed += $exception->getErrors() === [] ? count($customers) : count($exception->getErrors());
+                array_push($errors, ...$messages);
+
+                return;
+            }
+
             $imported += count($customers);
         });
 
-        return new ImportCustomersResult(imported: $imported, skipped: $skipped, skipReasons: $skipReasons);
+        return new ImportCustomersResult(imported: $imported, failed: $failed, skipped: $skipped, errors: $errors, skipReasons: $skipReasons);
     }
 
     /**
@@ -98,6 +111,23 @@ class ImportCustomersAction
             customerId: $customerId === '' ? null : $customerId,
             email: $email === '' ? null : $email,
         );
+    }
+
+    /**
+     * One message for each error of a rejected batch, or the message of the exception when it names none.
+     *
+     * @return list<string>
+     */
+    private function describe(BunceValidationException $exception): array
+    {
+        $messages = [];
+
+        foreach ($exception->getErrors() as $field => $error) {
+            $text = is_string($error) ? $error : (json_encode($error) ?: 'Invalid.');
+            $messages[] = is_string($field) ? $field.': '.$text : $text;
+        }
+
+        return $messages === [] ? [$exception->getMessage()] : $messages;
     }
 
     private function label(Model $row): string
