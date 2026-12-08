@@ -912,6 +912,21 @@ if ($page->hasNextPage) {
 }
 ```
 
+#### getBroadcast()
+
+Gets one broadcast as a `Broadcast`, with its `links` and click counts. An SMS broadcast also returns its `trackLinks` and `includeUnsubscribeLink` settings; they are `null` on the other channels. An unknown ID throws a `BunceNotFoundException`.
+
+```php
+use Bunce\Laravel\Facades\Bunce;
+
+$broadcast = Bunce::getBroadcast('9c030d4e-b773-4492-8321-aa247abfdc0b');
+
+foreach ($broadcast->links as $link) {
+    $link->url;
+    $link->clicks;
+}
+```
+
 ## Things to know
 
 ## Contributing
