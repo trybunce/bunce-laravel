@@ -187,6 +187,20 @@ php artisan bunce:install --key="$BUNCE_SECRET_KEY" --mailer --no-test --no-inte
 A value with a space, a `#`, a quote, a backslash or a `$` is written in double quotes. When the `.env` file cannot be written, the command says so and exits with a failure, so you can add the variable yourself. When the test email fails, the key and mailer are saved, and the command exits with a failure.
 
 
+### bunce:test
+
+```bash
+php artisan bunce:test
+php artisan bunce:test --to=ada@example.com
+```
+
+The command sends a test email through the `bunce` mailer. It fails with a message unless `MAIL_MAILER` is `bunce` (`mail.default`) and `MAIL_FROM_ADDRESS` (`mail.from.address`) is set.
+
+The recipient is the `--to` address. Without `--to`, an interactive run asks for it (the from address is the default), and a run without interaction uses the from address. The address must be a valid email address.
+
+On success the command prints the recipient. When the send fails, for example because the sender domain is not verified in Bunce, it prints the message of the error, never a stack trace or the secret key, and exits with a failure.
+
+
 ## Usage
 
 The `Bunce` facade resolves the `BunceConnector` singleton:
