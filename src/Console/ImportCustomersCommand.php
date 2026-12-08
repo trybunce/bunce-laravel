@@ -8,6 +8,7 @@ use Bunce\Laravel\Actions\ImportCustomersAction;
 use Bunce\Laravel\BunceConnector;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Model;
+use ReflectionClass;
 
 class ImportCustomersCommand extends Command
 {
@@ -23,14 +24,39 @@ class ImportCustomersCommand extends Command
 
     public function handle(BunceConnector $connector): int
     {
-        /** @var class-string<Model> $model */
-        $model = $this->stringOption('model');
+        $model = $this->modelClass();
+
+        if ($model === null) {
+            return self::FAILURE;
+        }
 
         $result = (new ImportCustomersAction($connector))->execute($model);
 
         $this->line('Imported: '.$result->imported);
 
         return self::SUCCESS;
+    }
+
+    /**
+     * @return class-string<Model>|null
+     */
+    private function modelClass(): ?string
+    {
+        $name = ltrim($this->stringOption('model'), '\\');
+
+        if (! class_exists($name)) {
+            $this->components->error('The model '.$name.' does not exist.');
+
+            return null;
+        }
+
+        if (! is_subclass_of($name, Model::class) || (new ReflectionClass($name))->isAbstract()) {
+            $this->components->error($name.' is not an Eloquent model. Pass a class that extends '.Model::class.' with --model.');
+
+            return null;
+        }
+
+        return $name;
     }
 
     private function stringOption(string $name): string
