@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Attributes\CreateAttributeData;
+use Bunce\Laravel\DataTransferObjects\Attributes\CustomerAttributeValueData;
 use Bunce\Laravel\DataTransferObjects\Attributes\UpdateAttributeData;
 use Bunce\Laravel\Enums\AttributeDataType;
 use Bunce\Laravel\Exceptions\BunceValidationException;
@@ -12,9 +13,12 @@ use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Attributes\CreateAttribute;
 use Bunce\Laravel\Requests\Attributes\DeleteAttribute;
 use Bunce\Laravel\Requests\Attributes\GetAttributes;
+use Bunce\Laravel\Requests\Attributes\SetCustomerAttributeValues;
 use Bunce\Laravel\Requests\Attributes\UpdateAttribute;
 use Bunce\Laravel\Resources\Attributes\Attribute;
+use Bunce\Laravel\Resources\BulkResult;
 use Bunce\Laravel\Resources\CursorPage;
+use Illuminate\Support\Collection;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Http\Request;
@@ -240,3 +244,33 @@ it('rejects unsafe IDs in deleteAttribute()', function (string $attributeId): vo
 
     MockClient::getGlobal()?->assertNothingSent();
 })->with(['', 'a/b']);
+
+it('sets customer attribute values through the facade', function (): void {
+    MockClient::global([
+        SetCustomerAttributeValues::class => MockResponse::make([
+            'success' => true,
+            'message' => 'Customer attributes successfully updated.',
+            'data' => [
+                'saved' => [['id' => 'val_1', 'attribute_id' => 'attr_1']],
+                'errors' => ['1' => 'Provided value is not a valid format for timestamp attribute.'],
+            ],
+        ]),
+    ]);
+
+    $result = attributesFacade()->setCustomerAttributeValues(new Collection([
+        new CustomerAttributeValueData(id: 'attr_1', value: 'Gold', customerEmail: 'ada@example.test'),
+        new CustomerAttributeValueData(id: 'attr_2', value: 'bad', customerId: 'cus_2'),
+    ]));
+
+    expect($result)->toBeInstanceOf(BulkResult::class)
+        ->and($result->saved)->toBe([['id' => 'val_1', 'attribute_id' => 'attr_1']])
+        ->and($result->errors)->toBe(['1' => 'Provided value is not a valid format for timestamp attribute.'])
+        ->and($result->hasErrors())->toBeTrue();
+
+    MockClient::getGlobal()?->assertSent(fn (Request $request, Response $response): bool => $request instanceof SetCustomerAttributeValues
+        && $response->getPendingRequest()->getUri()->getPath() === '/v1/attributes/customers'
+        && (string) $response->getPsrRequest()->getBody() === '{"attributes":['
+            .'{"id":"attr_1","value":"Gold","customer_email":"ada@example.test"},'
+            .'{"id":"attr_2","value":"bad","customer_id":"cus_2"}'
+            .']}');
+});
