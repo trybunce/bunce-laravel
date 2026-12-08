@@ -32,3 +32,37 @@ it('encodes the customer ID in the path', function (): void {
 
     $mockClient->assertSent(fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getPath() === '/v1/customers/a%20b%40c');
 });
+
+it('maps the response to a Customer', function (): void {
+    $mockClient = new MockClient([GetCustomer::class => MockResponse::make([
+        'success' => true,
+        'message' => 'Customer fetched successfully.',
+        'data' => [
+            'customer_id' => 'cust_1',
+            'first_name' => 'Ada',
+            'last_name' => 'Lovelace',
+            'email' => 'ada@example.com',
+            'phone_no' => '+2348012345678',
+            'customer_created_at' => '2023-12-17T08:45:52Z',
+            'updated_at' => '2023-12-18T08:45:52Z',
+            'providers' => null,
+            'last_interaction' => null,
+        ],
+    ])]);
+    $connector = new BunceConnector;
+    $connector->withMockClient($mockClient);
+
+    $request = new GetCustomer('cust_1');
+    $customer = $request->createDtoFromResponse($connector->send($request));
+
+    expect($customer->customerId)->toBe('cust_1')
+        ->and($customer->firstName)->toBe('Ada')
+        ->and($customer->lastName)->toBe('Lovelace')
+        ->and($customer->email)->toBe('ada@example.com')
+        ->and($customer->phoneNo)->toBe('+2348012345678')
+        ->and($customer->customerCreatedAt)->toBe('2023-12-17T08:45:52Z')
+        ->and($customer->updatedAt)->toBe('2023-12-18T08:45:52Z')
+        ->and($customer->providers)->toBeNull()
+        ->and($customer->lastInteraction)->toBeNull()
+        ->and($customer->devices)->toBe([]);
+});
