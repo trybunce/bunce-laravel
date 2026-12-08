@@ -89,6 +89,11 @@ class SentMessagePayloadTransformer
      */
     private function body(mixed $body): ?string
     {
+        if (is_resource($body)) {
+            rewind($body);
+            $body = stream_get_contents($body);
+        }
+
         return is_string($body) && $body !== '' ? $body : null;
     }
 }

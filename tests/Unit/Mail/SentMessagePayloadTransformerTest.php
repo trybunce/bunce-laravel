@@ -197,3 +197,20 @@ it('passes null for an empty part, never an empty string', function (): void {
         ->and($payload->toArray())->not->toHaveKey('text')
         ->and($payload->toArray()['html'])->toBe('<p>Hi</p>');
 });
+
+it('reads a body given as a stream', function (): void {
+    $stream = fopen('php://memory', 'r+');
+    assert($stream !== false);
+    fwrite($stream, '<p>Streamed</p>');
+    rewind($stream);
+
+    $email = (new Email)
+        ->from('hello@example.test')
+        ->to('ada@example.test')
+        ->subject('Welcome')
+        ->html($stream);
+
+    $payload = (new SentMessagePayloadTransformer)->transform(MailMessages::sent($email), 'transactional')[0];
+
+    expect($payload->html)->toBe('<p>Streamed</p>');
+});
