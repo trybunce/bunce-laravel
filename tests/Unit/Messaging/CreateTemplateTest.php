@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Messaging\CreateTemplateData;
 use Bunce\Laravel\Enums\TemplateChannel;
+use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Messaging\CreateTemplate;
 use Bunce\Laravel\Resources\Messaging\Template;
@@ -93,4 +94,26 @@ it('creates a template through the facade', function (): void {
         ->and($template->channel)->toBe(TemplateChannel::EMAIL);
 
     $mockClient->assertSentCount(1);
+});
+
+it('throws a validation exception when the template is rejected', function (): void {
+    MockClient::global([
+        CreateTemplate::class => MockResponse::make([
+            'success' => false,
+            'message' => 'The subject field is required.',
+            'errors' => ['subject' => ['The subject field is required.']],
+        ], 422),
+    ]);
+
+    try {
+        (new BunceConnector)->createTemplate(new CreateTemplateData('', 'Hello', TemplateChannel::EMAIL));
+    } catch (BunceValidationException $exception) {
+        expect($exception->getStatusCode())->toBe(422)
+            ->and($exception->getMessage())->toBe('The subject field is required.')
+            ->and($exception->getErrors())->toBe(['subject' => ['The subject field is required.']]);
+
+        return;
+    }
+
+    throw new RuntimeException('Expected a BunceValidationException.');
 });
