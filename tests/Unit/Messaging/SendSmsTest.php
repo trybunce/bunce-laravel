@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Customers\CustomerData;
 use Bunce\Laravel\DataTransferObjects\Messaging\SendSmsData;
+use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Messaging\SendSms;
 use Saloon\Http\Faking\MockClient;
@@ -72,4 +73,25 @@ it('returns false when the response does not confirm the sms', function (): void
 
     expect((new BunceConnector)->sendSms(new SendSmsData(senderId: 'Example', subject: 'Hi', message: 'Hello', phoneNo: '+2348012345678')))
         ->toBeFalse();
+});
+
+it('throws a validation exception when the sms is rejected', function (): void {
+    MockClient::global([
+        SendSms::class => MockResponse::make([
+            'success' => false,
+            'message' => 'The phone no field is required.',
+            'errors' => ['phone_no' => ['The phone no field is required.']],
+        ], 422),
+    ]);
+
+    try {
+        (new BunceConnector)->sendSms(new SendSmsData(senderId: 'Example', subject: 'Hi', message: 'Hello', email: 'ada@example.test'));
+    } catch (BunceValidationException $exception) {
+        expect($exception->getStatusCode())->toBe(422)
+            ->and($exception->getErrors())->toBe(['phone_no' => ['The phone no field is required.']]);
+
+        return;
+    }
+
+    throw new RuntimeException('Expected a BunceValidationException.');
 });
