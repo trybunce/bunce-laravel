@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace Bunce\Laravel\Concerns;
 
 use Bunce\Laravel\DataTransferObjects\Messaging\CreateTemplateData;
+use Bunce\Laravel\DataTransferObjects\Messaging\SendEmailData;
 use Bunce\Laravel\Requests\Messaging\CreateTemplate;
 use Bunce\Laravel\Requests\Messaging\GetTemplate;
 use Bunce\Laravel\Requests\Messaging\GetTemplates;
+use Bunce\Laravel\Requests\Messaging\SendEmail;
 use Bunce\Laravel\Resources\CursorPage;
 use Bunce\Laravel\Resources\Messaging\Template;
+use Bunce\Laravel\Responses\BunceApiResponse;
 
 /**
  * Connector methods for the messaging module: send transactional messages and manage templates.
@@ -38,5 +41,15 @@ trait ManagesMessaging
         $request = new GetTemplate($templateId);
 
         return $request->createDtoFromResponse($this->send($request));
+    }
+
+    /**
+     * Sends a transactional email. Returns true when the API confirms it.
+     */
+    public function sendEmail(SendEmailData $data): bool
+    {
+        $response = $this->send(new SendEmail($data));
+
+        return $response instanceof BunceApiResponse && $response->success();
     }
 }
