@@ -7,9 +7,11 @@ namespace Bunce\Laravel\Concerns;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastEmailData;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastPushNotificationData;
 use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastSmsData;
+use Bunce\Laravel\DataTransferObjects\Broadcasts\BroadcastWhatsappData;
 use Bunce\Laravel\Requests\Broadcasts\SendBroadcastEmail;
 use Bunce\Laravel\Requests\Broadcasts\SendBroadcastPushNotification;
 use Bunce\Laravel\Requests\Broadcasts\SendBroadcastSms;
+use Bunce\Laravel\Requests\Broadcasts\SendBroadcastWhatsapp;
 use Bunce\Laravel\Responses\BunceApiResponse;
 use Saloon\Http\Request;
 
@@ -40,6 +42,14 @@ trait ManagesBroadcasts
     public function sendBroadcastPushNotification(BroadcastPushNotificationData $data): bool
     {
         return $this->sendBroadcastRequest(new SendBroadcastPushNotification($data));
+    }
+
+    /**
+     * Sends a WhatsApp broadcast. Returns true when the API reports success.
+     */
+    public function sendBroadcastWhatsapp(BroadcastWhatsappData $data): bool
+    {
+        return $this->sendBroadcastRequest(new SendBroadcastWhatsapp($data));
     }
 
     private function sendBroadcastRequest(Request $request): bool
