@@ -6,6 +6,7 @@ use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\DataTransferObjects\Events\CreateEventData;
 use Bunce\Laravel\DataTransferObjects\Events\EventParameterData;
 use Bunce\Laravel\Enums\EventParameterType;
+use Bunce\Laravel\Exceptions\BunceNotFoundException;
 use Bunce\Laravel\Exceptions\BunceValidationException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Events\CreateEvent;
@@ -168,3 +169,11 @@ it('gets one event through getEvent()', function (): void {
         fn (Request $request, Response $response): bool => $response->getPendingRequest()->getUri()->getPath() === '/v1/events/e-1',
     );
 });
+
+it('throws a BunceNotFoundException when getEvent() finds no event', function (): void {
+    MockClient::global([
+        GetEvent::class => MockResponse::make(['success' => false, 'message' => 'Event not found'], 404),
+    ]);
+
+    eventsConnector()->getEvent('missing');
+})->throws(BunceNotFoundException::class, 'Event not found');
