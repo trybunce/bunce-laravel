@@ -135,6 +135,19 @@ Mail::to('ada@example.com')->send(new WelcomeMail);
 
 The sender domain must be verified in Bunce, or the API rejects the email and the transport throws.
 
+The message type of the email defaults to `transactional`. To change it, set `message_type` on the mailer in `config/mail.php`:
+
+```php
+'mailers' => [
+    'bunce' => [
+        'transport' => 'bunce',
+        'message_type' => 'otp',
+    ],
+],
+```
+
+The package defines the `bunce` mailer when your `config/mail.php` has none, and it keeps the one you define.
+
 ## Usage
 
 The `Bunce` facade resolves the `BunceConnector` singleton:
