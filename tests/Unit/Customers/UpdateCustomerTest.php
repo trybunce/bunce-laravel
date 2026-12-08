@@ -7,6 +7,7 @@ use Bunce\Laravel\DataTransferObjects\Customers\DeviceData;
 use Bunce\Laravel\DataTransferObjects\Customers\UpdateCustomerData;
 use Bunce\Laravel\Enums\DeviceType;
 use Bunce\Laravel\Exceptions\BunceValidationException;
+use Bunce\Laravel\Exceptions\InvalidPathSegmentException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Customers\UpdateCustomer;
 use Saloon\Enums\Method;
@@ -86,3 +87,14 @@ it('throws on a failed updateCustomer()', function (): void {
 
     $bunce->updateCustomer('cust_1', new UpdateCustomerData(email: 'nope'));
 })->throws(BunceValidationException::class);
+
+it('rejects unsafe IDs in updateCustomer()', function (string $customerId): void {
+    $mockClient = MockClient::global([UpdateCustomer::class => MockResponse::make(['success' => true, 'message' => 'Customer updated successfully'])]);
+
+    /** @var BunceConnector $bunce */
+    $bunce = Bunce::getFacadeRoot();
+
+    expect(fn () => $bunce->updateCustomer($customerId, new UpdateCustomerData(firstName: 'Ada')))->toThrow(InvalidPathSegmentException::class);
+
+    $mockClient->assertNothingSent();
+})->with(['', 'a/b']);
