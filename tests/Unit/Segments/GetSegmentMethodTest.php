@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Bunce\Laravel\BunceConnector;
 use Bunce\Laravel\Enums\SegmentType;
+use Bunce\Laravel\Exceptions\BunceNotFoundException;
 use Bunce\Laravel\Facades\Bunce;
 use Bunce\Laravel\Requests\Segments\GetSegment;
 use Bunce\Laravel\Resources\Segments\Segment;
@@ -46,3 +47,14 @@ it('gets a segment through the facade root', function (): void {
         return $response->getPsrRequest()->getUri()->getPath() === '/v1/segments/9da67caa-b803-4691-a2b6-bdcd58008aaf';
     });
 });
+
+it('throws a not found exception when the segment does not exist', function (): void {
+    MockClient::global([
+        GetSegment::class => MockResponse::make(['success' => false, 'message' => 'Segment not found'], 404),
+    ]);
+
+    $bunce = Bunce::getFacadeRoot();
+    assert($bunce instanceof BunceConnector);
+
+    $bunce->getSegment('missing');
+})->throws(BunceNotFoundException::class, 'Segment not found');
