@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+use Bunce\Laravel\BunceConnector;
+use Bunce\Laravel\DataTransferObjects\Broadcasts\GetBroadcastLogsData;
+use Bunce\Laravel\Enums\BroadcastChannel;
+use Bunce\Laravel\Requests\Broadcasts\GetBroadcastLogs;
+use Saloon\Http\Faking\MockClient;
+use Saloon\Http\Faking\MockResponse;
+use Saloon\Http\Response;
+
+it('gets /broadcast/logs with the channel, broadcast, page size and cursor', function (): void {
+    $mockClient = new MockClient([MockResponse::make(['success' => true, 'data' => []])]);
+    $connector = new BunceConnector;
+    $connector->withMockClient($mockClient);
+
+    $connector->send(new GetBroadcastLogs(new GetBroadcastLogsData(
+        channel: BroadcastChannel::EMAIL,
+        broadcastId: 'b-1',
+        perPage: 50,
+        cursor: 'abc',
+    )));
+
+    $mockClient->assertSent(function (GetBroadcastLogs $request, Response $response): bool {
+        $sent = $response->getPsrRequest();
+
+        return $sent->getMethod() === 'GET'
+            && $sent->getUri()->getPath() === '/v1/broadcast/logs'
+            && $sent->getUri()->getQuery() === 'channel=email&broadcast_id=b-1&per_page=50&cursor=abc';
+    });
+});
