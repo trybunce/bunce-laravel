@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+use Bunce\Laravel\DataTransferObjects\Events\CreateEventData;
+use Bunce\Laravel\DataTransferObjects\Events\EventParameterData;
+use Bunce\Laravel\Enums\EventParameterType;
+use Bunce\Laravel\Facades\Bunce;
+use Bunce\Laravel\Requests\Events\CreateEvent;
+use Bunce\Laravel\Resources\Events\Event;
+use Saloon\Http\Faking\MockClient;
+use Saloon\Http\Faking\MockResponse;
+
+/**
+ * Calls a connector method through the facade. The facade documents its methods with @method lines in a later task,
+ * so the static analyser cannot resolve a direct Bunce::<method>() call yet.
+ */
+function eventsViaFacade(string $method, mixed ...$arguments): mixed
+{
+    return Bunce::__callStatic($method, $arguments);
+}
+
+it('creates an event through createEvent()', function (): void {
+    MockClient::global([
+        CreateEvent::class => MockResponse::make([
+            'success' => true,
+            'message' => 'Event created successfully',
+            'data' => [
+                'id' => 'e-1',
+                'name' => 'Signed up',
+                'description' => 'A user signed up',
+                'parameters' => [['name' => 'plan', 'type' => 'text', 'required' => true]],
+                'created_at' => '2024-04-02T13:43:49.000000Z',
+            ],
+        ], 201),
+    ]);
+
+    $event = eventsViaFacade('createEvent', new CreateEventData(
+        'Signed up',
+        'A user signed up',
+        [new EventParameterData('plan', EventParameterType::TEXT, true)],
+    ));
+
+    expect($event)->toBeInstanceOf(Event::class);
+    assert($event instanceof Event);
+
+    expect($event->id)->toBe('e-1')
+        ->and($event->name)->toBe('Signed up')
+        ->and($event->parameters[0]->type)->toBe(EventParameterType::TEXT);
+
+    MockClient::getGlobal()?->assertSentCount(1);
+});
