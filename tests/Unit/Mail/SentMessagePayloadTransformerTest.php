@@ -67,3 +67,16 @@ it('keeps both parts of a multipart email', function (): void {
     expect($payload->text)->toBe('Hi Ada')
         ->and($payload->html)->toBe('<p>Hi Ada</p>');
 });
+
+it('uses the name of the sender as the sender name', function (): void {
+    $email = (new Email)
+        ->from(new Address('hello@example.test', 'Example Team'))
+        ->to('ada@example.test')
+        ->subject('Welcome')
+        ->html('<p>Hi</p>');
+
+    $payload = (new SentMessagePayloadTransformer)->transform(MailMessages::sent($email), 'transactional')[0];
+
+    expect($payload->senderEmail)->toBe('hello@example.test')
+        ->and($payload->senderName)->toBe('Example Team');
+});

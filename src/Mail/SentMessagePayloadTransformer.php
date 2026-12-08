@@ -37,7 +37,7 @@ class SentMessagePayloadTransformer
         return [
             new SendEmailData(
                 senderEmail: $from->getAddress(),
-                senderName: $from->getAddress(),
+                senderName: $from->getName() !== '' ? $from->getName() : $from->getAddress(),
                 email: $email->getTo()[0]->getAddress(),
                 messageType: $messageType,
                 subject: (string) $email->getSubject(),
